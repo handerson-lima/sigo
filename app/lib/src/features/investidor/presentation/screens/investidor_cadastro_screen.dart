@@ -9,6 +9,8 @@ import '../../../authentication/domain/app_user.dart';
 import '../../application/investidor_providers.dart';
 import '../../domain/investidor_models.dart';
 import '../../routing/investidor_routes.dart';
+import '../theme/investidor_theme.dart';
+import '../widgets/investidor_portal_shell.dart';
 
 /// Assinatura opcional para injeção da criação de conta em testes.
 typedef InvestidorRegisterCallback =
@@ -21,7 +23,7 @@ typedef InvestidorRegisterCallback =
       required String telefone,
     });
 
-/// Tela pública mobile-first para cadastro de novos investidores.
+/// Tela pública para cadastro de novos investidores no Portal do Investidor.
 class InvestidorCadastroScreen extends ConsumerStatefulWidget {
   final String? initialConstrutoraId;
   final InvestidorRegisterCallback? onRegister;
@@ -219,22 +221,21 @@ class _InvestidorCadastroScreenState
   }
 
   Widget _buildConstrutoraFallbackBox({
+    required InvestidorThemeExtension inv,
     required ThemeData theme,
     required String message,
     required bool isError,
   }) {
     final borderColor = isError
-        ? theme.colorScheme.error.withValues(alpha: 0.45)
-        : Colors.grey.shade300;
-    final bgColor = isError
-        ? theme.colorScheme.errorContainer.withValues(alpha: 0.2)
-        : theme.colorScheme.surfaceContainerLowest;
+        ? inv.dangerInk.withValues(alpha: 0.45)
+        : inv.borderHairline;
+    final bgColor = isError ? inv.dangerBg : inv.surfaceElevated;
 
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(color: borderColor),
       ),
       child: Column(
@@ -245,14 +246,14 @@ class _InvestidorCadastroScreenState
               Icon(
                 isError ? Icons.error_outline : Icons.info_outline,
                 size: 20,
-                color: isError ? theme.colorScheme.error : Colors.grey[700],
+                color: isError ? inv.dangerInk : inv.inkSecondary,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   message,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: isError ? theme.colorScheme.error : Colors.grey[800],
+                    color: isError ? inv.dangerInk : inv.inkPrimary,
                   ),
                 ),
               ),
@@ -285,7 +286,10 @@ class _InvestidorCadastroScreenState
     );
   }
 
-  Widget _buildConstrutoraField(ThemeData theme) {
+  Widget _buildConstrutoraField(
+    ThemeData theme,
+    InvestidorThemeExtension inv,
+  ) {
     final construtorasAsync = ref.watch(construtorasPublicasProvider);
 
     if (_hasInitialConstrutora) {
@@ -308,24 +312,20 @@ class _InvestidorCadastroScreenState
         key: const Key('investidor-construtora-banner'),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: theme.colorScheme.primaryContainer.withValues(alpha: 0.35),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: theme.colorScheme.primary.withValues(alpha: 0.35),
-          ),
+          color: inv.infoBg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: inv.infoInk.withValues(alpha: 0.35)),
         ),
         child: Row(
           children: [
-            Icon(
-              Icons.business_outlined,
-              color: theme.colorScheme.primary,
-            ),
+            Icon(Icons.business_outlined, color: inv.infoInk),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 bannerText,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w500,
+                  color: inv.inkPrimary,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -343,7 +343,6 @@ class _InvestidorCadastroScreenState
             controller: _construtoraController,
             decoration: const InputDecoration(
               labelText: 'Código/ID da Construtora',
-              border: OutlineInputBorder(),
               prefixIcon: Icon(Icons.apartment_outlined),
             ),
             textInputAction: TextInputAction.next,
@@ -376,6 +375,7 @@ class _InvestidorCadastroScreenState
       data: (lista) {
         if (lista.isEmpty) {
           return _buildConstrutoraFallbackBox(
+            inv: inv,
             theme: theme,
             message: 'Nenhuma construtora disponível no momento.',
             isError: false,
@@ -384,13 +384,13 @@ class _InvestidorCadastroScreenState
         return DropdownButtonFormField<String>(
           key: const Key('investidor-construtora-dropdown'),
           isExpanded: true,
+          dropdownColor: inv.surfaceElevated,
           initialValue: lista.any((c) => c.id == _selectedConstrutoraId)
               ? _selectedConstrutoraId
               : null,
           decoration: const InputDecoration(
             labelText: 'Construtora',
             hintText: 'Selecione a construtora',
-            border: OutlineInputBorder(),
             prefixIcon: Icon(Icons.business_outlined),
           ),
           items: lista
@@ -420,26 +420,29 @@ class _InvestidorCadastroScreenState
       loading: () => Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.grey.shade300),
+          color: inv.surfaceElevated,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: inv.borderHairline),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                const SizedBox(
+                SizedBox(
                   height: 16,
                   width: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: inv.accentPrimary,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     'Carregando construtoras...',
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: Colors.grey[700],
+                      color: inv.inkSecondary,
                     ),
                   ),
                 ),
@@ -462,6 +465,7 @@ class _InvestidorCadastroScreenState
         ),
       ),
       error: (_, _) => _buildConstrutoraFallbackBox(
+        inv: inv,
         theme: theme,
         message: 'Não foi possível carregar a lista de construtoras.',
         isError: true,
@@ -471,239 +475,154 @@ class _InvestidorCadastroScreenState
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    return InvestidorThemeScope(
+      child: Builder(
+        builder: (themedContext) {
+          final theme = Theme.of(themedContext);
+          final inv = themedContext.investidorTheme;
+          final width = MediaQuery.sizeOf(themedContext).width;
+          final isDesktop = width >= 900;
 
-    return Scaffold(
-      backgroundColor: Colors.grey[50],
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: Card(
-                elevation: 2,
-                color: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+          return Scaffold(
+            backgroundColor: inv.surfaceBase,
+            body: isDesktop
+                ? _buildDesktopLayout(themedContext, theme, inv)
+                : _buildMobileLayout(themedContext, theme, inv),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildDesktopLayout(
+    BuildContext context,
+    ThemeData theme,
+    InvestidorThemeExtension inv,
+  ) {
+    return Row(
+      children: [
+        Expanded(
+          flex: 5,
+          child: InvestidorAtmosphericBackdrop(
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 40,
+                  vertical: 36,
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
                       children: [
-                        Icon(
-                          Icons.account_balance_wallet_outlined,
-                          size: 44,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Cadastro do Investidor',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
+                        Container(
+                          width: 44,
+                          height: 44,
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: inv.accentPrimary.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          child: Image.asset(
+                            'assets/images/sigo_icon.png',
+                            fit: BoxFit.contain,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(width: 12),
                         Text(
-                          'Preencha seus dados para solicitar acesso ao Portal do Investidor.',
-                          textAlign: TextAlign.center,
+                          'SIGO • Investidor',
                           style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey[600],
+                            color: inv.heroInk,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Abertura de conta no Portal do Investidor',
+                          style: TextStyle(
+                            color: inv.heroInk,
+                            fontSize: 30,
+                            height: 1.2,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'Após o envio, a construtora valida seu cadastro para liberar o acompanhamento dos aportes, contratos e evolução física das obras.',
+                          style: TextStyle(
+                            color: inv.heroMuted,
+                            fontSize: 14,
+                            height: 1.5,
                           ),
                         ),
                         const SizedBox(height: 24),
-                        _buildConstrutoraField(theme),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          key: const Key('cadastro-nome-field'),
-                          controller: _nomeController,
-                          decoration: const InputDecoration(
-                            labelText: 'Nome Completo',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.person_outline),
-                          ),
-                          textCapitalization: TextCapitalization.words,
-                          textInputAction: TextInputAction.next,
-                          validator: (value) {
-                            final trimmed = value?.trim() ?? '';
-                            if (trimmed.isEmpty) {
-                              return 'Informe seu nome completo';
-                            }
-                            if (trimmed.length > 200) {
-                              return 'O nome deve ter no máximo 200 caracteres';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          key: const Key('cadastro-cpf-field'),
-                          controller: _cpfController,
-                          decoration: const InputDecoration(
-                            labelText: 'CPF',
-                            hintText: 'Somente 11 dígitos numéricos',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.badge_outlined),
-                          ),
-                          keyboardType: TextInputType.number,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                              RegExp(r'[0-9.\-]'),
-                            ),
-                          ],
-                          textInputAction: TextInputAction.next,
-                          validator: (value) {
-                            final digits = _extrairDigitos(value ?? '');
-                            if (digits.length != 11) {
-                              return 'Informe um CPF válido com 11 dígitos numéricos';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          key: const Key('cadastro-telefone-field'),
-                          controller: _telefoneController,
-                          decoration: const InputDecoration(
-                            labelText: 'Telefone',
-                            hintText: '(11) 99999-9999',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.phone_outlined),
-                          ),
-                          keyboardType: TextInputType.phone,
-                          textInputAction: TextInputAction.next,
-                          validator: (value) {
-                            final trimmed = value?.trim() ?? '';
-                            if (trimmed.isEmpty) {
-                              return 'Informe seu telefone';
-                            }
-                            if (trimmed.length > 30) {
-                              return 'O telefone deve ter no máximo 30 caracteres';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          key: const Key('cadastro-email-field'),
-                          controller: _emailController,
-                          decoration: const InputDecoration(
-                            labelText: 'E-mail',
-                            border: OutlineInputBorder(),
-                            prefixIcon: Icon(Icons.email_outlined),
-                          ),
-                          keyboardType: TextInputType.emailAddress,
-                          textInputAction: TextInputAction.next,
-                          validator: (value) {
-                            final email = value?.trim() ?? '';
-                            if (email.isEmpty) {
-                              return 'Informe seu e-mail';
-                            }
-                            if (!email.contains('@') || !email.contains('.')) {
-                              return 'Informe um e-mail válido';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          key: const Key('cadastro-senha-field'),
-                          controller: _senhaController,
-                          obscureText: _obscureSenha,
-                          decoration: InputDecoration(
-                            labelText: 'Senha',
-                            border: const OutlineInputBorder(),
-                            prefixIcon: const Icon(Icons.lock_outline),
-                            suffixIcon: IconButton(
-                              onPressed: () => setState(
-                                () => _obscureSenha = !_obscureSenha,
-                              ),
-                              icon: Icon(
-                                _obscureSenha
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                              ),
-                            ),
-                          ),
-                          textInputAction: TextInputAction.next,
-                          validator: (value) {
-                            if (value == null || value.length < 8) {
-                              return 'A senha deve ter no mínimo 8 caracteres';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          key: const Key('cadastro-confirmar-senha-field'),
-                          controller: _confirmarSenhaController,
-                          obscureText: _obscureConfirmarSenha,
-                          decoration: InputDecoration(
-                            labelText: 'Confirmar Senha',
-                            border: const OutlineInputBorder(),
-                            prefixIcon: const Icon(Icons.lock_reset_outlined),
-                            suffixIcon: IconButton(
-                              onPressed: () => setState(
-                                () => _obscureConfirmarSenha =
-                                    !_obscureConfirmarSenha,
-                              ),
-                              icon: Icon(
-                                _obscureConfirmarSenha
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                              ),
-                            ),
-                          ),
-                          textInputAction: TextInputAction.done,
-                          onFieldSubmitted: (_) =>
-                              _isSubmitting ? null : _submit(),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Confirme sua senha';
-                            }
-                            if (value != _senhaController.text) {
-                              return 'As senhas não conferem';
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 22),
-                        SizedBox(
-                          height: 48,
-                          child: ElevatedButton(
-                            key: const Key('cadastro-submit-button'),
-                            onPressed: _isSubmitting ? null : _submit,
-                            style: ElevatedButton.styleFrom(
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                            ),
-                            child: _isSubmitting
-                                ? const SizedBox(
-                                    height: 22,
-                                    width: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Text('Criar conta'),
-                          ),
+                        _OnboardingStepPreview(
+                          number: '1',
+                          title: 'Preencha seus dados',
+                          subtitle: 'Vínculo com a construtora e identificação.',
+                          inv: inv,
                         ),
                         const SizedBox(height: 12),
-                        TextButton(
-                          key: const Key('cadastro-login-link'),
-                          onPressed: _isSubmitting
-                              ? null
-                              : () => context.go('/login'),
-                          child: const Text('Já tenho conta? Entrar'),
+                        _OnboardingStepPreview(
+                          number: '2',
+                          title: 'Validação cadastral',
+                          subtitle: 'A equipe da construtora aprova seu acesso.',
+                          inv: inv,
                         ),
+                        const SizedBox(height: 12),
+                        _OnboardingStepPreview(
+                          number: '3',
+                          title: 'Acesso completo',
+                          subtitle: 'Aportes, documentos KYC e marcos de obra.',
+                          inv: inv,
+                        ),
+                      ],
+                    ),
+                    Text(
+                      'Ambiente patrimonial exclusivo • SIGO',
+                      style: TextStyle(
+                        color: inv.heroMuted.withValues(alpha: 0.78),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Expanded(
+          flex: 7,
+          child: Container(
+            color: inv.surfaceRaised,
+            child: SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 40,
+                    vertical: 28,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 500),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Align(
+                          alignment: Alignment.centerRight,
+                          child: InvestidorThemeToggleButton(),
+                        ),
+                        const SizedBox(height: 16),
+                        _buildFormBody(context, theme, inv),
                       ],
                     ),
                   ),
@@ -712,7 +631,413 @@ class _InvestidorCadastroScreenState
             ),
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _buildMobileLayout(
+    BuildContext context,
+    ThemeData theme,
+    InvestidorThemeExtension inv,
+  ) {
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InvestidorAtmosphericBackdrop(
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.account_balance_wallet_outlined,
+                        size: 26,
+                        color: inv.accentPrimary,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Portal do Investidor',
+                            style: TextStyle(
+                              color: inv.heroInk,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            'Solicitação de acesso exclusivo',
+                            style: TextStyle(
+                              color: inv.heroMuted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const InvestidorThemeToggleButton(
+                      onDarkHero: true,
+                      compact: true,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Transform.translate(
+            offset: const Offset(0, -16),
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
+              decoration: BoxDecoration(
+                color: inv.surfaceRaised,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: inv.borderHairline),
+              ),
+              child: _buildFormBody(context, theme, inv),
+            ),
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _buildFormBody(
+    BuildContext context,
+    ThemeData theme,
+    InvestidorThemeExtension inv,
+  ) {
+    return Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Icon(
+            Icons.account_balance_wallet_outlined,
+            size: 40,
+            color: inv.accentPrimary,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Cadastro do Investidor',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: inv.inkPrimary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Preencha seus dados para solicitar acesso ao Portal do Investidor.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              color: inv.inkSecondary,
+            ),
+          ),
+          const SizedBox(height: 22),
+          _FormSectionLabel(
+            step: '1',
+            title: 'Vínculo e Identificação',
+            inv: inv,
+          ),
+          const SizedBox(height: 12),
+          _buildConstrutoraField(theme, inv),
+          const SizedBox(height: 14),
+          TextFormField(
+            key: const Key('cadastro-nome-field'),
+            controller: _nomeController,
+            decoration: const InputDecoration(
+              labelText: 'Nome Completo',
+              prefixIcon: Icon(Icons.person_outline),
+            ),
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
+            validator: (value) {
+              final trimmed = value?.trim() ?? '';
+              if (trimmed.isEmpty) {
+                return 'Informe seu nome completo';
+              }
+              if (trimmed.length > 200) {
+                return 'O nome deve ter no máximo 200 caracteres';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 14),
+          TextFormField(
+            key: const Key('cadastro-cpf-field'),
+            controller: _cpfController,
+            decoration: const InputDecoration(
+              labelText: 'CPF',
+              hintText: 'Somente 11 dígitos numéricos',
+              prefixIcon: Icon(Icons.badge_outlined),
+            ),
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.\-]')),
+            ],
+            textInputAction: TextInputAction.next,
+            validator: (value) {
+              final digits = _extrairDigitos(value ?? '');
+              if (digits.length != 11) {
+                return 'Informe um CPF válido com 11 dígitos numéricos';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 14),
+          TextFormField(
+            key: const Key('cadastro-telefone-field'),
+            controller: _telefoneController,
+            decoration: const InputDecoration(
+              labelText: 'Telefone',
+              hintText: '(11) 99999-9999',
+              prefixIcon: Icon(Icons.phone_outlined),
+            ),
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.next,
+            validator: (value) {
+              final trimmed = value?.trim() ?? '';
+              if (trimmed.isEmpty) {
+                return 'Informe seu telefone';
+              }
+              if (trimmed.length > 30) {
+                return 'O telefone deve ter no máximo 30 caracteres';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 20),
+          _FormSectionLabel(
+            step: '2',
+            title: 'Credenciais de Acesso',
+            inv: inv,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            key: const Key('cadastro-email-field'),
+            controller: _emailController,
+            decoration: const InputDecoration(
+              labelText: 'E-mail',
+              prefixIcon: Icon(Icons.email_outlined),
+            ),
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+            validator: (value) {
+              final email = value?.trim() ?? '';
+              if (email.isEmpty) {
+                return 'Informe seu e-mail';
+              }
+              if (!email.contains('@') || !email.contains('.')) {
+                return 'Informe um e-mail válido';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 14),
+          TextFormField(
+            key: const Key('cadastro-senha-field'),
+            controller: _senhaController,
+            obscureText: _obscureSenha,
+            decoration: InputDecoration(
+              labelText: 'Senha',
+              prefixIcon: const Icon(Icons.lock_outline),
+              suffixIcon: IconButton(
+                onPressed: () => setState(() => _obscureSenha = !_obscureSenha),
+                icon: Icon(
+                  _obscureSenha
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
+              ),
+            ),
+            textInputAction: TextInputAction.next,
+            validator: (value) {
+              if (value == null || value.length < 8) {
+                return 'A senha deve ter no mínimo 8 caracteres';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 14),
+          TextFormField(
+            key: const Key('cadastro-confirmar-senha-field'),
+            controller: _confirmarSenhaController,
+            obscureText: _obscureConfirmarSenha,
+            decoration: InputDecoration(
+              labelText: 'Confirmar Senha',
+              prefixIcon: const Icon(Icons.lock_reset_outlined),
+              suffixIcon: IconButton(
+                onPressed: () => setState(
+                  () => _obscureConfirmarSenha = !_obscureConfirmarSenha,
+                ),
+                icon: Icon(
+                  _obscureConfirmarSenha
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                ),
+              ),
+            ),
+            textInputAction: TextInputAction.done,
+            onFieldSubmitted: (_) => _isSubmitting ? null : _submit(),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Confirme sua senha';
+              }
+              if (value != _senhaController.text) {
+                return 'As senhas não conferem';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 22),
+          SizedBox(
+            height: 48,
+            child: ElevatedButton(
+              key: const Key('cadastro-submit-button'),
+              onPressed: _isSubmitting ? null : _submit,
+              child: _isSubmitting
+                  ? SizedBox(
+                      height: 22,
+                      width: 22,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: inv.onAccent,
+                      ),
+                    )
+                  : const Text('Criar conta'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextButton(
+            key: const Key('cadastro-login-link'),
+            onPressed: _isSubmitting ? null : () => context.go('/login'),
+            child: const Text('Já tenho conta? Entrar'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FormSectionLabel extends StatelessWidget {
+  final String step;
+  final String title;
+  final InvestidorThemeExtension inv;
+
+  const _FormSectionLabel({
+    required this.step,
+    required this.title,
+    required this.inv,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 22,
+          height: 22,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: inv.accentPrimary.withValues(alpha: 0.16),
+            shape: BoxShape.circle,
+          ),
+          child: Text(
+            step,
+            style: TextStyle(
+              color: inv.accentPrimary,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: TextStyle(
+            color: inv.inkPrimary,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _OnboardingStepPreview extends StatelessWidget {
+  final String number;
+  final String title;
+  final String subtitle;
+  final InvestidorThemeExtension inv;
+
+  const _OnboardingStepPreview({
+    required this.number,
+    required this.title,
+    required this.subtitle,
+    required this.inv,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = inv.isDark ? inv.accentPrimary : const Color(0xFF38BDF8);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 28,
+          height: 28,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.18),
+            shape: BoxShape.circle,
+            border: Border.all(color: accent.withValues(alpha: 0.45)),
+          ),
+          child: Text(
+            number,
+            style: TextStyle(
+              color: accent,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  color: inv.heroInk,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                subtitle,
+                style: TextStyle(color: inv.heroMuted, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

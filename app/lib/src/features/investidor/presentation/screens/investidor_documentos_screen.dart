@@ -2,7 +2,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
@@ -10,7 +9,9 @@ import '../../../authentication/data/auth_repository.dart';
 import '../../application/investidor_providers.dart';
 import '../../data/investidor_repository.dart';
 import '../../domain/investidor_models.dart';
+import '../theme/investidor_theme.dart';
 import '../utils/url_opener.dart';
+import '../widgets/investidor_portal_shell.dart';
 
 typedef PickedDocumentResult = ({
   String name,
@@ -55,59 +56,28 @@ class _InvestidorDocumentosScreenState
     final docsAsync = ref.watch(meusDocumentosInvestidorProvider);
     final aportesAsync = ref.watch(meusAportesProvider);
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        title: const Text('Meus Documentos'),
-        actions: [
-          IconButton(
-            tooltip: 'Sair',
-            icon: const Icon(Icons.logout),
-            onPressed: () => ref.read(authRepositoryProvider).signOut(),
-          ),
-        ],
-      ),
-      body: _buildBody(
-        context,
-        profileAsync: profileAsync,
-        docsAsync: docsAsync,
-        aportesAsync: aportesAsync,
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: 1,
-        onDestinationSelected: (index) => _onNavigate(context, index),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Início',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.folder_outlined),
-            selectedIcon: Icon(Icons.folder),
-            label: 'Documentos',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Perfil',
-          ),
-        ],
+    final nome = profileAsync.value?.nome.trim();
+    final nomeExibicao =
+        (nome != null && nome.isNotEmpty) ? nome : 'Investidor';
+
+    return InvestidorThemeScope(
+      child: Builder(
+        builder: (themedContext) {
+          return InvestidorPortalShell(
+            selectedIndex: 1,
+            title: 'Meus Documentos',
+            userName: nomeExibicao,
+            onSignOut: () => ref.read(authRepositoryProvider).signOut(),
+            body: _buildBody(
+              themedContext,
+              profileAsync: profileAsync,
+              docsAsync: docsAsync,
+              aportesAsync: aportesAsync,
+            ),
+          );
+        },
       ),
     );
-  }
-
-  void _onNavigate(BuildContext context, int index) {
-    final router = GoRouter.maybeOf(context);
-    if (router == null) return;
-    switch (index) {
-      case 0:
-        router.go('/investidor/dashboard');
-      case 1:
-        router.go('/investidor/documentos');
-      case 2:
-        router.go('/investidor/perfil');
-    }
   }
 
   Widget _buildBody(
@@ -116,8 +86,12 @@ class _InvestidorDocumentosScreenState
     required AsyncValue<List<DocumentoInvestidor>> docsAsync,
     required AsyncValue<List<Aporte>> aportesAsync,
   }) {
+    final inv = context.investidorTheme;
+
     if (profileAsync.isLoading && !profileAsync.hasValue) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(
+        child: CircularProgressIndicator(color: inv.accentPrimary),
+      );
     }
     if (profileAsync.hasError) {
       return _ErrorState(
@@ -164,128 +138,167 @@ class _InvestidorDocumentosScreenState
         ? profile.construtoraId.trim()
         : (aportes.isNotEmpty ? aportes.first.construtoraId.trim() : '');
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _SectionHeader(
-                title: 'Documentos Pessoais (KYC)',
-                subtitle:
-                    'Envie seus documentos obrigatórios em JPG, PNG, WebP ou PDF (até 10 MB).',
+    final kycSection = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _SectionHeader(
+          title: 'Documentos Pessoais (KYC)',
+          subtitle:
+              'Envie seus documentos obrigatórios em JPG, PNG, WebP ou PDF (até 10 MB).',
+        ),
+        const SizedBox(height: 12),
+        if (!isApproved) ...[
+          Container(
+            key: const Key('kyc-approval-banner'),
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: inv.warningBg,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: inv.warningInk.withValues(alpha: 0.35),
               ),
-              const SizedBox(height: 12),
-              if (!isApproved) ...[
-                Container(
-                  key: const Key('kyc-approval-banner'),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFFBEB),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFFDE68A)),
-                  ),
-                  child: const Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.info_outline,
-                        color: Color(0xFFB45309),
-                        size: 20,
-                      ),
-                      SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          'O envio de documentos KYC é liberado após a aprovação do cadastro pela construtora.',
-                          style: TextStyle(
-                            color: Color(0xFF92400E),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.info_outline,
+                  color: inv.warningInk,
+                  size: 20,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'O envio de documentos KYC é liberado após a aprovação do cadastro pela construtora.',
+                    style: TextStyle(
+                      color: inv.warningInk,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 12),
               ],
-              if (docsAsync.isLoading && !docsAsync.hasValue)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else
-                ..._kycTiposObrigatorios.map((tipo) {
-                  final docMaisRecente = _encontrarMaisRecente(docs, tipo);
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _KycDocumentoCard(
-                      tipo: tipo,
-                      documento: docMaisRecente,
-                      isUploading: _uploadingTipo == tipo,
-                      onEnviar: isApproved
-                          ? () => _handleEnviarDocumento(
-                                tipo: tipo,
-                                investidorId: profile.uid,
-                                construtoraId: construtoraId,
-                              )
-                          : null,
-                    ),
-                  );
-                }),
-              const SizedBox(height: 16),
-              const _SectionHeader(
-                title: 'Contratos dos Meus Aportes',
-                subtitle:
-                    'Acesse os contratos vinculados aos seus investimentos.',
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (docsAsync.isLoading && !docsAsync.hasValue)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Center(
+              child: CircularProgressIndicator(color: inv.accentPrimary),
+            ),
+          )
+        else
+          ..._kycTiposObrigatorios.map((tipo) {
+            final docMaisRecente = _encontrarMaisRecente(docs, tipo);
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _KycDocumentoCard(
+                tipo: tipo,
+                documento: docMaisRecente,
+                isUploading: _uploadingTipo == tipo,
+                onEnviar: isApproved
+                    ? () => _handleEnviarDocumento(
+                          context,
+                          tipo: tipo,
+                          investidorId: profile.uid,
+                          construtoraId: construtoraId,
+                        )
+                    : null,
               ),
-              const SizedBox(height: 12),
-              if (aportesAsync.isLoading && !aportesAsync.hasValue)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (aportesComContrato.isEmpty &&
-                  contratosAssinadosDocs.isEmpty)
-                const _EmptyContratosCard()
-              else ...[
-                ...aportesComContrato.map((aporte) {
-                  final key = 'aporte:${aporte.id}';
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _ContratoCard(
-                      titulo: 'Contrato — ${aporte.loteIdentificacao}',
-                      subtitulo:
-                          'Aporte ${aporte.status.label} • Vencimento ${DateFormat('dd/MM/yyyy').format(aporte.dataVencimento)}',
-                      isLoading: _loadingContractKey == key,
-                      onAbrir: () => _handleAbrirContrato(
-                        key: key,
-                        storagePath: aporte.contratoStoragePath!,
-                      ),
-                    ),
+            );
+          }),
+      ],
+    );
+
+    final contratosSection = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _SectionHeader(
+          title: 'Contratos dos Meus Aportes',
+          subtitle: 'Acesse os contratos vinculados aos seus investimentos.',
+        ),
+        const SizedBox(height: 12),
+        if (aportesAsync.isLoading && !aportesAsync.hasValue)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Center(
+              child: CircularProgressIndicator(color: inv.accentPrimary),
+            ),
+          )
+        else if (aportesComContrato.isEmpty && contratosAssinadosDocs.isEmpty)
+          const _EmptyContratosCard()
+        else ...[
+          ...aportesComContrato.map((aporte) {
+            final key = 'aporte:${aporte.id}';
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _ContratoCard(
+                titulo: 'Contrato — ${aporte.loteIdentificacao}',
+                subtitulo:
+                    'Aporte ${aporte.status.label} • Vencimento ${DateFormat('dd/MM/yyyy').format(aporte.dataVencimento)}',
+                isLoading: _loadingContractKey == key,
+                onAbrir: () => _handleAbrirContrato(
+                  context,
+                  key: key,
+                  storagePath: aporte.contratoStoragePath!,
+                ),
+              ),
+            );
+          }),
+          ...contratosAssinadosDocs.map((doc) {
+            final key = 'doc:${doc.id}';
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _ContratoCard(
+                titulo: doc.nomeArquivo,
+                subtitulo:
+                    'Contrato Assinado • Enviado em ${DateFormat('dd/MM/yyyy').format(doc.uploadedAt)}',
+                isLoading: _loadingContractKey == key,
+                onAbrir: () => _handleAbrirContrato(
+                  context,
+                  key: key,
+                  storagePath: doc.storagePath,
+                ),
+              ),
+            );
+          }),
+        ],
+      ],
+    );
+
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1120),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final isDesktop = constraints.maxWidth >= 900;
+                if (isDesktop) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 7, child: kycSection),
+                      const SizedBox(width: 24),
+                      Expanded(flex: 5, child: contratosSection),
+                    ],
                   );
-                }),
-                ...contratosAssinadosDocs.map((doc) {
-                  final key = 'doc:${doc.id}';
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _ContratoCard(
-                      titulo: doc.nomeArquivo,
-                      subtitulo:
-                          'Contrato Assinado • Enviado em ${DateFormat('dd/MM/yyyy').format(doc.uploadedAt)}',
-                      isLoading: _loadingContractKey == key,
-                      onAbrir: () => _handleAbrirContrato(
-                        key: key,
-                        storagePath: doc.storagePath,
-                      ),
-                    ),
-                  );
-                }),
-              ],
-              const SizedBox(height: 24),
-            ],
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    kycSection,
+                    const SizedBox(height: 16),
+                    contratosSection,
+                    const SizedBox(height: 24),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -307,7 +320,8 @@ class _InvestidorDocumentosScreenState
     return maisRecente;
   }
 
-  Future<void> _handleEnviarDocumento({
+  Future<void> _handleEnviarDocumento(
+    BuildContext themedContext, {
     required TipoDoc tipo,
     required String investidorId,
     required String construtoraId,
@@ -316,7 +330,7 @@ class _InvestidorDocumentosScreenState
 
     final picked = widget.onPickDocument != null
         ? await widget.onPickDocument!(tipo)
-        : await _showDocumentSourceBottomSheet();
+        : await _showDocumentSourceBottomSheet(themedContext);
 
     if (picked == null || !mounted) return;
 
@@ -374,33 +388,56 @@ class _InvestidorDocumentosScreenState
     }
   }
 
-  Future<PickedDocumentResult?> _showDocumentSourceBottomSheet() async {
+  Future<PickedDocumentResult?> _showDocumentSourceBottomSheet(
+    BuildContext themedContext,
+  ) async {
+    final activeTheme = Theme.of(themedContext);
+    final inv = themedContext.investidorTheme;
     final source = await showModalBottomSheet<_PickSource>(
-      context: context,
+      context: themedContext,
+      backgroundColor: inv.surfaceRaised,
       showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const ListTile(
-              title: Text(
-                'Selecionar documento',
-                style: TextStyle(fontWeight: FontWeight.w600),
+      builder: (sheetContext) => Theme(
+        data: activeTheme,
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                title: Text(
+                  'Selecionar documento',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: inv.inkPrimary,
+                  ),
+                ),
+                subtitle: Text(
+                  'Escolha como deseja enviar o arquivo',
+                  style: TextStyle(color: inv.inkSecondary),
+                ),
               ),
-              subtitle: Text('Escolha como deseja enviar o arquivo'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.upload_file),
-              title: const Text('Escolher Arquivo (PDF/Imagem)'),
-              onTap: () => Navigator.of(sheetContext).pop(_PickSource.file),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Tirar Foto / Galeria'),
-              onTap: () => Navigator.of(sheetContext).pop(_PickSource.image),
-            ),
-            const SizedBox(height: 8),
-          ],
+              ListTile(
+                leading: Icon(Icons.upload_file, color: inv.accentPrimary),
+                title: Text(
+                  'Escolher Arquivo (PDF/Imagem)',
+                  style: TextStyle(color: inv.inkPrimary),
+                ),
+                onTap: () => Navigator.of(sheetContext).pop(_PickSource.file),
+              ),
+              ListTile(
+                leading: Icon(
+                  Icons.photo_camera_outlined,
+                  color: inv.accentPrimary,
+                ),
+                title: Text(
+                  'Tirar Foto / Galeria',
+                  style: TextStyle(color: inv.inkPrimary),
+                ),
+                onTap: () => Navigator.of(sheetContext).pop(_PickSource.image),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -467,7 +504,8 @@ class _InvestidorDocumentosScreenState
     return '';
   }
 
-  Future<void> _handleAbrirContrato({
+  Future<void> _handleAbrirContrato(
+    BuildContext themedContext, {
     required String key,
     required String storagePath,
   }) async {
@@ -496,54 +534,60 @@ class _InvestidorDocumentosScreenState
       return;
     }
     if (openUrlInNewTab(url)) return;
-    await _showContractUrlDialog(url);
+    if (!themedContext.mounted) return;
+    await _showContractUrlDialog(themedContext, url);
   }
 
-  Future<void> _showContractUrlDialog(String url) {
+  Future<void> _showContractUrlDialog(BuildContext themedContext, String url) {
+    final activeTheme = Theme.of(themedContext);
+    final inv = themedContext.investidorTheme;
     return showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Contrato Disponível'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Copie ou abra o link seguro abaixo para visualizar/baixar o contrato:',
+      context: themedContext,
+      builder: (dialogContext) => Theme(
+        data: activeTheme,
+        child: AlertDialog(
+          title: const Text('Contrato Disponível'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Copie ou abra o link seguro abaixo para visualizar/baixar o contrato:',
+              ),
+              const SizedBox(height: 12),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: inv.surfaceElevated,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: inv.borderHairline),
+                ),
+                child: SelectableText(
+                  url,
+                  style: TextStyle(fontSize: 13, color: inv.inkPrimary),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Fechar'),
             ),
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFCBD5E1)),
-              ),
-              child: SelectableText(
-                url,
-                style: const TextStyle(fontSize: 13),
-              ),
+            FilledButton.icon(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: url));
+                if (!dialogContext.mounted) return;
+                Navigator.of(dialogContext).pop();
+                if (!mounted) return;
+                _showSnackBar('Link do contrato copiado!');
+              },
+              icon: const Icon(Icons.copy, size: 18),
+              label: const Text('Copiar link'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Fechar'),
-          ),
-          FilledButton.icon(
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: url));
-              if (!dialogContext.mounted) return;
-              Navigator.of(dialogContext).pop();
-              if (!mounted) return;
-              _showSnackBar('Link do contrato copiado!');
-            },
-            icon: const Icon(Icons.copy, size: 18),
-            label: const Text('Copiar link'),
-          ),
-        ],
       ),
     );
   }
@@ -571,6 +615,7 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final inv = context.investidorTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -578,15 +623,13 @@ class _SectionHeader extends StatelessWidget {
           title,
           style: theme.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w700,
-            color: const Color(0xFF0F172A),
+            color: inv.inkPrimary,
           ),
         ),
         const SizedBox(height: 4),
         Text(
           subtitle,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: const Color(0xFF475569),
-          ),
+          style: theme.textTheme.bodySmall?.copyWith(color: inv.inkSecondary),
         ),
       ],
     );
@@ -608,16 +651,16 @@ class _KycDocumentoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final inv = context.investidorTheme;
     final status = documento?.status ?? StatusDoc.pendente;
-    final badge = _StatusBadgeConfig.fromStatus(status);
+    final badge = _StatusBadgeConfig.fromStatus(status, inv);
     final dateFmt = DateFormat('dd/MM/yyyy');
 
-    return Card(
-      elevation: 0,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+    return Container(
+      decoration: BoxDecoration(
+        color: inv.surfaceRaised,
+        borderRadius: BorderRadius.circular(inv.cardRadius),
+        border: Border.all(color: inv.borderHairline),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -626,26 +669,41 @@ class _KycDocumentoCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(_iconForTipo(tipo), color: const Color(0xFF334155)),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: inv.surfaceElevated,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    _iconForTipo(tipo),
+                    size: 20,
+                    color: inv.accentPrimary,
+                  ),
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     tipo.label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: Color(0xFF0F172A),
+                      color: inv.inkPrimary,
                     ),
                   ),
                 ),
-                _StatusBadge(label: badge.label, color: badge.color),
+                _StatusBadge(
+                  label: badge.label,
+                  bgColor: badge.bgColor,
+                  fgColor: badge.fgColor,
+                ),
               ],
             ),
             const SizedBox(height: 12),
             if (documento == null || status == StatusDoc.pendente) ...[
-              const Text(
+              Text(
                 'Nenhum arquivo enviado até o momento.',
-                style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
+                style: TextStyle(color: inv.inkMuted, fontSize: 13),
               ),
               const SizedBox(height: 12),
               SizedBox(
@@ -653,12 +711,12 @@ class _KycDocumentoCard extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: isUploading ? null : onEnviar,
                   icon: isUploading
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 16,
                           height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: inv.onAccent,
                           ),
                         )
                       : const Icon(Icons.upload_outlined, size: 18),
@@ -687,16 +745,18 @@ class _KycDocumentoCard extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF2F2),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFFECACA)),
+                  color: inv.dangerBg,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: inv.dangerInk.withValues(alpha: 0.35),
+                  ),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.error_outline,
-                      color: Color(0xFFDC2626),
+                      color: inv.dangerInk,
                       size: 18,
                     ),
                     const SizedBox(width: 8),
@@ -704,12 +764,12 @@ class _KycDocumentoCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'Motivo da rejeição',
                             style: TextStyle(
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                               fontSize: 12,
-                              color: Color(0xFF991B1B),
+                              color: inv.dangerInk,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -718,9 +778,9 @@ class _KycDocumentoCard extends StatelessWidget {
                                     false)
                                 ? documento!.motivoRejeicao!
                                 : 'Documento rejeitado na análise. Envie um novo arquivo.',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
-                              color: Color(0xFF7F1D1D),
+                              color: inv.dangerInk,
                             ),
                           ),
                         ],
@@ -736,6 +796,7 @@ class _KycDocumentoCard extends StatelessWidget {
                   onPressed: isUploading ? null : onEnviar,
                   style: FilledButton.styleFrom(
                     backgroundColor: const Color(0xFFDC2626),
+                    foregroundColor: Colors.white,
                   ),
                   icon: isUploading
                       ? const SizedBox(
@@ -775,31 +836,43 @@ class _KycDocumentoCard extends StatelessWidget {
 
 class _StatusBadgeConfig {
   final String label;
-  final Color color;
+  final Color bgColor;
+  final Color fgColor;
 
-  const _StatusBadgeConfig({required this.label, required this.color});
+  const _StatusBadgeConfig({
+    required this.label,
+    required this.bgColor,
+    required this.fgColor,
+  });
 
-  factory _StatusBadgeConfig.fromStatus(StatusDoc status) {
+  factory _StatusBadgeConfig.fromStatus(
+    StatusDoc status,
+    InvestidorThemeExtension inv,
+  ) {
     switch (status) {
       case StatusDoc.pendente:
-        return const _StatusBadgeConfig(
+        return _StatusBadgeConfig(
           label: 'Pendente',
-          color: Color(0xFF64748B),
+          bgColor: inv.surfaceElevated,
+          fgColor: inv.inkSecondary,
         );
       case StatusDoc.emAnalise:
-        return const _StatusBadgeConfig(
+        return _StatusBadgeConfig(
           label: 'Em análise',
-          color: Color(0xFFEA580C),
+          bgColor: inv.warningBg,
+          fgColor: inv.warningInk,
         );
       case StatusDoc.aprovado:
-        return const _StatusBadgeConfig(
+        return _StatusBadgeConfig(
           label: 'Aprovado',
-          color: Color(0xFF16A34A),
+          bgColor: inv.positiveBg,
+          fgColor: inv.positiveInk,
         );
       case StatusDoc.rejeitado:
-        return const _StatusBadgeConfig(
+        return _StatusBadgeConfig(
           label: 'Rejeitado',
-          color: Color(0xFFDC2626),
+          bgColor: inv.dangerBg,
+          fgColor: inv.dangerInk,
         );
     }
   }
@@ -807,23 +880,28 @@ class _StatusBadgeConfig {
 
 class _StatusBadge extends StatelessWidget {
   final String label;
-  final Color color;
+  final Color bgColor;
+  final Color fgColor;
 
-  const _StatusBadge({required this.label, required this.color});
+  const _StatusBadge({
+    required this.label,
+    required this.bgColor,
+    required this.fgColor,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: bgColor,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
+        border: Border.all(color: fgColor.withValues(alpha: 0.35)),
       ),
       child: Text(
         label,
         style: TextStyle(
-          color: color,
+          color: fgColor,
           fontWeight: FontWeight.w600,
           fontSize: 12,
         ),
@@ -840,37 +918,46 @@ class _FileMetaRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const Icon(
-          Icons.insert_drive_file_outlined,
-          size: 18,
-          color: Color(0xFF475569),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                fileName,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w500,
-                  fontSize: 14,
-                  color: Color(0xFF0F172A),
-                ),
-              ),
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFF64748B),
-                ),
-              ),
-            ],
+    final inv = context.investidorTheme;
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: inv.isDark ? inv.surfaceElevated : inv.surfaceBase,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: inv.borderHairline),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.insert_drive_file_outlined,
+            size: 18,
+            color: inv.inkSecondary,
           ),
-        ),
-      ],
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  fileName,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                    color: inv.inkPrimary,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: inv.inkMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -890,12 +977,12 @@ class _ContratoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 0,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+    final inv = context.investidorTheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: inv.surfaceRaised,
+        borderRadius: BorderRadius.circular(inv.cardRadius),
+        border: Border.all(color: inv.borderHairline),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -904,29 +991,36 @@ class _ContratoCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(
-                  Icons.description_outlined,
-                  color: Color(0xFF1E3A8A),
+                Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    color: inv.infoBg,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    Icons.description_outlined,
+                    color: inv.infoInk,
+                  ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         titulo,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 15,
-                          color: Color(0xFF0F172A),
+                          color: inv.inkPrimary,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         subtitulo,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: Color(0xFF64748B),
+                          color: inv.inkMuted,
                         ),
                       ),
                     ],
@@ -934,16 +1028,23 @@ class _ContratoCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: isLoading ? null : onAbrir,
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: inv.borderAccent),
+                  foregroundColor: inv.accentPrimary,
+                ),
                 icon: isLoading
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: inv.accentPrimary,
+                        ),
                       )
                     : const Icon(Icons.open_in_new, size: 18),
                 label: Text(
@@ -963,23 +1064,23 @@ class _EmptyContratosCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 0,
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFE2E8F0)),
+    final inv = context.investidorTheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: inv.surfaceRaised,
+        borderRadius: BorderRadius.circular(inv.cardRadius),
+        border: Border.all(color: inv.borderHairline),
       ),
-      child: const Padding(
-        padding: EdgeInsets.all(20),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
         child: Row(
           children: [
-            Icon(Icons.folder_open_outlined, color: Color(0xFF64748B)),
-            SizedBox(width: 12),
+            Icon(Icons.folder_open_outlined, color: inv.inkMuted),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 'Nenhum contrato vinculado aos seus aportes até o momento.',
-                style: TextStyle(color: Color(0xFF475569), fontSize: 13),
+                style: TextStyle(color: inv.inkSecondary, fontSize: 13),
               ),
             ),
           ],
@@ -997,25 +1098,30 @@ class _ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final inv = context.investidorTheme;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, size: 40, color: Color(0xFFDC2626)),
+            Icon(Icons.error_outline, size: 40, color: inv.dangerInk),
             const SizedBox(height: 12),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 16,
+                color: inv.inkPrimary,
+              ),
             ),
             if (detail != null) ...[
               const SizedBox(height: 6),
               Text(
                 detail!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                style: TextStyle(fontSize: 12, color: inv.inkMuted),
               ),
             ],
           ],

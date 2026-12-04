@@ -159,7 +159,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isAuth =
           authState.whenOrNull(data: (user) => user != null) ?? false;
       final location = state.matchedLocation;
-      final isLoggingIn = location == '/login';
+      final isLoggingIn =
+          location == '/login' || location == InvestidorPaths.login;
       final isInvestidorCadastro = location == InvestidorPaths.cadastro;
 
       if (!isAuth) {
@@ -194,7 +195,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isDev = devState.whenOrNull(data: (value) => value) == true;
 
       if (!isDev && investidorState.hasError) {
-        if (location.startsWith('/investidor/')) {
+        if (location.startsWith('/investidor/') && !isLoggingIn) {
           return null;
         }
         return InvestidorPaths.aguardando;

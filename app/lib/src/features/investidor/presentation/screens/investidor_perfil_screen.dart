@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../design_system/sigo_theme.dart';
 import '../../../authentication/data/auth_repository.dart';
 import '../../application/investidor_providers.dart';
 import '../../domain/investidor_models.dart';
+import '../theme/investidor_theme.dart';
+import '../widgets/investidor_portal_shell.dart';
 
 /// Tela de perfil, dados bancários e alteração de senha do Portal do Investidor.
 class InvestidorPerfilScreen extends ConsumerStatefulWidget {
@@ -55,9 +56,6 @@ class _InvestidorPerfilScreenState
     _confirmPasswordController.dispose();
     super.dispose();
   }
-
-  SigoThemeExtension _theme(BuildContext context) =>
-      Theme.of(context).extension<SigoThemeExtension>() ?? SigoTheme.extension;
 
   void _syncControllersIfNeeded(InvestidorProfile profile) {
     if (_hydratedUid == profile.uid) return;
@@ -158,13 +156,14 @@ class _InvestidorPerfilScreenState
   }
 
   void _showSnackBar(String message, {bool isError = false}) {
-    final ext = _theme(context);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          backgroundColor: isError ? ext.danger : ext.lotOnTimeInk,
+          backgroundColor: isError
+              ? const Color(0xFFDC2626)
+              : const Color(0xFF059669),
         ),
       );
   }
@@ -179,145 +178,195 @@ class _InvestidorPerfilScreenState
 
   String _digitsOnly(String value) => value.replaceAll(RegExp(r'\D'), '');
 
+  String _initialsFrom(String name) {
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'IN';
+    if (parts.length == 1) {
+      return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
+    }
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final ext = _theme(context);
     final profileAsync = ref.watch(currentInvestidorProfileProvider);
     final actionState = ref.watch(investidorActionControllerProvider);
+    final nome = profileAsync.value?.nome.trim();
+    final nomeExibicao =
+        (nome != null && nome.isNotEmpty) ? nome : 'Investidor';
 
-    return Scaffold(
-      backgroundColor: ext.surfaceBase,
-      appBar: AppBar(
-        backgroundColor: ext.surfaceRaised,
-        foregroundColor: ext.inkPrimary,
-        surfaceTintColor: Colors.transparent,
-        leading: IconButton(
-          key: const Key('perfil_voltar_button'),
-          icon: const Icon(Icons.arrow_back),
-          tooltip: 'Voltar ao painel',
-          onPressed: _voltarParaDashboard,
-        ),
-        title: const Text('Meu Perfil'),
-        actions: [
-          TextButton.icon(
-            key: const Key('perfil_sair_button'),
-            onPressed: _handleSignOut,
-            icon: Icon(Icons.logout, size: 18, color: ext.inkPrimary),
-            label: Text('Sair', style: TextStyle(color: ext.inkPrimary)),
-          ),
-          const SizedBox(width: 8),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: ext.borderHairline),
-        ),
-      ),
-      body: SafeArea(
-        child: profileAsync.when(
-          loading: () => const Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircularProgressIndicator(),
-                SizedBox(height: 12),
-                Text('Carregando seu perfil...'),
-              ],
+    return InvestidorThemeScope(
+      child: Builder(
+        builder: (themedContext) {
+          final inv = themedContext.investidorTheme;
+          final barFg = inv.isDark ? inv.inkPrimary : inv.heroInk;
+
+          return InvestidorPortalShell(
+            selectedIndex: 2,
+            title: 'Meu Perfil',
+            userName: nomeExibicao,
+            sairButtonKey: const Key('perfil_sair_button'),
+            leading: IconButton(
+              key: const Key('perfil_voltar_button'),
+              icon: Icon(Icons.arrow_back, color: barFg),
+              tooltip: 'Voltar ao painel',
+              onPressed: _voltarParaDashboard,
             ),
-          ),
-          error: (error, _) => _buildFeedbackState(
-            context: context,
-            icon: Icons.error_outline,
-            iconColor: ext.danger,
-            title: 'Erro ao carregar perfil',
-            description: _cleanErrorMessage(error),
-            actionLabel: 'Tentar novamente',
-            onAction: () => ref.invalidate(currentInvestidorProfileProvider),
-          ),
-          data: (profile) {
-            if (profile == null) {
-              return _buildFeedbackState(
-                context: context,
-                icon: Icons.person_off_outlined,
-                iconColor: ext.inkSecondary,
-                title: 'Perfil de investidor não encontrado.',
-                description:
-                    'Não localizamos seu cadastro de investidor. Tente atualizar ou retornar ao painel.',
-                actionLabel: 'Atualizar',
-                onAction: () =>
-                    ref.invalidate(currentInvestidorProfileProvider),
-              );
-            }
-
-            _syncControllersIfNeeded(profile);
-
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(16),
+            onSignOut: _handleSignOut,
+            body: SafeArea(
+              top: false,
+              child: profileAsync.when(
+                loading: () => Center(
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Form(
-                        key: _perfilFormKey,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _buildDadosPessoaisSection(context, profile),
-                            const SizedBox(height: 16),
-                            _buildDadosBancariosSection(
-                              context,
-                              profile,
-                              isSaving: actionState.isLoading,
-                            ),
-                          ],
-                        ),
+                      CircularProgressIndicator(color: inv.accentPrimary),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Carregando seu perfil...',
+                        style: TextStyle(color: inv.inkSecondary),
                       ),
-                      const SizedBox(height: 16),
-                      _buildSegurancaSection(context),
-                      const SizedBox(height: 24),
                     ],
                   ),
                 ),
+                error: (error, _) => _buildFeedbackState(
+                  context: themedContext,
+                  icon: Icons.error_outline,
+                  iconColor: inv.dangerInk,
+                  title: 'Erro ao carregar perfil',
+                  description: _cleanErrorMessage(error),
+                  actionLabel: 'Tentar novamente',
+                  onAction: () =>
+                      ref.invalidate(currentInvestidorProfileProvider),
+                ),
+                data: (profile) {
+                  if (profile == null) {
+                    return _buildFeedbackState(
+                      context: themedContext,
+                      icon: Icons.person_off_outlined,
+                      iconColor: inv.inkSecondary,
+                      title: 'Perfil de investidor não encontrado.',
+                      description:
+                          'Não localizamos seu cadastro de investidor. Tente atualizar ou retornar ao painel.',
+                      actionLabel: 'Atualizar',
+                      onAction: () =>
+                          ref.invalidate(currentInvestidorProfileProvider),
+                    );
+                  }
+
+                  _syncControllersIfNeeded(profile);
+
+                  return Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 820),
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildProfileHeroBanner(themedContext, profile),
+                            const SizedBox(height: 18),
+                            Form(
+                              key: _perfilFormKey,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _buildDadosPessoaisSection(
+                                    themedContext,
+                                    profile,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  _buildDadosBancariosSection(
+                                    themedContext,
+                                    profile,
+                                    isSaving: actionState.isLoading,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            _buildSegurancaSection(themedContext),
+                            const SizedBox(height: 24),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
-            );
-          },
-        ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: 2,
-        onDestinationSelected: (index) {
-          final router = GoRouter.maybeOf(context);
-          if (router == null) return;
-          switch (index) {
-            case 0:
-              router.go('/investidor/dashboard');
-              break;
-            case 1:
-              router.go('/investidor/documentos');
-              break;
-            case 2:
-              router.go('/investidor/perfil');
-              break;
-          }
+            ),
+          );
         },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
-            label: 'Painel',
+      ),
+    );
+  }
+
+  Widget _buildProfileHeroBanner(
+    BuildContext context,
+    InvestidorProfile profile,
+  ) {
+    final inv = context.investidorTheme;
+    return InvestidorAtmosphericBackdrop(
+      borderRadius: BorderRadius.circular(inv.cardRadius),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(inv.cardRadius),
+          border: Border.all(
+            color: inv.isDark
+                ? inv.borderAccent
+                : Colors.white.withValues(alpha: 0.16),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.folder_outlined),
-            selectedIcon: Icon(Icons.folder),
-            label: 'Documentos',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Perfil',
-          ),
-        ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 54,
+              height: 54,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: inv.accentPrimary.withValues(alpha: 0.18),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: inv.accentPrimary.withValues(alpha: 0.5),
+                ),
+              ),
+              child: Text(
+                _initialsFrom(profile.nome),
+                style: TextStyle(
+                  color: inv.heroInk,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    profile.nome.isNotEmpty ? profile.nome : 'Investidor',
+                    style: TextStyle(
+                      color: inv.heroInk,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Conta de Investidor • Portal Patrimonial',
+                    style: TextStyle(color: inv.heroMuted, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -326,11 +375,11 @@ class _InvestidorPerfilScreenState
     BuildContext context,
     InvestidorProfile profile,
   ) {
-    final ext = _theme(context);
+    final inv = context.investidorTheme;
     return _SectionCard(
-      themeExt: ext,
+      inv: inv,
       title: 'Dados Pessoais',
-      trailing: _StatusBadge(status: profile.statusAprovacao, themeExt: ext),
+      trailing: _StatusBadge(status: profile.statusAprovacao, inv: inv),
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
@@ -338,12 +387,12 @@ class _InvestidorPerfilScreenState
             final emailBox = _ReadOnlyField(
               label: 'E-mail',
               value: profile.email,
-              themeExt: ext,
+              inv: inv,
             );
             final cpfBox = _ReadOnlyField(
               label: 'CPF',
               value: profile.cpf.isEmpty ? 'Não informado' : profile.cpf,
-              themeExt: ext,
+              inv: inv,
             );
 
             if (isWide) {
@@ -415,9 +464,9 @@ class _InvestidorPerfilScreenState
     InvestidorProfile profile, {
     required bool isSaving,
   }) {
-    final ext = _theme(context);
+    final inv = context.investidorTheme;
     return _SectionCard(
-      themeExt: ext,
+      inv: inv,
       title: 'Dados Bancários',
       subtitle: 'Conta utilizada para recebimento de rendimentos e resgates.',
       children: [
@@ -503,6 +552,7 @@ class _InvestidorPerfilScreenState
         DropdownButtonFormField<String>(
           key: const Key('perfil_tipo_conta_field'),
           initialValue: _tipoConta,
+          dropdownColor: inv.surfaceElevated,
           decoration: const InputDecoration(labelText: 'Tipo de Conta'),
           items: const [
             DropdownMenuItem(value: 'corrente', child: Text('Conta Corrente')),
@@ -551,7 +601,7 @@ class _InvestidorPerfilScreenState
             return null;
           },
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 18),
         SizedBox(
           height: 48,
           child: ElevatedButton(
@@ -563,7 +613,7 @@ class _InvestidorPerfilScreenState
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: ext.surfaceRaised,
+                      color: inv.onAccent,
                     ),
                   )
                 : const Text('Salvar Dados'),
@@ -574,11 +624,11 @@ class _InvestidorPerfilScreenState
   }
 
   Widget _buildSegurancaSection(BuildContext context) {
-    final ext = _theme(context);
+    final inv = context.investidorTheme;
     return Form(
       key: _senhaFormKey,
       child: _SectionCard(
-        themeExt: ext,
+        inv: inv,
         title: 'Segurança',
         subtitle: 'Altere sua senha de acesso ao portal.',
         children: [
@@ -662,7 +712,7 @@ class _InvestidorPerfilScreenState
               return null;
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           SizedBox(
             height: 48,
             child: ElevatedButton(
@@ -674,7 +724,7 @@ class _InvestidorPerfilScreenState
                       height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: ext.surfaceRaised,
+                        color: inv.onAccent,
                       ),
                     )
                   : const Text('Alterar Senha'),
@@ -694,7 +744,7 @@ class _InvestidorPerfilScreenState
     required String actionLabel,
     required VoidCallback onAction,
   }) {
-    final ext = _theme(context);
+    final inv = context.investidorTheme;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 420),
@@ -703,9 +753,9 @@ class _InvestidorPerfilScreenState
           child: Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: ext.surfaceRaised,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: ext.borderHairline),
+              color: inv.surfaceRaised,
+              borderRadius: BorderRadius.circular(inv.cardRadius),
+              border: Border.all(color: inv.borderHairline),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -715,15 +765,17 @@ class _InvestidorPerfilScreenState
                 Text(
                   title,
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    color: inv.inkPrimary,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   description,
                   textAlign: TextAlign.center,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: ext.inkSecondary),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: inv.inkSecondary,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 ElevatedButton(onPressed: onAction, child: Text(actionLabel)),
@@ -737,14 +789,14 @@ class _InvestidorPerfilScreenState
 }
 
 class _SectionCard extends StatelessWidget {
-  final SigoThemeExtension themeExt;
+  final InvestidorThemeExtension inv;
   final String title;
   final String? subtitle;
   final Widget? trailing;
   final List<Widget> children;
 
   const _SectionCard({
-    required this.themeExt,
+    required this.inv,
     required this.title,
     this.subtitle,
     this.trailing,
@@ -755,18 +807,23 @@ class _SectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: themeExt.surfaceRaised,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: themeExt.borderHairline),
+        color: inv.surfaceRaised,
+        borderRadius: BorderRadius.circular(inv.cardRadius),
+        border: Border.all(color: inv.borderHairline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Expanded(child: Text(title, style: textTheme.titleLarge)),
+              Expanded(
+                child: Text(
+                  title,
+                  style: textTheme.titleLarge?.copyWith(color: inv.inkPrimary),
+                ),
+              ),
               ?trailing,
             ],
           ),
@@ -774,9 +831,7 @@ class _SectionCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               subtitle!,
-              style: textTheme.bodyMedium?.copyWith(
-                color: themeExt.inkSecondary,
-              ),
+              style: textTheme.bodyMedium?.copyWith(color: inv.inkSecondary),
             ),
           ],
           const SizedBox(height: 16),
@@ -790,12 +845,12 @@ class _SectionCard extends StatelessWidget {
 class _ReadOnlyField extends StatelessWidget {
   final String label;
   final String value;
-  final SigoThemeExtension themeExt;
+  final InvestidorThemeExtension inv;
 
   const _ReadOnlyField({
     required this.label,
     required this.value,
-    required this.themeExt,
+    required this.inv,
   });
 
   @override
@@ -804,17 +859,17 @@ class _ReadOnlyField extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         filled: true,
-        fillColor: themeExt.surfaceBase,
+        fillColor: inv.surfaceBase,
         enabledBorder: OutlineInputBorder(
-          borderSide: BorderSide(color: themeExt.borderHairline),
-          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(color: inv.borderHairline),
+          borderRadius: BorderRadius.circular(12),
         ),
       ),
       child: Text(
         value,
-        style: Theme.of(
-          context,
-        ).textTheme.bodyLarge?.copyWith(color: themeExt.inkSecondary),
+        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+          color: inv.inkSecondary,
+        ),
       ),
     );
   }
@@ -822,19 +877,16 @@ class _ReadOnlyField extends StatelessWidget {
 
 class _StatusBadge extends StatelessWidget {
   final StatusAprovacao status;
-  final SigoThemeExtension themeExt;
+  final InvestidorThemeExtension inv;
 
-  const _StatusBadge({required this.status, required this.themeExt});
+  const _StatusBadge({required this.status, required this.inv});
 
   @override
   Widget build(BuildContext context) {
     final (bg, fg) = switch (status) {
-      StatusAprovacao.aprovado => (themeExt.lotOnTimeBg, themeExt.lotOnTimeInk),
-      StatusAprovacao.pendente => (themeExt.lotPausedBg, themeExt.lotPausedInk),
-      StatusAprovacao.bloqueado => (
-        themeExt.lotDelayedBg,
-        themeExt.lotDelayedInk,
-      ),
+      StatusAprovacao.aprovado => (inv.positiveBg, inv.positiveInk),
+      StatusAprovacao.pendente => (inv.warningBg, inv.warningInk),
+      StatusAprovacao.bloqueado => (inv.dangerBg, inv.dangerInk),
     };
 
     return Container(
@@ -842,12 +894,14 @@ class _StatusBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: fg.withValues(alpha: 0.35)),
       ),
       child: Text(
         status.label,
-        style: Theme.of(
-          context,
-        ).textTheme.labelLarge?.copyWith(color: fg, fontSize: 12),
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          color: fg,
+          fontSize: 12,
+        ),
       ),
     );
   }

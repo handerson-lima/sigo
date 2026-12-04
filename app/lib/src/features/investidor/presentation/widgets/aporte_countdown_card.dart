@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../design_system/sigo_theme.dart';
 import '../../domain/investidor_models.dart';
+import '../theme/investidor_theme.dart';
 
-/// Card mobile-first que exibe os dados financeiros de um [Aporte] e a
-/// contagem regressiva até o vencimento.
+/// Card que exibe os dados financeiros de um [Aporte] e a contagem regressiva
+/// até o vencimento, adaptado aos temas Obsidian Private e Aurora Glass.
 class AporteCountdownCard extends StatelessWidget {
   final Aporte aporte;
   final VoidCallback? onTapLote;
@@ -23,7 +23,7 @@ class AporteCountdownCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final sigo = theme.extension<SigoThemeExtension>() ?? SigoTheme.extension;
+    final inv = context.investidorTheme;
     final currencyFormat = NumberFormat.currency(
       locale: 'pt_BR',
       symbol: r'R$',
@@ -31,19 +31,26 @@ class AporteCountdownCard extends StatelessWidget {
     final percentFormat = NumberFormat('#,##0.##', 'pt_BR');
     final dateFormat = DateFormat('dd/MM/yyyy');
 
-    final statusVisual = _statusVisual(aporte.status, sigo);
-    final countdown = _buildCountdownState(sigo);
+    final statusVisual = _statusVisual(aporte.status, inv);
+    final countdown = _buildCountdownState(inv);
 
-    return Card(
-      margin: EdgeInsets.zero,
-      elevation: 0,
-      color: sigo.surfaceRaised,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: sigo.borderHairline),
+    return Container(
+      decoration: BoxDecoration(
+        color: inv.surfaceRaised,
+        borderRadius: BorderRadius.circular(inv.cardRadius),
+        border: Border.all(color: inv.borderHairline),
+        boxShadow: inv.isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: inv.inkPrimary.withValues(alpha: 0.04),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -54,7 +61,7 @@ class AporteCountdownCard extends StatelessWidget {
                   child: Text(
                     aporte.loteIdentificacao,
                     style: theme.textTheme.titleMedium?.copyWith(
-                      color: sigo.inkPrimary,
+                      color: inv.inkPrimary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -68,12 +75,13 @@ class AporteCountdownCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: statusVisual.background,
                     borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: statusVisual.border),
                   ),
                   child: Text(
                     aporte.status.label,
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: statusVisual.foreground,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
@@ -86,7 +94,7 @@ class AporteCountdownCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 color: countdown.background,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: countdown.border),
               ),
               child: Row(
@@ -99,6 +107,7 @@ class AporteCountdownCard extends StatelessWidget {
                       style: theme.textTheme.labelLarge?.copyWith(
                         color: countdown.foreground,
                         fontWeight: FontWeight.w700,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
@@ -107,57 +116,73 @@ class AporteCountdownCard extends StatelessWidget {
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: countdown.foreground,
                       fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: _MetricItem(
-                    label: 'Valor Aportado',
-                    value: currencyFormat.format(aporte.valorAportado),
-                    sigo: sigo,
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: inv.isDark ? inv.surfaceElevated : inv.surfaceBase,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: inv.borderHairline),
+              ),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _MetricItem(
+                          label: 'Valor Aportado',
+                          value: currencyFormat.format(aporte.valorAportado),
+                          inv: inv,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _MetricItem(
+                          label: 'Taxa de Retorno',
+                          value:
+                              '${percentFormat.format(aporte.taxaRetornoPercentual)}%',
+                          inv: inv,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _MetricItem(
-                    label: 'Taxa de Retorno',
-                    value:
-                        '${percentFormat.format(aporte.taxaRetornoPercentual)}%',
-                    sigo: sigo,
+                  const SizedBox(height: 12),
+                  Divider(height: 1, color: inv.borderHairline),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _MetricItem(
+                          label: 'Lucro Estimado',
+                          value: currencyFormat.format(aporte.lucroEstimado),
+                          inv: inv,
+                          valueColor: inv.positiveInk,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _MetricItem(
+                          label: 'Valor Total a Receber',
+                          value: currencyFormat.format(aporte.valorTotalReceber),
+                          inv: inv,
+                          valueColor: inv.accentPrimary,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _MetricItem(
-                    label: 'Lucro Estimado',
-                    value: currencyFormat.format(aporte.lucroEstimado),
-                    sigo: sigo,
-                    valueColor: sigo.lotOnTimeInk,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _MetricItem(
-                    label: 'Valor Total a Receber',
-                    value: currencyFormat.format(aporte.valorTotalReceber),
-                    sigo: sigo,
-                    valueColor: sigo.actionBlue,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
+              height: 46,
               child: ElevatedButton.icon(
                 onPressed: onTapLote,
                 icon: const Icon(Icons.engineering_outlined, size: 18),
@@ -170,46 +195,49 @@ class AporteCountdownCard extends StatelessWidget {
     );
   }
 
-  _BadgeVisual _statusVisual(StatusAporte status, SigoThemeExtension sigo) {
+  _BadgeVisual _statusVisual(
+    StatusAporte status,
+    InvestidorThemeExtension inv,
+  ) {
     switch (status) {
       case StatusAporte.ativo:
         return _BadgeVisual(
-          background: sigo.lotOnTimeBg,
-          foreground: sigo.lotOnTimeInk,
-          border: sigo.lotOnTimeBg,
+          background: inv.positiveBg,
+          foreground: inv.positiveInk,
+          border: inv.positiveInk.withValues(alpha: 0.25),
         );
       case StatusAporte.vencendo:
         return _BadgeVisual(
-          background: sigo.lotPausedBg,
-          foreground: sigo.lotPausedInk,
-          border: sigo.lotPausedBg,
+          background: inv.warningBg,
+          foreground: inv.warningInk,
+          border: inv.warningInk.withValues(alpha: 0.25),
         );
       case StatusAporte.liquidado:
       case StatusAporte.renovado:
         return _BadgeVisual(
-          background: sigo.lotCompleteBg,
-          foreground: sigo.lotCompleteInk,
-          border: sigo.lotCompleteBg,
+          background: inv.infoBg,
+          foreground: inv.infoInk,
+          border: inv.infoInk.withValues(alpha: 0.25),
         );
     }
   }
 
-  _CountdownVisual _buildCountdownState(SigoThemeExtension sigo) {
+  _CountdownVisual _buildCountdownState(InvestidorThemeExtension inv) {
     if (aporte.status == StatusAporte.liquidado) {
       return _CountdownVisual(
         label: 'Aporte liquidado',
-        background: sigo.lotCompleteBg,
-        foreground: sigo.lotCompleteInk,
-        border: sigo.lotCompleteInk.withValues(alpha: 0.2),
+        background: inv.infoBg,
+        foreground: inv.infoInk,
+        border: inv.infoInk.withValues(alpha: 0.25),
         icon: Icons.check_circle_outline,
       );
     }
     if (aporte.status == StatusAporte.renovado) {
       return _CountdownVisual(
         label: 'Aporte renovado',
-        background: sigo.lotCompleteBg,
-        foreground: sigo.lotCompleteInk,
-        border: sigo.lotCompleteInk.withValues(alpha: 0.2),
+        background: inv.infoBg,
+        foreground: inv.infoInk,
+        border: inv.infoInk.withValues(alpha: 0.25),
         icon: Icons.autorenew,
       );
     }
@@ -218,18 +246,18 @@ class AporteCountdownCard extends StatelessWidget {
     if (dias < 0) {
       return _CountdownVisual(
         label: 'Vencido há ${dias.abs()} dias',
-        background: sigo.lotDelayedBg,
-        foreground: sigo.lotDelayedInk,
-        border: sigo.danger.withValues(alpha: 0.35),
+        background: inv.dangerBg,
+        foreground: inv.dangerInk,
+        border: inv.dangerInk.withValues(alpha: 0.35),
         icon: Icons.error_outline,
       );
     }
     if (dias == 0) {
       return _CountdownVisual(
         label: 'Vence hoje',
-        background: sigo.lotDelayedBg,
-        foreground: sigo.lotDelayedInk,
-        border: sigo.danger.withValues(alpha: 0.35),
+        background: inv.dangerBg,
+        foreground: inv.dangerInk,
+        border: inv.dangerInk.withValues(alpha: 0.35),
         icon: Icons.warning_amber_rounded,
       );
     }
@@ -238,18 +266,18 @@ class AporteCountdownCard extends StatelessWidget {
     if (aporte.isVencendoEm30Dias(referencia: referencia)) {
       return _CountdownVisual(
         label: textoDias,
-        background: sigo.lotPausedBg,
-        foreground: sigo.lotPausedInk,
-        border: sigo.brandGold.withValues(alpha: 0.55),
+        background: inv.warningBg,
+        foreground: inv.warningInk,
+        border: inv.warningInk.withValues(alpha: 0.35),
         icon: Icons.schedule,
       );
     }
 
     return _CountdownVisual(
       label: textoDias,
-      background: sigo.lotOnTimeBg,
-      foreground: sigo.lotOnTimeInk,
-      border: sigo.lotOnTimeInk.withValues(alpha: 0.2),
+      background: inv.positiveBg,
+      foreground: inv.positiveInk,
+      border: inv.positiveInk.withValues(alpha: 0.25),
       icon: Icons.calendar_today_outlined,
     );
   }
@@ -258,13 +286,13 @@ class AporteCountdownCard extends StatelessWidget {
 class _MetricItem extends StatelessWidget {
   final String label;
   final String value;
-  final SigoThemeExtension sigo;
+  final InvestidorThemeExtension inv;
   final Color? valueColor;
 
   const _MetricItem({
     required this.label,
     required this.value,
-    required this.sigo,
+    required this.inv,
     this.valueColor,
   });
 
@@ -276,14 +304,15 @@ class _MetricItem extends StatelessWidget {
       children: [
         Text(
           label,
-          style: textTheme.bodySmall?.copyWith(color: sigo.inkSecondary),
+          style: textTheme.bodySmall?.copyWith(color: inv.inkMuted),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: 3),
         Text(
           value,
           style: textTheme.bodyLarge?.copyWith(
-            color: valueColor ?? sigo.inkPrimary,
+            color: valueColor ?? inv.inkPrimary,
             fontWeight: FontWeight.w700,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],

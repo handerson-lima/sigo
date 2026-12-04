@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 
+import '../../authentication/presentation/login_screen.dart';
 import '../presentation/screens/admin_investidores_screen.dart';
 import '../presentation/screens/investidor_aguardando_screen.dart';
 import '../presentation/screens/investidor_cadastro_screen.dart';
@@ -10,6 +11,7 @@ import '../presentation/screens/investidor_perfil_screen.dart';
 
 /// Caminhos de navegação do Portal do Investidor.
 abstract final class InvestidorPaths {
+  static const String login = '/investidor/login';
   static const String cadastro = '/investidor/cadastro';
   static const String aguardando = '/investidor/aguardando-aprovacao';
   static const String dashboard = '/investidor/dashboard';
@@ -23,6 +25,11 @@ abstract final class InvestidorPaths {
 
 /// Rotas do Portal do Investidor registradas no `GoRouter` principal.
 List<RouteBase> get investidorRoutes => [
+  GoRoute(
+    path: InvestidorPaths.login,
+    builder: (context, state) =>
+        const LoginScreen(initialMode: LoginPortalMode.investidor),
+  ),
   GoRoute(
     path: InvestidorPaths.cadastro,
     builder: (context, state) => InvestidorCadastroScreen(

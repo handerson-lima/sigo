@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../authentication/data/auth_repository.dart';
 import '../../application/investidor_providers.dart';
 import '../../domain/investidor_models.dart';
+import '../theme/investidor_theme.dart';
+import '../widgets/investidor_portal_shell.dart';
 
 /// Tela de espera/bloqueio exibida ao investidor antes da aprovação cadastral.
 class InvestidorAguardandoScreen extends ConsumerWidget {
@@ -13,65 +15,123 @@ class InvestidorAguardandoScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profileAsync = ref.watch(currentInvestidorProfileProvider);
 
-    return Scaffold(
-      backgroundColor: Colors.grey[50],
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: Card(
-                elevation: 2,
-                color: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: profileAsync.when(
-                    loading: () => const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 32),
-                      child: Center(child: CircularProgressIndicator()),
+    return InvestidorThemeScope(
+      child: Builder(
+        builder: (themedContext) {
+          final inv = themedContext.investidorTheme;
+          return Scaffold(
+            backgroundColor: inv.surfaceBase,
+            body: InvestidorAtmosphericBackdrop(
+              child: SafeArea(
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 34,
+                            height: 34,
+                            padding: const EdgeInsets.all(5),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: inv.accentPrimary.withValues(alpha: 0.45),
+                              ),
+                            ),
+                            child: Image.asset(
+                              'assets/images/sigo_icon.png',
+                              fit: BoxFit.contain,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'SIGO • Portal do Investidor',
+                              style: TextStyle(
+                                color: inv.heroInk,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const InvestidorThemeToggleButton(onDarkHero: true),
+                        ],
+                      ),
                     ),
-                    error: (error, _) => Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: 48,
-                          color: Colors.redAccent,
-                        ),
-                        const SizedBox(height: 16),
-                        const Text(
-                          'Erro ao carregar seu cadastro',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
+                    Expanded(
+                      child: Center(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(20),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 480),
+                            child: Container(
+                              padding: const EdgeInsets.all(24),
+                              decoration: BoxDecoration(
+                                color: inv.surfaceRaised,
+                                borderRadius: BorderRadius.circular(
+                                  inv.cardRadius,
+                                ),
+                                border: Border.all(color: inv.borderHairline),
+                              ),
+                              child: profileAsync.when(
+                                loading: () => Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 32,
+                                  ),
+                                  child: Center(
+                                    child: CircularProgressIndicator(
+                                      color: inv.accentPrimary,
+                                    ),
+                                  ),
+                                ),
+                                error: (error, _) => Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Icon(
+                                      Icons.error_outline,
+                                      size: 48,
+                                      color: inv.dangerInk,
+                                    ),
+                                    const SizedBox(height: 16),
+                                    Text(
+                                      'Erro ao carregar seu cadastro',
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.bold,
+                                        color: inv.inkPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      error.toString(),
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(color: inv.inkSecondary),
+                                    ),
+                                    const SizedBox(height: 24),
+                                    _AguardandoActions(ref: ref),
+                                  ],
+                                ),
+                                data: (profile) => _AguardandoContent(
+                                  profile: profile,
+                                  ref: ref,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          error.toString(),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Colors.grey[700]),
-                        ),
-                        const SizedBox(height: 24),
-                        _AguardandoActions(ref: ref),
-                      ],
+                      ),
                     ),
-                    data: (profile) => _AguardandoContent(
-                      profile: profile,
-                      ref: ref,
-                    ),
-                  ),
+                  ],
                 ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
@@ -85,11 +145,12 @@ class _AguardandoContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final inv = context.investidorTheme;
     final isBloqueado = profile?.statusAprovacao == StatusAprovacao.bloqueado;
-    final statusIcon = isBloqueado
-        ? Icons.block_outlined
-        : Icons.hourglass_top_rounded;
-    final statusColor = isBloqueado ? Colors.red[700]! : Colors.orange[700]!;
+    final statusIcon =
+        isBloqueado ? Icons.block_outlined : Icons.hourglass_top_rounded;
+    final statusColor = isBloqueado ? inv.dangerInk : inv.warningInk;
+    final statusBg = isBloqueado ? inv.dangerBg : inv.warningBg;
     final statusTitle = isBloqueado
         ? 'Acesso bloqueado — entre em contato com a administração'
         : 'Cadastro em análise — sua conta aguarda aprovação da construtora';
@@ -98,16 +159,27 @@ class _AguardandoContent extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        CircleAvatar(
-          radius: 32,
-          backgroundColor: statusColor.withValues(alpha: 0.12),
-          child: Icon(statusIcon, size: 36, color: statusColor),
+        Center(
+          child: Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: statusBg,
+              shape: BoxShape.circle,
+              border: Border.all(color: statusColor.withValues(alpha: 0.35)),
+            ),
+            child: Icon(statusIcon, size: 34, color: statusColor),
+          ),
         ),
         const SizedBox(height: 16),
         Text(
           statusTitle,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: inv.inkPrimary,
+          ),
         ),
         const SizedBox(height: 8),
         Text(
@@ -115,16 +187,20 @@ class _AguardandoContent extends StatelessWidget {
               ? 'Seu perfil encontra-se bloqueado no Portal do Investidor.'
               : 'Assim que a construtora aprovar seu cadastro, você terá acesso completo aos seus aportes.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+          style: TextStyle(fontSize: 13, color: inv.inkSecondary),
         ),
+        if (!isBloqueado) ...[
+          const SizedBox(height: 18),
+          _OnboardingStepper(inv: inv),
+        ],
         if (profile != null) ...[
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.grey[50],
+              color: inv.isDark ? inv.surfaceElevated : inv.surfaceBase,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey[200]!),
+              border: Border.all(color: inv.borderHairline),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,6 +227,108 @@ class _AguardandoContent extends StatelessWidget {
   }
 }
 
+class _OnboardingStepper extends StatelessWidget {
+  final InvestidorThemeExtension inv;
+
+  const _OnboardingStepper({required this.inv});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        color: inv.isDark ? inv.surfaceElevated : inv.surfaceBase,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: inv.borderHairline),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _StepNode(
+              label: 'Conta criada',
+              done: true,
+              active: false,
+              inv: inv,
+            ),
+          ),
+          Expanded(
+            child: _StepNode(
+              label: 'Em análise',
+              done: false,
+              active: true,
+              inv: inv,
+            ),
+          ),
+          Expanded(
+            child: _StepNode(
+              label: 'Liberado',
+              done: false,
+              active: false,
+              inv: inv,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepNode extends StatelessWidget {
+  final String label;
+  final bool done;
+  final bool active;
+  final InvestidorThemeExtension inv;
+
+  const _StepNode({
+    required this.label,
+    required this.done,
+    required this.active,
+    required this.inv,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = done
+        ? inv.positiveBg
+        : (active ? inv.warningBg : inv.surfaceRaised);
+    final fg = done
+        ? inv.positiveInk
+        : (active ? inv.warningInk : inv.inkMuted);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 26,
+          height: 26,
+          decoration: BoxDecoration(
+            color: bg,
+            shape: BoxShape.circle,
+            border: Border.all(color: fg.withValues(alpha: 0.45)),
+          ),
+          child: Icon(
+            done
+                ? Icons.check
+                : (active ? Icons.schedule : Icons.lock_open_outlined),
+            size: 14,
+            color: fg,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: (done || active) ? FontWeight.w700 : FontWeight.w500,
+            color: (done || active) ? inv.inkPrimary : inv.inkMuted,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _InfoRow extends StatelessWidget {
   final String label;
   final String value;
@@ -159,6 +337,7 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final inv = context.investidorTheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -171,14 +350,14 @@ class _InfoRow extends StatelessWidget {
               style: TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
-                color: Colors.grey[700],
+                color: inv.inkMuted,
               ),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(fontSize: 13),
+              style: TextStyle(fontSize: 13, color: inv.inkPrimary),
             ),
           ),
         ],

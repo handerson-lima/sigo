@@ -3,20 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../design_system/sigo_theme.dart';
 import '../../../authentication/data/auth_repository.dart';
 import '../../application/investidor_providers.dart';
 import '../../domain/investidor_models.dart';
+import '../theme/investidor_theme.dart';
 import '../widgets/aporte_countdown_card.dart';
+import '../widgets/investidor_portal_shell.dart';
 
-/// Tela principal do Portal do Investidor com resumo financeiro e lista de aportes.
+/// Tela principal do Portal do Investidor com resumo patrimonial e lista de aportes.
 class InvestidorDashboardScreen extends ConsumerWidget {
   const InvestidorDashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final sigo = theme.extension<SigoThemeExtension>() ?? SigoTheme.extension;
     final profileAsync = ref.watch(currentInvestidorProfileProvider);
     final aportesAsync = ref.watch(meusAportesProvider);
     final resumo = ref.watch(investidorResumoFinanceiroProvider);
@@ -25,144 +24,320 @@ class InvestidorDashboardScreen extends ConsumerWidget {
     final nomeExibicao =
         (nome != null && nome.isNotEmpty) ? nome : 'Investidor';
 
-    return Scaffold(
-      backgroundColor: sigo.surfaceBase,
-      appBar: AppBar(
-        title: const Text('Meu Portal'),
-        backgroundColor: sigo.headerStart,
-        foregroundColor: sigo.sidebarInk,
-        elevation: 0,
-        actions: [
-          IconButton(
-            tooltip: 'Sair',
-            icon: const Icon(Icons.logout),
-            onPressed: () => ref.read(authRepositoryProvider).signOut(),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-          children: [
-            _GreetingHeader(nome: nomeExibicao, sigo: sigo),
-            const SizedBox(height: 16),
-            _ResumoFinanceiroSection(
-              aportesAsync: aportesAsync,
-              resumo: resumo,
-              sigo: sigo,
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Meus Aportes',
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: sigo.inkPrimary,
-                fontWeight: FontWeight.w700,
+    return InvestidorThemeScope(
+      child: Builder(
+        builder: (themedContext) {
+          final inv = themedContext.investidorTheme;
+          final theme = Theme.of(themedContext);
+
+          return InvestidorPortalShell(
+            selectedIndex: 0,
+            title: 'Meu Portal',
+            userName: nomeExibicao,
+            showImmersiveHeader: true,
+            onSignOut: () => ref.read(authRepositoryProvider).signOut(),
+            body: SafeArea(
+              top: false,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 32),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1200),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _PatrimonioHeroSection(
+                          nome: nomeExibicao,
+                          aportesAsync: aportesAsync,
+                          resumo: resumo,
+                          inv: inv,
+                        ),
+                        const SizedBox(height: 28),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Meus Aportes',
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                color: inv.inkPrimary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (aportesAsync.value != null &&
+                                aportesAsync.value!.isNotEmpty)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: inv.surfaceElevated,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: inv.borderHairline),
+                                ),
+                                child: Text(
+                                  '${aportesAsync.value!.length} ${aportesAsync.value!.length == 1 ? 'aporte' : 'aportes'}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: inv.inkSecondary,
+                                    fontWeight: FontWeight.w600,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+                        aportesAsync.when(
+                          loading: () => Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 32),
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                color: inv.accentPrimary,
+                              ),
+                            ),
+                          ),
+                          error: (error, _) => _ErrorStateCard(
+                            message:
+                                'Não foi possível carregar seus aportes no momento.',
+                            inv: inv,
+                          ),
+                          data: (aportes) {
+                            if (aportes.isEmpty) {
+                              return _EmptyAportesCard(inv: inv);
+                            }
+                            return LayoutBuilder(
+                              builder: (context, constraints) {
+                                final isTwoCol = constraints.maxWidth >= 860;
+                                if (!isTwoCol) {
+                                  return Column(
+                                    children: [
+                                      for (var i = 0; i < aportes.length; i++) ...[
+                                        if (i > 0) const SizedBox(height: 14),
+                                        AporteCountdownCard(
+                                          aporte: aportes[i],
+                                          onTapLote: () => GoRouter.maybeOf(
+                                            context,
+                                          )?.go('/investidor/lote/${aportes[i].loteId}'),
+                                        ),
+                                      ],
+                                    ],
+                                  );
+                                }
+                                const spacing = 16.0;
+                                final cardWidth =
+                                    (constraints.maxWidth - spacing) / 2;
+                                return Wrap(
+                                  spacing: spacing,
+                                  runSpacing: spacing,
+                                  children: [
+                                    for (final aporte in aportes)
+                                      SizedBox(
+                                        width: cardWidth,
+                                        child: AporteCountdownCard(
+                                          aporte: aporte,
+                                          onTapLote: () => GoRouter.maybeOf(
+                                            context,
+                                          )?.go('/investidor/lote/${aporte.loteId}'),
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: 12),
-            aportesAsync.when(
-              loading: () => const Padding(
-                padding: EdgeInsets.symmetric(vertical: 32),
-                child: Center(child: CircularProgressIndicator()),
-              ),
-              error: (error, _) => _ErrorStateCard(
-                message: 'Não foi possível carregar seus aportes no momento.',
-                sigo: sigo,
-              ),
-              data: (aportes) {
-                if (aportes.isEmpty) {
-                  return _EmptyAportesCard(sigo: sigo);
-                }
-                return Column(
-                  children: [
-                    for (var i = 0; i < aportes.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 12),
-                      AporteCountdownCard(
-                        aporte: aportes[i],
-                        onTapLote: () => GoRouter.maybeOf(
-                          context,
-                        )?.go('/investidor/lote/${aportes[i].loteId}'),
-                      ),
-                    ],
-                  ],
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: 0,
-        onDestinationSelected: (index) {
-          final router = GoRouter.maybeOf(context);
-          if (router == null) return;
-          switch (index) {
-            case 0:
-              router.go('/investidor/dashboard');
-            case 1:
-              router.go('/investidor/documentos');
-            case 2:
-              router.go('/investidor/perfil');
-          }
+          );
         },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Início',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.folder_outlined),
-            selectedIcon: Icon(Icons.folder),
-            label: 'Documentos',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Perfil',
-          ),
-        ],
       ),
     );
   }
 }
 
-class _GreetingHeader extends StatelessWidget {
+class _PatrimonioHeroSection extends StatelessWidget {
   final String nome;
-  final SigoThemeExtension sigo;
+  final AsyncValue<List<Aporte>> aportesAsync;
+  final InvestidorResumoFinanceiro resumo;
+  final InvestidorThemeExtension inv;
 
-  const _GreetingHeader({required this.nome, required this.sigo});
+  const _PatrimonioHeroSection({
+    required this.nome,
+    required this.aportesAsync,
+    required this.resumo,
+    required this.inv,
+  });
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [sigo.headerStart, sigo.headerEnd],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+
+    if (inv.isDark) {
+      return InvestidorAtmosphericBackdrop(
+        borderRadius: BorderRadius.circular(inv.cardRadius),
+        child: Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(inv.cardRadius),
+            border: Border.all(color: inv.borderAccent),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final wide = constraints.maxWidth >= 640;
+                  final greeting = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'PATRIMÔNIO SOB ACOMPANHAMENTO',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: inv.accentPrimary,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.1,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Olá, $nome',
+                        style: textTheme.displayMedium?.copyWith(
+                          color: inv.heroInk,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Acompanhe seus aportes, prazos de vencimento e o andamento das obras.',
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: inv.heroMuted,
+                        ),
+                      ),
+                    ],
+                  );
+
+                  final totalHighlight = Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: inv.surfaceElevated.withValues(alpha: 0.9),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: inv.borderAccent),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: wide
+                          ? CrossAxisAlignment.end
+                          : CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Portfólio ativo',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: inv.inkMuted,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${resumo.aportesAtivosCount} ${resumo.aportesAtivosCount == 1 ? 'operação em andamento' : 'operações em andamento'}',
+                          style: textTheme.titleMedium?.copyWith(
+                            color: inv.accentPrimary,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+
+                  if (wide) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(child: greeting),
+                        const SizedBox(width: 24),
+                        totalHighlight,
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      greeting,
+                      const SizedBox(height: 16),
+                      totalHighlight,
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 18),
+              _ResumoFinanceiroSection(
+                aportesAsync: aportesAsync,
+                resumo: resumo,
+                inv: inv,
+              ),
+            ],
+          ),
         ),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Olá, $nome',
-            style: textTheme.displaySmall?.copyWith(
-              color: sigo.sidebarInk,
-              fontWeight: FontWeight.w700,
+      );
+    }
+
+    // Modo Claro — Aurora Glass com cabeçalho safira e faixa de KPIs sobreposta
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InvestidorAtmosphericBackdrop(
+          borderRadius: BorderRadius.circular(inv.cardRadius),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 22, 22, 42),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'PORTAL PATRIMONIAL',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: const Color(0xFF7DD3FC),
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.1,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Olá, $nome',
+                  style: textTheme.displayMedium?.copyWith(
+                    color: inv.heroInk,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Acompanhe seus aportes, prazos de vencimento e o andamento das obras.',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: inv.heroMuted,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Acompanhe seus aportes, prazos de vencimento e o andamento das obras.',
-            style: textTheme.bodyMedium?.copyWith(color: sigo.sidebarMuted),
+        ),
+        Transform.translate(
+          offset: const Offset(0, -24),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: _ResumoFinanceiroSection(
+              aportesAsync: aportesAsync,
+              resumo: resumo,
+              inv: inv,
+            ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -170,12 +345,12 @@ class _GreetingHeader extends StatelessWidget {
 class _ResumoFinanceiroSection extends StatelessWidget {
   final AsyncValue<List<Aporte>> aportesAsync;
   final InvestidorResumoFinanceiro resumo;
-  final SigoThemeExtension sigo;
+  final InvestidorThemeExtension inv;
 
   const _ResumoFinanceiroSection({
     required this.aportesAsync,
     required this.resumo,
-    required this.sigo,
+    required this.inv,
   });
 
   @override
@@ -185,24 +360,27 @@ class _ResumoFinanceiroSection extends StatelessWidget {
         key: const Key('resumo-loading-placeholder'),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: sigo.surfaceRaised,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: sigo.borderHairline),
+          color: inv.surfaceRaised,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: inv.borderHairline),
         ),
         child: Row(
           children: [
-            const SizedBox(
+            SizedBox(
               width: 18,
               height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: inv.accentPrimary,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
                 'Carregando resumo financeiro...',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: sigo.inkSecondary),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: inv.inkSecondary,
+                ),
               ),
             ),
           ],
@@ -215,20 +393,20 @@ class _ResumoFinanceiroSection extends StatelessWidget {
         key: const Key('resumo-error-state'),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: sigo.surfaceRaised,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: sigo.borderHairline),
+          color: inv.surfaceRaised,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: inv.borderHairline),
         ),
         child: Row(
           children: [
-            Icon(Icons.info_outline, size: 18, color: sigo.inkSecondary),
+            Icon(Icons.info_outline, size: 18, color: inv.inkSecondary),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
                 'Resumo financeiro indisponível no momento.',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.copyWith(color: sigo.inkSecondary),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: inv.inkSecondary,
+                ),
               ),
             ),
           ],
@@ -242,38 +420,36 @@ class _ResumoFinanceiroSection extends StatelessWidget {
     );
     final dateFormat = DateFormat('dd/MM/yyyy');
 
-    final proximoVencimentoText =
-        resumo.proximoVencimento != null
-            ? dateFormat.format(resumo.proximoVencimento!)
-            : 'Sem vencimentos ativos';
+    final proximoVencimentoText = resumo.proximoVencimento != null
+        ? dateFormat.format(resumo.proximoVencimento!)
+        : 'Sem vencimentos ativos';
 
     final cards = [
       _ResumoCardData(
         title: 'Total Aportado Ativo',
         value: currencyFormat.format(resumo.totalAportadoAtivo),
         icon: Icons.savings_outlined,
-        accentColor: sigo.actionBlue,
+        accentColor: inv.isDark ? inv.inkPrimary : inv.accentPrimary,
       ),
       _ResumoCardData(
         title: 'Lucro Estimado',
         value: currencyFormat.format(resumo.lucroEstimadoTotal),
         icon: Icons.trending_up,
-        accentColor: sigo.lotOnTimeInk,
+        accentColor: inv.positiveInk,
       ),
       _ResumoCardData(
         title: 'Total a Receber',
         value: currencyFormat.format(resumo.totalAReceber),
         icon: Icons.account_balance_wallet_outlined,
-        accentColor: sigo.headerStart,
+        accentColor: inv.accentPrimary,
       ),
       _ResumoCardData(
         title: 'Próximo Vencimento',
         value: proximoVencimentoText,
         icon: Icons.event_available_outlined,
-        accentColor:
-            resumo.aportesVencendo30dCount > 0
-                ? sigo.lotPausedInk
-                : sigo.inkSecondary,
+        accentColor: resumo.aportesVencendo30dCount > 0
+            ? inv.warningInk
+            : inv.inkSecondary,
       ),
     ];
 
@@ -291,7 +467,7 @@ class _ResumoFinanceiroSection extends StatelessWidget {
             for (final card in cards)
               SizedBox(
                 width: itemWidth,
-                child: _ResumoKpiCard(data: card, sigo: sigo),
+                child: _ResumoKpiCard(data: card, inv: inv),
               ),
           ],
         );
@@ -316,9 +492,9 @@ class _ResumoCardData {
 
 class _ResumoKpiCard extends StatelessWidget {
   final _ResumoCardData data;
-  final SigoThemeExtension sigo;
+  final InvestidorThemeExtension inv;
 
-  const _ResumoKpiCard({required this.data, required this.sigo});
+  const _ResumoKpiCard({required this.data, required this.inv});
 
   @override
   Widget build(BuildContext context) {
@@ -326,25 +502,42 @@ class _ResumoKpiCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: sigo.surfaceRaised,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: sigo.borderHairline),
+        color: inv.isDark ? inv.surfaceElevated.withValues(alpha: 0.92) : inv.surfaceRaised,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: inv.borderHairline),
+        boxShadow: inv.isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: inv.inkPrimary.withValues(alpha: 0.05),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(data.icon, size: 20, color: data.accentColor),
-          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: data.accentColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Icon(data.icon, size: 18, color: data.accentColor),
+          ),
+          const SizedBox(height: 10),
           Text(
             data.title,
-            style: textTheme.bodySmall?.copyWith(color: sigo.inkSecondary),
+            style: textTheme.bodySmall?.copyWith(color: inv.inkMuted),
           ),
           const SizedBox(height: 4),
           Text(
             data.value,
             style: textTheme.titleMedium?.copyWith(
-              color: sigo.inkPrimary,
+              color: inv.inkPrimary,
               fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -354,41 +547,48 @@ class _ResumoKpiCard extends StatelessWidget {
 }
 
 class _EmptyAportesCard extends StatelessWidget {
-  final SigoThemeExtension sigo;
+  final InvestidorThemeExtension inv;
 
-  const _EmptyAportesCard({required this.sigo});
+  const _EmptyAportesCard({required this.inv});
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: sigo.surfaceRaised,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: sigo.borderHairline),
+        color: inv.surfaceRaised,
+        borderRadius: BorderRadius.circular(inv.cardRadius),
+        border: Border.all(color: inv.borderHairline),
       ),
       child: Column(
         children: [
-          Icon(
-            Icons.account_balance_wallet_outlined,
-            size: 40,
-            color: sigo.inkDisabled,
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: inv.surfaceElevated,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.account_balance_wallet_outlined,
+              size: 36,
+              color: inv.accentPrimary,
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Text(
             'Nenhum aporte vinculado ainda',
             textAlign: TextAlign.center,
             style: textTheme.titleMedium?.copyWith(
-              color: sigo.inkPrimary,
-              fontWeight: FontWeight.w600,
+              color: inv.inkPrimary,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             'Assim que seu primeiro aporte for registrado pela construtora, você acompanhará aqui a contagem regressiva e a evolução da obra.',
             textAlign: TextAlign.center,
-            style: textTheme.bodyMedium?.copyWith(color: sigo.inkSecondary),
+            style: textTheme.bodyMedium?.copyWith(color: inv.inkSecondary),
           ),
         ],
       ),
@@ -398,9 +598,9 @@ class _EmptyAportesCard extends StatelessWidget {
 
 class _ErrorStateCard extends StatelessWidget {
   final String message;
-  final SigoThemeExtension sigo;
+  final InvestidorThemeExtension inv;
 
-  const _ErrorStateCard({required this.message, required this.sigo});
+  const _ErrorStateCard({required this.message, required this.inv});
 
   @override
   Widget build(BuildContext context) {
@@ -408,18 +608,18 @@ class _ErrorStateCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: sigo.lotDelayedBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: sigo.danger.withValues(alpha: 0.3)),
+        color: inv.dangerBg,
+        borderRadius: BorderRadius.circular(inv.cardRadius),
+        border: Border.all(color: inv.dangerInk.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
-          Icon(Icons.error_outline, color: sigo.lotDelayedInk),
+          Icon(Icons.error_outline, color: inv.dangerInk),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               message,
-              style: textTheme.bodyMedium?.copyWith(color: sigo.lotDelayedInk),
+              style: textTheme.bodyMedium?.copyWith(color: inv.dangerInk),
             ),
           ),
         ],

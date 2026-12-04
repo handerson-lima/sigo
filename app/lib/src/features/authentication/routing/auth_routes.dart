@@ -11,6 +11,12 @@ abstract class AuthPaths {
 List<RouteBase> get authRoutes => [
   GoRoute(
     path: AuthPaths.login,
-    builder: (context, state) => const LoginScreen(),
+    builder: (context, state) {
+      final perfil = state.uri.queryParameters['perfil']?.trim().toLowerCase();
+      final initialMode = perfil == 'construtora'
+          ? LoginPortalMode.construtora
+          : LoginPortalMode.investidor;
+      return LoginScreen(initialMode: initialMode);
+    },
   ),
 ];
