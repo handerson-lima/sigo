@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../investidor/routing/investidor_routes.dart';
 import 'login_controller.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -144,7 +146,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           : const Text('Entrar'),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 12),
+                  TextButton(
+                    onPressed: state.isLoading
+                        ? null
+                        : () => context.go(InvestidorPaths.cadastro),
+                    child: const Text('Sou investidor? Criar conta'),
+                  ),
+                  const SizedBox(height: 16),
                   Row(
                     children: [
                       const Expanded(child: Divider()),

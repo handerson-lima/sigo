@@ -4,6 +4,8 @@ import 'package:app/src/features/authentication/data/user_repository.dart';
 import 'package:app/src/features/construtoras/routing/construtora_routes.dart';
 import 'package:app/src/features/etapas/data/etapa_repository.dart';
 import 'package:app/src/features/etapas/domain/etapa.dart';
+import 'package:app/src/features/loteamentos/data/loteamento_repository.dart';
+import 'package:app/src/features/loteamentos/domain/loteamento.dart';
 import 'package:app/src/features/lotes/data/lote_repository.dart';
 import 'package:app/src/features/lotes/domain/lote.dart';
 import 'package:app/src/features/lotes/presentation/atribuir_lotacao_lote_sheet.dart';
@@ -85,6 +87,14 @@ Lote _sampleLote(String id, String name) {
     updatedAt: now,
   );
 }
+
+Loteamento _sampleLoteamento() => Loteamento(
+  id: 'l1',
+  construtoraId: 'c1',
+  name: 'Loteamento 1',
+  createdAt: DateTime(2026),
+  updatedAt: DateTime(2026),
+);
 
 Widget buildTestWidget(Widget child) {
   final router = GoRouter(
@@ -388,6 +398,15 @@ void main() {
                 'modules': ['lotes'],
               }),
             ),
+            watchLoteamentosProvider((construtoraId: 'c1')).overrideWith(
+              (ref) => Stream.value([_sampleLoteamento()]),
+            ),
+            effectiveLoteamentoObraIdProvider((
+              construtoraId: 'c1',
+              loteamentoId: 'l1',
+            )).overrideWithValue(const AsyncValue.data('l1')),
+            currentPermissionsProvider((construtoraId: 'c1', obraId: 'l1'))
+                .overrideWith((ref) => Stream.value(null)),
             loteRepositoryProvider.overrideWithValue(
               FakeLoteRepository([lote1]),
             ),
@@ -431,6 +450,13 @@ void main() {
                 construtoraId: 'c1',
                 loteamentoId: 'l1',
               )).overrideWithValue(const AsyncValue.data('l1')),
+              watchLoteamentosProvider((construtoraId: 'c1')).overrideWith(
+                (ref) => Stream.value([_sampleLoteamento()]),
+              ),
+              obraDocProvider((
+                construtoraId: 'c1',
+                obraId: 'l1',
+              )).overrideWith((ref) => Stream.value({'isActive': true})),
               currentPermissionsProvider((construtoraId: 'c1', obraId: 'l1'))
                   .overrideWith(
                     (ref) => Stream.value(

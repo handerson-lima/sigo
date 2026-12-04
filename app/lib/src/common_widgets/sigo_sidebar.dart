@@ -160,6 +160,13 @@ class SigoSidebar extends ConsumerWidget {
         canFinanceiro ||
         (construtoraMember != null && construtoraMember['isActive'] == true);
 
+    final canInvestidores =
+        isDev ||
+        isConstrutoraAdmin ||
+        (construtoraMember != null &&
+            construtoraMember['isActive'] == true &&
+            construtoraMember['role'] == 'gestor');
+
     final bool collapsed = isCollapsed ?? ref.watch(sidebarCollapsedProvider);
 
     return _SidebarScope(
@@ -515,6 +522,16 @@ class SigoSidebar extends ConsumerWidget {
                           onTap: () {
                             Scaffold.maybeOf(context)?.closeDrawer();
                             context.go('/construtoras/$cId/financeiro');
+                          },
+                        ),
+                      if (cId != null && canInvestidores)
+                        _NavItem(
+                          icon: Icons.account_balance_wallet_outlined,
+                          title: 'Investidores',
+                          isActive: activeRoute.contains('/investidores'),
+                          onTap: () {
+                            Scaffold.maybeOf(context)?.closeDrawer();
+                            context.go('/construtoras/$cId/investidores');
                           },
                         ),
                       if (cId != null && canMembros)

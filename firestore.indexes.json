@@ -171,6 +171,52 @@
           "order": "ASCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "documentos_investidor",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "construtora_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "marcos_lote",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "construtora_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "lote_id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "visivel_investidor",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "etapas",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "construtoraId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "loteId",
+          "order": "ASCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": [

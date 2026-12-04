@@ -1,7 +1,10 @@
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../common_widgets/access_guard.dart';
+import '../../investidor/presentation/screens/admin_investidores_screen.dart';
+import '../../obras/presentation/current_permissions_provider.dart';
 import '../presentation/construtoras_list_screen.dart';
 import '../presentation/membros_screen.dart';
 
@@ -62,6 +65,26 @@ List<RouteBase> get construtoraRoutes => [
             construtoraId: cId,
             adminOnly: true,
             child: MembrosScreen(construtoraId: cId),
+          );
+        },
+      ),
+      GoRoute(
+        path: 'investidores',
+        builder: (context, state) {
+          final cId = state.pathParameters['cId']!;
+          return Consumer(
+            builder: (context, ref, _) {
+              final member = ref.watch(construtoraPermissionProvider(cId)).value;
+              final isGestor =
+                  member != null &&
+                  member['isActive'] == true &&
+                  member['role'] == 'gestor';
+              return AccessGuard(
+                construtoraId: cId,
+                adminOnly: !isGestor,
+                child: AdminInvestidoresScreen(construtoraId: cId),
+              );
+            },
           );
         },
       ),

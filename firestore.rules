@@ -23,6 +23,68 @@ service cloud.firestore {
    function epi(c) { return admin(c) || (member(c) && ('epi' in cm(c).get('modules',[]))); }
    function validacao(c) { return admin(c) || (member(c) && ('validacao' in cm(c).get('modules',[]) || 'qualidade' in cm(c).get('modules',[]))); }
    function adm(c) { return admin(c) || (member(c) && ('adm' in cm(c).get('modules',[]) || 'financeiro' in cm(c).get('modules',[]))); }
+   function investidorAdmin(c) {
+     return c is string && c.size() > 0 && (
+       dev() ||
+       admin(c) ||
+       (member(c) && cm(c).get('role', '') == 'gestor')
+     );
+   }
+   function approvedInvestorLote(c, loteId) {
+     let inv = get(/databases/$(database)/documents/investidores/$(request.auth.uid));
+     return signed()
+       && activeUser()
+       && c is string && c.size() > 0
+       && activeConstrutora(c)
+       && inv != null
+       && inv.data.get('status_aprovacao', '') == 'aprovado'
+       && inv.data.get('construtora_id', '') == c
+       && loteId is string
+       && loteId in inv.data.get('lotes_vinculados', []);
+   }
+   function approvedInvestor(c) {
+     let inv = get(/databases/$(database)/documents/investidores/$(request.auth.uid));
+     return signed()
+       && activeUser()
+       && c is string && c.size() > 0
+       && activeConstrutora(c)
+       && inv != null
+       && inv.data.get('status_aprovacao', '') == 'aprovado'
+       && inv.data.get('construtora_id', '') == c;
+   }
+   function approvedInvestorForDoc(docConstrutoraId) {
+     let inv = get(/databases/$(database)/documents/investidores/$(request.auth.uid));
+     return signed()
+       && activeUser()
+       && inv != null
+       && inv.data.get('status_aprovacao', '') == 'aprovado'
+       && inv.data.get('construtora_id', '') is string
+       && inv.data.get('construtora_id', '').size() > 0
+       && inv.data.get('construtora_id', '') == docConstrutoraId
+       && activeConstrutora(inv.data.get('construtora_id', ''));
+   }
+   function approvedInvestorSelf() {
+     let inv = get(/databases/$(database)/documents/investidores/$(request.auth.uid));
+     return signed()
+       && activeUser()
+       && inv != null
+       && inv.data.get('status_aprovacao', '') == 'aprovado'
+       && inv.data.get('construtora_id', '') is string
+       && inv.data.get('construtora_id', '').size() > 0
+       && activeConstrutora(inv.data.get('construtora_id', ''));
+   }
+   function investorBelongsToConstrutora(uid, c) {
+     return uid is string && uid.size() > 0
+       && c is string && c.size() > 0
+       && exists(/databases/$(database)/documents/investidores/$(uid))
+       && get(/databases/$(database)/documents/investidores/$(uid)).data.get('construtora_id', '') == c;
+   }
+   function loteBelongsToConstrutora(loteId, c) {
+     return loteId is string && loteId.size() > 0
+       && c is string && c.size() > 0
+       && exists(/databases/$(database)/documents/lotes/$(loteId))
+       && get(/databases/$(database)/documents/lotes/$(loteId)).data.get('construtoraId', '') == c;
+   }
 
    // Acesso irrestrito total para desenvolvedores globais ativos
    match /{document=**} {
@@ -30,16 +92,13 @@ service cloud.firestore {
    }
   match /dev_roles/{uid} {
     allow read: if signed() && activeUser() && (request.auth.uid == uid || dev());
-    allow create: if signed() && activeUser() && request.auth.uid == uid && (
-      (exists(/databases/$(database)/documents/users/$(uid)) && get(/databases/$(database)/documents/users/$(uid)).data.get('globalRole', '') == 'dev') ||
-      request.auth.token.email.matches('(?i).*dev.*')
-    ) && request.resource.data.get('isActive', false) == true;
+    allow create: if signed() && activeUser() && request.auth.uid == uid && exists(/databases/$(database)/documents/users/$(uid)) && get(/databases/$(database)/documents/users/$(uid)).data.get('globalRole', '') == 'dev' && request.resource.data.keys().hasOnly(['isActive', 'createdAt']) && request.resource.data.get('isActive', false) == true;
     allow update, delete: if dev();
   }
   match /audit/{id} { allow read: if dev(); allow write: if dev(); }
   match /users/{uid} {
    allow read: if signed() && activeUser() && (request.auth.uid == uid || dev());
-   allow create: if signed() && activeUser() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['id','email','displayName','photoUrl','createdAt','updatedAt','globalRole','isActive']) && request.resource.data.id == uid && request.resource.data.email == request.auth.token.email && request.resource.data.get('globalRole','user') in ['user',null] && request.resource.data.get('isActive', true) == true;
+   allow create: if signed() && activeUser() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['id','email','displayName','photoUrl','createdAt','updatedAt','globalRole','isActive']) && request.resource.data.id == uid && request.resource.data.email == request.auth.token.email && request.resource.data.get('globalRole','user') in ['user','investidor',null] && request.resource.data.get('isActive', true) == true;
    allow update: if signed() && activeUser() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName','photoUrl','updatedAt']);
    allow delete: if dev();
   }
@@ -436,7 +495,9 @@ match /construtoras/{c} {
 
    match /lotes/{id} {
      allow read: if hierarchyRead(resource.data.construtoraId)
-       || hierarchyObraMember(resource.data.construtoraId, resource.data.loteamentoId);
+       || hierarchyObraMember(resource.data.construtoraId, resource.data.loteamentoId)
+       || investidorAdmin(resource.data.construtoraId)
+       || (signed() && approvedInvestorLote(resource.data.construtoraId, id));
      allow create: if isValidLote(request.resource.data, id)
        && hierarchyObraAdmin(request.resource.data.construtoraId, request.resource.data.loteamentoId)
        && loteMatchesQuadraAfter(request.resource.data);
@@ -451,7 +512,9 @@ match /construtoras/{c} {
 
    match /etapas/{id} {
      allow read: if hierarchyRead(resource.data.construtoraId)
-       || hierarchyObraMember(resource.data.construtoraId, resource.data.loteamentoId);
+       || hierarchyObraMember(resource.data.construtoraId, resource.data.loteamentoId)
+       || investidorAdmin(resource.data.construtoraId)
+       || (signed() && approvedInvestorLote(resource.data.construtoraId, resource.data.loteId));
      allow create: if isValidEtapa(request.resource.data, id)
        && hierarchyObraAdmin(request.resource.data.construtoraId, request.resource.data.loteamentoId)
        && etapaMatchesLoteAfter(request.resource.data);
@@ -494,7 +557,7 @@ match /construtoras/{c} {
    }
   match /{path=**}/construtora_members/{uid} { allow read: if dev() || (signed() && activeUser() && resource.data.userId == request.auth.uid); }
   match /{path=**}/members/{uid} { allow read: if dev() || (signed() && activeUser() && resource.data.userId == request.auth.uid); }
-  match /{path=**}/movimentacoes/{id} { allow read: if dev() || (signed() && activeUser()); }
+  match /{path=**}/movimentacoes/{id} { allow read: if dev() || (signed() && activeUser() && 'construtoraId' in resource.data && (stock(resource.data.construtoraId) || adm(resource.data.construtoraId))); }
   // Solicitações de acesso: criadas via Cloud Function (backend); admin da construtora pode ler as suas
   match /access_requests/{reqId} {
     allow read: if dev() || (signed() && activeUser() && (resource.data.requestedBy == request.auth.uid || admin(resource.data.construtoraId)));
@@ -505,6 +568,250 @@ match /construtoras/{c} {
     allow read: if signed() && activeUser() && request.auth.uid == uid;
     allow update: if signed() && activeUser() && request.auth.uid == uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
     allow write: if dev();
+  }
+
+  // ===============================================================
+  // Portal do Investidor — Assumed Data Models & Validators
+  // ===============================================================
+  // Collection: investidores/{userId}
+  //   - uid: string (== userId, immutable)
+  //   - construtora_id: string (1..128 chars, immutable)
+  //   - nome: string (1..200 chars)
+  //   - email: string (== token.email on self-create, <=254 chars)
+  //   - cpf: string (11..14 chars, immutable for investor)
+  //   - telefone: string|null (<=30 chars)
+  //   - status_aprovacao: 'pendente'|'aprovado'|'bloqueado' (immutable for investor)
+  //   - docs_pendentes_count: int >= 0 (0 on self-create)
+  //   - lotes_vinculados: list <= 500 (empty on self-create)
+  //   - dados_bancarios: map|null ({banco, agencia, conta, tipo_conta, chave_pix, titular_cpf})
+  //
+  // Collection: aportes/{id}
+  //   - construtora_id: string (1..128 chars, immutable)
+  //   - investidor_id: string (1..128 chars, immutable)
+  //   - lote_id: string (1..128 chars)
+  //   - valor_aportado: number > 0
+  //   - taxa_retorno_percentual: number >= 0
+  //   - prazo_meses: int > 0
+  //   - status: 'ativo'|'vencendo'|'liquidado'|'renovado'
+  //
+  // Collection: documentos_investidor/{id}
+  //   - construtora_id: string (1..128 chars, immutable)
+  //   - investidor_id: string (1..128 chars, immutable)
+  //   - tipo: 'cnh'|'cpf'|'certidao_casamento'|'contrato_assinado'
+  //   - status: 'pendente'|'em_analise'|'aprovado'|'rejeitado'
+  //   - reviewed_by: string|null (<=128 chars)
+  //   - motivo_rejeicao: string|null (<=1000 chars)
+  //
+  // Collection: marcos_lote/{id}
+  //   - construtora_id: string (1..128 chars, immutable)
+  //   - lote_id: string (1..128 chars, immutable)
+  //   - titulo: string (1..200 chars)
+  //   - categoria: 'obra'|'burocratico'|'comercial'
+  //   - visivel_investidor: bool
+  // ===============================================================
+
+  function isValidDadosBancarios(db) {
+    return db is map
+      && db.keys().hasOnly(['banco', 'agencia', 'conta', 'tipo_conta', 'chave_pix', 'titular_cpf'])
+      && db.banco is string && db.banco.size() > 0 && db.banco.size() <= 100
+      && db.agencia is string && db.agencia.size() > 0 && db.agencia.size() <= 20
+      && db.conta is string && db.conta.size() > 0 && db.conta.size() <= 30
+      && db.tipo_conta in ['corrente', 'poupanca']
+      && (!('chave_pix' in db) || db.chave_pix == null || (db.chave_pix is string && db.chave_pix.size() <= 140))
+      && db.titular_cpf is string && db.titular_cpf.size() >= 11 && db.titular_cpf.size() <= 14;
+  }
+
+  function isValidInvestidorFields(data, userId) {
+    return data.keys().hasOnly(['uid', 'construtora_id', 'nome', 'email', 'cpf', 'telefone', 'status_aprovacao', 'dados_bancarios', 'docs_pendentes_count', 'lotes_vinculados', 'created_at', 'updated_at'])
+      && data.uid == userId
+      && data.construtora_id is string && data.construtora_id.size() > 0 && data.construtora_id.size() <= 128
+      && data.status_aprovacao in ['pendente', 'aprovado', 'bloqueado']
+      && data.nome is string && data.nome.size() > 0 && data.nome.size() <= 200
+      && data.email is string && data.email.size() > 0 && data.email.size() <= 254
+      && data.cpf is string && data.cpf.size() >= 11 && data.cpf.size() <= 14
+      && (!('telefone' in data) || data.telefone == null || (data.telefone is string && data.telefone.size() <= 30))
+      && (!('docs_pendentes_count' in data) || (data.docs_pendentes_count is int && data.docs_pendentes_count >= 0))
+      && (!('lotes_vinculados' in data) || (data.lotes_vinculados is list && data.lotes_vinculados.size() <= 500))
+      && (!('dados_bancarios' in data) || data.dados_bancarios == null || isValidDadosBancarios(data.dados_bancarios))
+      && (!('created_at' in data) || data.created_at is timestamp || (data.created_at is string && data.created_at.size() <= 64))
+      && (!('updated_at' in data) || data.updated_at is timestamp || (data.updated_at is string && data.updated_at.size() <= 64));
+  }
+
+  function isValidAporteFields(data) {
+    return data.keys().hasOnly(['id', 'construtora_id', 'investidor_id', 'investidor_nome', 'empreendimento_id', 'lote_id', 'lote_identificacao', 'valor_aportado', 'taxa_retorno_percentual', 'lucro_estimado', 'valor_total_receber', 'data_inicio', 'prazo_meses', 'data_vencimento', 'status', 'contrato_storage_path', 'created_at'])
+      && data.construtora_id is string && data.construtora_id.size() > 0 && data.construtora_id.size() <= 128
+      && data.investidor_id is string && data.investidor_id.size() > 0 && data.investidor_id.size() <= 128
+      && data.lote_id is string && data.lote_id.size() > 0 && data.lote_id.size() <= 128
+      && data.valor_aportado is number && data.valor_aportado > 0 && data.valor_aportado <= 1000000000
+      && data.taxa_retorno_percentual is number && data.taxa_retorno_percentual >= 0 && data.taxa_retorno_percentual <= 1000
+      && data.prazo_meses is int && data.prazo_meses > 0 && data.prazo_meses <= 600
+      && data.lucro_estimado is number && data.lucro_estimado >= 0 && data.lucro_estimado <= 10000000000
+      && data.valor_total_receber is number && data.valor_total_receber > 0 && data.valor_total_receber <= 11000000000
+      && data.status in ['ativo', 'vencendo', 'liquidado', 'renovado']
+      && (data.data_inicio is timestamp || (data.data_inicio is string && data.data_inicio.size() <= 64))
+      && (data.data_vencimento is timestamp || (data.data_vencimento is string && data.data_vencimento.size() <= 64))
+      && (data.created_at is timestamp || (data.created_at is string && data.created_at.size() <= 64))
+      && (!('id' in data) || (data.id is string && data.id.size() > 0 && data.id.size() <= 128))
+      && (!('investidor_nome' in data) || (data.investidor_nome is string && data.investidor_nome.size() <= 200))
+      && (!('empreendimento_id' in data) || (data.empreendimento_id is string && data.empreendimento_id.size() <= 128))
+      && (!('lote_identificacao' in data) || (data.lote_identificacao is string && data.lote_identificacao.size() <= 200))
+      && (!('contrato_storage_path' in data) || data.contrato_storage_path == null || (data.contrato_storage_path is string && data.contrato_storage_path.size() <= 500 && data.contrato_storage_path.matches('^investidores/' + data.investidor_id + '/contratos/[^/]+$') && !data.contrato_storage_path.matches('.*\\.\\..*')));
+  }
+
+  function isValidDocumentoInvestidorFields(data) {
+    return data.keys().hasOnly(['id', 'construtora_id', 'investidor_id', 'tipo', 'nome_arquivo', 'storage_path', 'status', 'motivo_rejeicao', 'uploaded_at', 'reviewed_by'])
+      && data.construtora_id is string && data.construtora_id.size() > 0 && data.construtora_id.size() <= 128
+      && data.investidor_id is string && data.investidor_id.size() > 0 && data.investidor_id.size() <= 128
+      && data.status in ['pendente', 'em_analise', 'aprovado', 'rejeitado']
+      && data.tipo in ['cnh', 'cpf', 'certidao_casamento', 'contrato_assinado']
+      && data.nome_arquivo is string && data.nome_arquivo.size() > 0 && data.nome_arquivo.size() <= 300
+      && data.storage_path is string && data.storage_path.size() > 0 && data.storage_path.size() <= 500
+      && data.storage_path.matches('^investidores/' + data.investidor_id + '/(documentos|contratos)/[^/]+$')
+      && !data.storage_path.matches('.*\\.\\..*')
+      && (data.uploaded_at is timestamp || (data.uploaded_at is string && data.uploaded_at.size() <= 64))
+      && (!('id' in data) || (data.id is string && data.id.size() > 0 && data.id.size() <= 128))
+      && (!('motivo_rejeicao' in data) || data.motivo_rejeicao == null || (data.motivo_rejeicao is string && data.motivo_rejeicao.size() <= 1000))
+      && (!('reviewed_by' in data) || data.reviewed_by == null || (data.reviewed_by is string && data.reviewed_by.size() <= 128));
+  }
+
+  function isValidMarcoLoteFields(data) {
+    return data.keys().hasOnly(['id', 'construtora_id', 'lote_id', 'titulo', 'descricao', 'categoria', 'visivel_investidor', 'data_evento', 'autor_id'])
+      && data.construtora_id is string && data.construtora_id.size() > 0 && data.construtora_id.size() <= 128
+      && data.lote_id is string && data.lote_id.size() > 0 && data.lote_id.size() <= 128
+      && data.titulo is string && data.titulo.size() > 0 && data.titulo.size() <= 200
+      && data.categoria in ['obra', 'burocratico', 'comercial']
+      && data.visivel_investidor is bool
+      && (data.data_evento is timestamp || (data.data_evento is string && data.data_evento.size() <= 64))
+      && (!('id' in data) || (data.id is string && data.id.size() > 0 && data.id.size() <= 128))
+      && (!('descricao' in data) || data.descricao == null || (data.descricao is string && data.descricao.size() <= 2000))
+      && (!('autor_id' in data) || data.autor_id == null || (data.autor_id is string && data.autor_id.size() <= 128));
+  }
+
+  match /investidores/{userId} {
+    allow get: if signed() && activeUser() && (
+      request.auth.uid == userId ||
+      (resource != null && investidorAdmin(resource.data.construtora_id))
+    );
+    allow list: if signed() && activeUser() && (
+      resource.data.uid == request.auth.uid ||
+      investidorAdmin(resource.data.construtora_id)
+    );
+    allow create: if isValidInvestidorFields(request.resource.data, userId)
+      && signed() && activeUser()
+      && request.auth.uid == userId
+      && exists(/databases/$(database)/documents/construtoras/$(request.resource.data.construtora_id))
+      && activeConstrutora(request.resource.data.construtora_id)
+      && request.resource.data.status_aprovacao == 'pendente'
+      && request.resource.data.get('docs_pendentes_count', 0) == 0
+      && request.resource.data.get('lotes_vinculados', []).size() == 0
+      && request.resource.data.email.lower() == request.auth.token.email.lower();
+    allow update: if isValidInvestidorFields(request.resource.data, userId) && (
+      (
+        investidorAdmin(resource.data.construtora_id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status_aprovacao', 'docs_pendentes_count', 'lotes_vinculados', 'updated_at'])
+        && request.resource.data.construtora_id == resource.data.construtora_id
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.get('cpf', null) == resource.data.get('cpf', null)
+      ) || (
+        signed() && activeUser()
+        && request.auth.uid == userId
+        && resource.data.status_aprovacao != 'bloqueado'
+        && activeConstrutora(resource.data.construtora_id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'telefone', 'dados_bancarios', 'updated_at'])
+        && request.resource.data.status_aprovacao == resource.data.status_aprovacao
+        && request.resource.data.get('cpf', null) == resource.data.get('cpf', null)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.construtora_id == resource.data.construtora_id
+      )
+    );
+    allow delete: if dev();
+  }
+
+  match /aportes/{id} {
+    allow get: if signed() && activeUser() && (
+      (resource.data.investidor_id == request.auth.uid && approvedInvestorForDoc(resource.data.construtora_id)) ||
+      investidorAdmin(resource.data.construtora_id)
+    );
+    allow list: if signed() && activeUser() && (
+      (resource.data.investidor_id == request.auth.uid && approvedInvestorSelf()) ||
+      investidorAdmin(resource.data.construtora_id)
+    );
+    allow create: if investidorAdmin(request.resource.data.construtora_id)
+      && isValidAporteFields(request.resource.data)
+      && (!('id' in request.resource.data) || request.resource.data.id == id)
+      && 'data_inicio' in request.resource.data
+      && 'data_vencimento' in request.resource.data
+      && 'created_at' in request.resource.data
+      && investorBelongsToConstrutora(request.resource.data.investidor_id, request.resource.data.construtora_id)
+      && loteBelongsToConstrutora(request.resource.data.lote_id, request.resource.data.construtora_id);
+    allow update: if investidorAdmin(resource.data.construtora_id)
+      && isValidAporteFields(request.resource.data)
+      && resource.data.status in ['ativo', 'vencendo']
+      && request.resource.data.construtora_id == resource.data.construtora_id
+      && request.resource.data.investidor_id == resource.data.investidor_id
+      && request.resource.data.lote_id == resource.data.lote_id
+      && request.resource.data.created_at == resource.data.created_at
+      && request.resource.data.get('id', id) == resource.data.get('id', id);
+    allow delete: if dev();
+  }
+
+  match /documentos_investidor/{id} {
+    allow get: if signed() && activeUser() && (
+      (resource.data.investidor_id == request.auth.uid && approvedInvestorForDoc(resource.data.construtora_id)) ||
+      investidorAdmin(resource.data.construtora_id)
+    );
+    allow list: if signed() && activeUser() && (
+      (resource.data.investidor_id == request.auth.uid && approvedInvestorSelf()) ||
+      investidorAdmin(resource.data.construtora_id)
+    );
+    allow create: if isValidDocumentoInvestidorFields(request.resource.data)
+      && (!('id' in request.resource.data) || request.resource.data.id == id)
+      && (
+        (
+          investidorAdmin(request.resource.data.construtora_id)
+          && investorBelongsToConstrutora(request.resource.data.investidor_id, request.resource.data.construtora_id)
+          && (request.resource.data.status != 'rejeitado' || (request.resource.data.motivo_rejeicao is string && request.resource.data.motivo_rejeicao.size() > 0))
+          && (!(request.resource.data.status in ['aprovado', 'rejeitado']) || request.resource.data.get('reviewed_by', '') == request.auth.uid)
+        )
+        || (
+          request.resource.data.investidor_id == request.auth.uid
+          && request.resource.data.status == 'em_analise'
+          && approvedInvestor(request.resource.data.construtora_id)
+          && !('reviewed_by' in request.resource.data && request.resource.data.reviewed_by != null)
+          && !('motivo_rejeicao' in request.resource.data && request.resource.data.motivo_rejeicao != null)
+        )
+      );
+    allow update: if investidorAdmin(resource.data.construtora_id)
+      && isValidDocumentoInvestidorFields(request.resource.data)
+      && request.resource.data.get('id', id) == resource.data.get('id', id)
+      && request.resource.data.uploaded_at == resource.data.uploaded_at
+      && request.resource.data.construtora_id == resource.data.construtora_id
+      && request.resource.data.investidor_id == resource.data.investidor_id
+      && request.resource.data.tipo == resource.data.tipo
+      && request.resource.data.nome_arquivo == resource.data.nome_arquivo
+      && request.resource.data.storage_path == resource.data.storage_path
+      && (request.resource.data.status != 'rejeitado' || (request.resource.data.motivo_rejeicao is string && request.resource.data.motivo_rejeicao.size() > 0))
+      && (!(request.resource.data.status in ['aprovado', 'rejeitado']) || request.resource.data.get('reviewed_by', '') == request.auth.uid);
+    allow delete: if investidorAdmin(resource.data.construtora_id);
+  }
+
+  match /marcos_lote/{id} {
+    allow read: if signed() && activeUser() && (
+      investidorAdmin(resource.data.construtora_id)
+      || (resource.data.visivel_investidor == true && approvedInvestorLote(resource.data.construtora_id, resource.data.lote_id))
+    );
+    allow create: if investidorAdmin(request.resource.data.construtora_id)
+      && isValidMarcoLoteFields(request.resource.data)
+      && (!('id' in request.resource.data) || request.resource.data.id == id)
+      && loteBelongsToConstrutora(request.resource.data.lote_id, request.resource.data.construtora_id)
+      && request.resource.data.get('autor_id', '') == request.auth.uid;
+    allow update: if investidorAdmin(resource.data.construtora_id)
+      && isValidMarcoLoteFields(request.resource.data)
+      && request.resource.data.get('id', id) == resource.data.get('id', id)
+      && request.resource.data.get('autor_id', null) == resource.data.get('autor_id', null)
+      && request.resource.data.construtora_id == resource.data.construtora_id
+      && request.resource.data.lote_id == resource.data.lote_id;
+    allow delete: if investidorAdmin(resource.data.construtora_id);
   }
 
  }

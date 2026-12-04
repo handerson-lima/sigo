@@ -18,7 +18,7 @@ void main() {
         valorTotalCents: 150000,
         status: StatusDespesaAdm.pendente,
         dataEmissao: DateTime(2026, 9, 1),
-        dataVencimento: DateTime(2026, 10, 10),
+        dataVencimento: DateTime.now().add(const Duration(days: 30)),
         responsavelId: 'u1',
         createdAt: DateTime(2026, 9, 1),
         updatedAt: DateTime(2026, 9, 1),

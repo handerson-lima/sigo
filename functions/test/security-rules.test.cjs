@@ -9,7 +9,7 @@ const {
   assertFails
 } = require('@firebase/rules-unit-testing');
 const {
-  doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch,
+  doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, writeBatch,
   collectionGroup, query, where, getDocs, collection, documentId
 } = require('firebase/firestore');
 const {
@@ -1617,4 +1617,789 @@ test('11.9 loteamentos: get de doc inexistente, queries por documentId()/obraId 
     where('construtoraId', '==', 'const_a'),
     where('obraId', 'in', ['obra_1'])
   )));
+});
+
+// ==========================================
+// 12. PORTAL DO INVESTIDOR (Firestore & Storage Rules)
+// ==========================================
+test('12.1 Setup e users/{uid}: auto-cadastro com globalRole investidor permitido e dev bloqueado', async () => {
+  const b = db.batch();
+  // Admin da const_b e gestor da const_a para testes multi-tenant
+  b.set(db.doc('users/admin_b_user'), {
+    id: 'admin_b_user',
+    email: 'admin_b@construtora.test',
+    globalRole: 'user',
+    isActive: true
+  });
+  b.set(db.doc('construtoras/const_b/construtora_members/admin_b_user'), {
+    userId: 'admin_b_user',
+    isActive: true,
+    isAdmin: true,
+    isOwner: false,
+    modules: []
+  });
+  b.set(db.doc('users/gestor_a_user'), {
+    id: 'gestor_a_user',
+    email: 'gestor_a@construtora.test',
+    globalRole: 'user',
+    isActive: true
+  });
+  b.set(db.doc('construtoras/const_a/construtora_members/gestor_a_user'), {
+    userId: 'gestor_a_user',
+    isActive: true,
+    isAdmin: false,
+    isOwner: false,
+    role: 'gestor',
+    modules: []
+  });
+  // Loteamento, quadra, lotes e etapas para testes de leitura do investidor
+  b.set(db.doc('loteamentos/lot_inv_1'), {
+    id: 'lot_inv_1',
+    construtoraId: 'const_a',
+    name: 'Residencial Investidor'
+  });
+  b.set(db.doc('quadras/q_inv_1'), {
+    id: 'q_inv_1',
+    construtoraId: 'const_a',
+    loteamentoId: 'lot_inv_1',
+    name: 'Quadra A'
+  });
+  b.set(db.doc('lotes/lote_inv_1'), {
+    id: 'lote_inv_1',
+    construtoraId: 'const_a',
+    loteamentoId: 'lot_inv_1',
+    quadraId: 'q_inv_1',
+    name: 'Lote 01',
+    progressoPercentual: 60
+  });
+  b.set(db.doc('lotes/lote_inv_outro'), {
+    id: 'lote_inv_outro',
+    construtoraId: 'const_a',
+    loteamentoId: 'lot_inv_1',
+    quadraId: 'q_inv_1',
+    name: 'Lote 02',
+    progressoPercentual: 20
+  });
+  b.set(db.doc('etapas/et_inv_1'), {
+    id: 'et_inv_1',
+    construtoraId: 'const_a',
+    loteamentoId: 'lot_inv_1',
+    quadraId: 'q_inv_1',
+    loteId: 'lote_inv_1',
+    nome: 'Muro',
+    ordem: 1
+  });
+  b.set(db.doc('etapas/et_inv_outro'), {
+    id: 'et_inv_outro',
+    construtoraId: 'const_a',
+    loteamentoId: 'lot_inv_1',
+    quadraId: 'q_inv_1',
+    loteId: 'lote_inv_outro',
+    nome: 'Muro',
+    ordem: 1
+  });
+  await b.commit();
+
+  const inv1Fs = testEnv.authenticatedContext('inv_1', { email: 'inv1@invest.test' }).firestore();
+  const invHackFs = testEnv.authenticatedContext('inv_hack', { email: 'hacker.dev@invest.test' }).firestore();
+
+  // Auto-cadastro com globalRole: 'investidor' permitido
+  await assertSucceeds(setDoc(doc(inv1Fs, 'users/inv_1'), {
+    id: 'inv_1',
+    email: 'inv1@invest.test',
+    displayName: 'Investidor Um',
+    globalRole: 'investidor',
+    isActive: true,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  }));
+
+  // Tentativa de auto-cadastro como 'dev' ou 'admin' bloqueada
+  await assertFails(setDoc(doc(invHackFs, 'users/inv_hack'), {
+    id: 'inv_hack',
+    email: 'hacker.dev@invest.test',
+    displayName: 'Hacker',
+    globalRole: 'dev',
+    isActive: true
+  }));
+  await assertFails(setDoc(doc(invHackFs, 'users/inv_hack'), {
+    id: 'inv_hack',
+    email: 'hacker.dev@invest.test',
+    displayName: 'Hacker',
+    globalRole: 'admin',
+    isActive: true
+  }));
+
+  // [P1] Usuário público com e-mail contendo 'dev' NÃO pode criar dev_roles/{uid}
+  await assertSucceeds(setDoc(doc(invHackFs, 'users/inv_hack'), {
+    id: 'inv_hack',
+    email: 'hacker.dev@invest.test',
+    displayName: 'Hacker',
+    globalRole: 'investidor',
+    isActive: true
+  }));
+  await assertFails(setDoc(doc(invHackFs, 'dev_roles/inv_hack'), { isActive: true }));
+
+  // [P2] Investidor NÃO pode ler collectionGroup('movimentacoes') de construtoras
+  await db.doc('construtoras/const_a/materiais/mat_existente/movimentacoes/mov_seed_1').set({
+    id: 'mov_seed_1',
+    construtoraId: 'const_a',
+    obraId: 'obra_1',
+    type: 'entrada'
+  });
+  await assertFails(getDocs(collectionGroup(inv1Fs, 'movimentacoes')));
+  await assertFails(getDoc(doc(inv1Fs, 'construtoras/const_a/materiais/mat_existente/movimentacoes/mov_seed_1')));
+});
+
+test('12.2 investidores/{uid}: auto-cadastro pendente, self-update seguro, isolamento e RBAC multi-tenant', async () => {
+  const inv1Fs = testEnv.authenticatedContext('inv_1', { email: 'inv1@invest.test' }).firestore();
+  const inv2Fs = testEnv.authenticatedContext('inv_2', { email: 'inv2@invest.test' }).firestore();
+  const inv3Fs = testEnv.authenticatedContext('inv_3', { email: 'inv3@invest.test' }).firestore();
+  const invBloqFs = testEnv.authenticatedContext('inv_bloq', { email: 'bloq@invest.test' }).firestore();
+  const adminAFs = testEnv.authenticatedContext('admin_user').firestore();
+  const gestorAFs = testEnv.authenticatedContext('gestor_a_user').firestore();
+  const adminBFs = testEnv.authenticatedContext('admin_b_user').firestore();
+
+  // Leitura getDoc em documento inexistente: próprio UID permitido, terceiro negado
+  await assertSucceeds(getDoc(doc(adminAFs, 'investidores/admin_user')));
+  await assertFails(getDoc(doc(inv2Fs, 'investidores/uid_inexistente')));
+
+  // [P4] Admin de outra construtora NÃO pode criar investidores/{admin_user} para sequestrar conta
+  await assertFails(setDoc(doc(adminBFs, 'investidores/admin_user'), {
+    uid: 'admin_user',
+    construtora_id: 'const_b',
+    nome: 'Sequestro',
+    email: 'admin@construtora.test',
+    cpf: '11122233344',
+    status_aprovacao: 'bloqueado',
+    docs_pendentes_count: 0,
+    lotes_vinculados: []
+  }));
+
+  // Auto-cadastro em construtora inexistente/inativa ou com campos extras deve falhar
+  await assertFails(setDoc(doc(inv1Fs, 'investidores/inv_1'), {
+    uid: 'inv_1',
+    construtora_id: 'const_inexistente',
+    nome: 'Investidor Um',
+    email: 'inv1@invest.test',
+    cpf: '12345678901',
+    status_aprovacao: 'pendente',
+    docs_pendentes_count: 0,
+    lotes_vinculados: []
+  }));
+  await assertFails(setDoc(doc(inv1Fs, 'investidores/inv_1'), {
+    uid: 'inv_1',
+    construtora_id: 'const_inativa',
+    nome: 'Investidor Um',
+    email: 'inv1@invest.test',
+    cpf: '12345678901',
+    status_aprovacao: 'pendente',
+    docs_pendentes_count: 0,
+    lotes_vinculados: []
+  }));
+  await assertFails(setDoc(doc(inv1Fs, 'investidores/inv_1'), {
+    uid: 'inv_1',
+    construtora_id: 'const_a',
+    nome: 'Investidor Um',
+    email: 'inv1@invest.test',
+    cpf: '12345678901',
+    status_aprovacao: 'pendente',
+    docs_pendentes_count: 0,
+    lotes_vinculados: [],
+    campo_extra_malicioso: 'payload'
+  }));
+
+  // Auto-cadastro como 'aprovado' ou com lotes_vinculados preenchido deve falhar
+  await assertFails(setDoc(doc(inv1Fs, 'investidores/inv_1'), {
+    uid: 'inv_1',
+    construtora_id: 'const_a',
+    nome: 'Investidor Um',
+    email: 'inv1@invest.test',
+    cpf: '12345678901',
+    telefone: '11999999999',
+    status_aprovacao: 'aprovado',
+    docs_pendentes_count: 0,
+    lotes_vinculados: []
+  }));
+  await assertFails(setDoc(doc(inv1Fs, 'investidores/inv_1'), {
+    uid: 'inv_1',
+    construtora_id: 'const_a',
+    nome: 'Investidor Um',
+    email: 'inv1@invest.test',
+    cpf: '12345678901',
+    telefone: '11999999999',
+    status_aprovacao: 'pendente',
+    docs_pendentes_count: 0,
+    lotes_vinculados: ['lote_inv_1']
+  }));
+
+  // Auto-cadastro válido como 'pendente'
+  await assertSucceeds(setDoc(doc(inv1Fs, 'investidores/inv_1'), {
+    uid: 'inv_1',
+    construtora_id: 'const_a',
+    nome: 'Investidor Um',
+    email: 'inv1@invest.test',
+    cpf: '12345678901',
+    telefone: '11999999999',
+    status_aprovacao: 'pendente',
+    docs_pendentes_count: 0,
+    lotes_vinculados: [],
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString()
+  }));
+
+  // Auto-cadastro com e-mail em caixa diferente (case-insensitive) funciona
+  await assertSucceeds(setDoc(doc(inv3Fs, 'investidores/inv_3'), {
+    uid: 'inv_3',
+    construtora_id: 'const_a',
+    nome: 'Investidor Tres',
+    email: 'Inv3@Invest.Test',
+    cpf: '55566677788',
+    status_aprovacao: 'pendente',
+    docs_pendentes_count: 0,
+    lotes_vinculados: []
+  }));
+
+  // Cadastro do inv_2 na const_a para testar isolamento entre investidores
+  await assertSucceeds(setDoc(doc(inv2Fs, 'investidores/inv_2'), {
+    uid: 'inv_2',
+    construtora_id: 'const_a',
+    nome: 'Investidor Dois',
+    email: 'inv2@invest.test',
+    cpf: '98765432100',
+    telefone: '11888888888',
+    status_aprovacao: 'pendente',
+    docs_pendentes_count: 0,
+    lotes_vinculados: []
+  }));
+
+  // Investidor bloqueado com lote vinculado para testar bloqueio em todas as regras
+  await db.doc('investidores/inv_bloq').set({
+    uid: 'inv_bloq',
+    construtora_id: 'const_a',
+    nome: 'Investidor Bloqueado',
+    email: 'bloq@invest.test',
+    cpf: '44455566677',
+    telefone: '11911112222',
+    status_aprovacao: 'bloqueado',
+    docs_pendentes_count: 0,
+    lotes_vinculados: ['lote_inv_1']
+  });
+
+  // Leitura: próprio investidor e admin/gestor de const_a leem; inv_2 e admin_b não leem
+  await assertSucceeds(getDoc(doc(inv1Fs, 'investidores/inv_1')));
+  await assertSucceeds(getDoc(doc(adminAFs, 'investidores/inv_1')));
+  await assertSucceeds(getDoc(doc(gestorAFs, 'investidores/inv_1')));
+  await assertSucceeds(getDocs(query(collection(adminAFs, 'investidores'), where('construtora_id', '==', 'const_a'))));
+  await assertSucceeds(getDocs(query(collection(gestorAFs, 'investidores'), where('construtora_id', '==', 'const_a'))));
+  await assertFails(getDoc(doc(inv2Fs, 'investidores/inv_1')));
+  await assertFails(getDoc(doc(adminBFs, 'investidores/inv_1')));
+
+  // Self-update permitido apenas em nome, telefone, dados_bancarios, updated_at
+  await assertSucceeds(updateDoc(doc(inv1Fs, 'investidores/inv_1'), {
+    nome: 'Investidor Um Silva',
+    telefone: '11977777777',
+    dados_bancarios: {
+      banco: 'Itaú',
+      agencia: '0001',
+      conta: '12345-6',
+      tipo_conta: 'corrente',
+      chave_pix: 'inv1@invest.test',
+      titular_cpf: '12345678901'
+    },
+    updated_at: new Date().toISOString()
+  }));
+
+  // Dados bancários inválidos (campos vazios) ou exclusão de nome falham
+  await assertFails(updateDoc(doc(inv1Fs, 'investidores/inv_1'), {
+    dados_bancarios: {
+      banco: '',
+      agencia: '0001',
+      conta: '12345-6',
+      tipo_conta: 'corrente',
+      titular_cpf: '12345678901'
+    }
+  }));
+  await assertFails(updateDoc(doc(inv1Fs, 'investidores/inv_1'), { nome: deleteField() }));
+
+  // Investidor bloqueado NÃO consegue fazer self-update
+  await assertFails(updateDoc(doc(invBloqFs, 'investidores/inv_bloq'), {
+    telefone: '11900000000'
+  }));
+
+  // Investidor NÃO pode alterar status_aprovacao, cpf, construtora_id nem lotes_vinculados
+  await assertFails(updateDoc(doc(inv1Fs, 'investidores/inv_1'), { status_aprovacao: 'aprovado' }));
+  await assertFails(updateDoc(doc(inv1Fs, 'investidores/inv_1'), { cpf: '00000000000' }));
+  await assertFails(updateDoc(doc(inv1Fs, 'investidores/inv_1'), { construtora_id: 'const_b' }));
+  await assertFails(updateDoc(doc(inv1Fs, 'investidores/inv_1'), { lotes_vinculados: ['lote_inv_1'] }));
+
+  // Admin de const_b NÃO pode aprovar investidor de const_a
+  await assertFails(updateDoc(doc(adminBFs, 'investidores/inv_1'), { status_aprovacao: 'aprovado' }));
+
+  // Admin ou gestor de const_a pode aprovar investidor de const_a (mas não alterar cpf, dados_bancarios nem email)
+  await assertFails(updateDoc(doc(adminAFs, 'investidores/inv_1'), { cpf: '00000000000' }));
+  await assertFails(updateDoc(doc(adminAFs, 'investidores/inv_1'), {
+    dados_bancarios: {
+      banco: 'Hacker Bank',
+      agencia: '9999',
+      conta: '99999-9',
+      tipo_conta: 'corrente',
+      titular_cpf: '12345678901'
+    }
+  }));
+  await assertFails(updateDoc(doc(gestorAFs, 'investidores/inv_1'), { email: 'hacked@invest.test' }));
+  await assertSucceeds(updateDoc(doc(adminAFs, 'investidores/inv_1'), {
+    status_aprovacao: 'aprovado',
+    lotes_vinculados: ['lote_inv_1']
+  }));
+});
+
+test('12.3 aportes/{id}: isolamento por investidor_id, leitura/list e escrita restrita ao admin da construtora', async () => {
+  const inv1Fs = testEnv.authenticatedContext('inv_1', { email: 'inv1@invest.test' }).firestore();
+  const inv2Fs = testEnv.authenticatedContext('inv_2', { email: 'inv2@invest.test' }).firestore();
+  const invBloqFs = testEnv.authenticatedContext('inv_bloq', { email: 'bloq@invest.test' }).firestore();
+  const adminAFs = testEnv.authenticatedContext('admin_user').firestore();
+  const gestorAFs = testEnv.authenticatedContext('gestor_a_user').firestore();
+  const adminBFs = testEnv.authenticatedContext('admin_b_user').firestore();
+
+  const aportePayload = {
+    id: 'ap_1',
+    construtora_id: 'const_a',
+    investidor_id: 'inv_1',
+    investidor_nome: 'Investidor Um Silva',
+    empreendimento_id: 'lot_inv_1',
+    lote_id: 'lote_inv_1',
+    lote_identificacao: 'Q-A Lote 01',
+    valor_aportado: 100000,
+    taxa_retorno_percentual: 15,
+    lucro_estimado: 15000,
+    valor_total_receber: 115000,
+    data_inicio: new Date('2026-01-01T00:00:00.000Z'),
+    prazo_meses: 12,
+    data_vencimento: new Date('2027-01-01T00:00:00.000Z'),
+    status: 'ativo',
+    created_at: new Date()
+  };
+
+  // Investidor e admin de const_b não podem criar aporte em const_a
+  await assertFails(setDoc(doc(inv1Fs, 'aportes/ap_1'), aportePayload));
+  await assertFails(setDoc(doc(adminBFs, 'aportes/ap_1'), aportePayload));
+
+  // Admin de const_b NÃO pode injetar aporte usando construtora_id: const_b apontando para inv_1/lote_inv_1 de const_a
+  await assertFails(setDoc(doc(adminBFs, 'aportes/ap_cross'), {
+    ...aportePayload,
+    id: 'ap_cross',
+    construtora_id: 'const_b'
+  }));
+
+  // Admin de const_a rejeita contrato_storage_path fora do prefixo investidores/{uid}/contratos/...
+  await assertFails(setDoc(doc(adminAFs, 'aportes/ap_bad_path'), {
+    ...aportePayload,
+    id: 'ap_bad_path',
+    contrato_storage_path: 'investidores/inv_2/contratos/contrato.pdf'
+  }));
+  await assertFails(setDoc(doc(adminAFs, 'aportes/ap_bad_path2'), {
+    ...aportePayload,
+    id: 'ap_bad_path2',
+    contrato_storage_path: 'construtoras/const_b/logos/x.pdf'
+  }));
+
+  // Admin e gestor de const_a criam aportes válidos (com e sem contrato_storage_path)
+  await assertSucceeds(setDoc(doc(adminAFs, 'aportes/ap_1'), {
+    ...aportePayload,
+    contrato_storage_path: 'investidores/inv_1/contratos/contrato_ap_1.pdf'
+  }));
+  await assertSucceeds(setDoc(doc(gestorAFs, 'aportes/ap_gestor'), {
+    ...aportePayload,
+    id: 'ap_gestor'
+  }));
+
+  // Aporte para inv_2 (pendente) e inv_bloq (bloqueado) via admin SDK para testar bloqueio de leitura
+  await db.doc('aportes/ap_inv2').set({ ...aportePayload, id: 'ap_inv2', investidor_id: 'inv_2' });
+  await db.doc('aportes/ap_bloq').set({ ...aportePayload, id: 'ap_bloq', investidor_id: 'inv_bloq' });
+
+  // inv_1 (aprovado) lê (get e list com where) seus próprios aportes
+  await assertSucceeds(getDoc(doc(inv1Fs, 'aportes/ap_1')));
+  const inv1List = await assertSucceeds(getDocs(query(
+    collection(inv1Fs, 'aportes'),
+    where('investidor_id', '==', 'inv_1')
+  )));
+  assert.equal(inv1List.docs.length, 2);
+
+  // inv_2 (pendente) e inv_bloq (bloqueado) NÃO leem nem os próprios aportes (get nem list); admin_b não lê const_a
+  await assertFails(getDoc(doc(inv2Fs, 'aportes/ap_inv2')));
+  await assertFails(getDoc(doc(invBloqFs, 'aportes/ap_bloq')));
+  await assertFails(getDocs(query(
+    collection(inv2Fs, 'aportes'),
+    where('investidor_id', '==', 'inv_2')
+  )));
+  await assertFails(getDocs(query(
+    collection(invBloqFs, 'aportes'),
+    where('investidor_id', '==', 'inv_bloq')
+  )));
+  await assertFails(getDoc(doc(inv2Fs, 'aportes/ap_1')));
+  await assertFails(getDocs(query(
+    collection(inv2Fs, 'aportes'),
+    where('investidor_id', '==', 'inv_1')
+  )));
+  await assertFails(getDoc(doc(adminBFs, 'aportes/ap_1')));
+
+  // inv_1 não pode atualizar; delete é proibido para admin (D2-A, apenas dev)
+  await assertFails(updateDoc(doc(inv1Fs, 'aportes/ap_1'), { status: 'liquidado' }));
+  await assertFails(deleteDoc(doc(adminAFs, 'aportes/ap_1')));
+
+  // admin_a e gestor_a atualizam aporte vigente; created_at/id são imutáveis e data_vencimento não pode ser removida
+  await assertFails(updateDoc(doc(adminAFs, 'aportes/ap_1'), { created_at: new Date('2020-01-01T00:00:00.000Z') }));
+  await assertFails(updateDoc(doc(adminAFs, 'aportes/ap_1'), { data_vencimento: deleteField() }));
+  await assertFails(updateDoc(doc(adminAFs, 'aportes/ap_1'), { id: 'ap_outro' }));
+  await assertSucceeds(updateDoc(doc(adminAFs, 'aportes/ap_1'), { status: 'vencendo' }));
+  await assertSucceeds(updateDoc(doc(gestorAFs, 'aportes/ap_gestor'), { status: 'liquidado' }));
+  await assertFails(updateDoc(doc(adminAFs, 'aportes/ap_gestor'), { status: 'ativo' }));
+});
+
+test('12.4 documentos_investidor/{id}: envio como em_analise apenas aprovado e auditoria estrita pelo admin', async () => {
+  const inv1Fs = testEnv.authenticatedContext('inv_1', { email: 'inv1@invest.test' }).firestore();
+  const inv2Fs = testEnv.authenticatedContext('inv_2', { email: 'inv2@invest.test' }).firestore();
+  const invBloqFs = testEnv.authenticatedContext('inv_bloq', { email: 'bloq@invest.test' }).firestore();
+  const adminAFs = testEnv.authenticatedContext('admin_user').firestore();
+  const gestorAFs = testEnv.authenticatedContext('gestor_a_user').firestore();
+  const adminBFs = testEnv.authenticatedContext('admin_b_user').firestore();
+
+  // D1-A: inv_2 (pendente) e inv_bloq (bloqueado) NÃO criam documentos_investidor
+  await assertFails(setDoc(doc(inv2Fs, 'documentos_investidor/doc_pend'), {
+    id: 'doc_pend',
+    construtora_id: 'const_a',
+    investidor_id: 'inv_2',
+    tipo: 'cnh',
+    nome_arquivo: 'cnh.pdf',
+    storage_path: 'investidores/inv_2/documentos/cnh.pdf',
+    status: 'em_analise',
+    uploaded_at: new Date()
+  }));
+  await assertFails(setDoc(doc(invBloqFs, 'documentos_investidor/doc_bloq'), {
+    id: 'doc_bloq',
+    construtora_id: 'const_a',
+    investidor_id: 'inv_bloq',
+    tipo: 'cnh',
+    nome_arquivo: 'cnh.pdf',
+    storage_path: 'investidores/inv_bloq/documentos/cnh.pdf',
+    status: 'em_analise',
+    uploaded_at: new Date()
+  }));
+
+  // Investidor não pode criar documento já aprovado, com reviewed_by, construtora divergente, ou storage_path inválido/de terceiros
+  await assertFails(setDoc(doc(inv1Fs, 'documentos_investidor/doc_bad_status'), {
+    id: 'doc_bad_status',
+    construtora_id: 'const_a',
+    investidor_id: 'inv_1',
+    tipo: 'cnh',
+    nome_arquivo: 'cnh.pdf',
+    storage_path: 'investidores/inv_1/documentos/cnh.pdf',
+    status: 'aprovado',
+    uploaded_at: new Date()
+  }));
+  await assertFails(setDoc(doc(inv1Fs, 'documentos_investidor/doc_bad_rev'), {
+    id: 'doc_bad_rev',
+    construtora_id: 'const_a',
+    investidor_id: 'inv_1',
+    tipo: 'cnh',
+    nome_arquivo: 'cnh.pdf',
+    storage_path: 'investidores/inv_1/documentos/cnh.pdf',
+    status: 'em_analise',
+    reviewed_by: 'admin_user',
+    uploaded_at: new Date()
+  }));
+  await assertFails(setDoc(doc(inv1Fs, 'documentos_investidor/doc_bad_const'), {
+    id: 'doc_bad_const',
+    construtora_id: 'const_b',
+    investidor_id: 'inv_1',
+    tipo: 'cnh',
+    nome_arquivo: 'cnh.pdf',
+    storage_path: 'investidores/inv_1/documentos/cnh.pdf',
+    status: 'em_analise',
+    uploaded_at: new Date()
+  }));
+  await assertFails(setDoc(doc(inv1Fs, 'documentos_investidor/doc_bad_path'), {
+    id: 'doc_bad_path',
+    construtora_id: 'const_a',
+    investidor_id: 'inv_1',
+    tipo: 'cnh',
+    nome_arquivo: 'cnh.pdf',
+    storage_path: 'investidores/inv_2/documentos/cnh.pdf',
+    status: 'em_analise',
+    uploaded_at: new Date()
+  }));
+
+  // Admin de const_b NÃO pode injetar documento para inv_1 de const_a
+  await assertFails(setDoc(doc(adminBFs, 'documentos_investidor/doc_cross'), {
+    id: 'doc_cross',
+    construtora_id: 'const_b',
+    investidor_id: 'inv_1',
+    tipo: 'cnh',
+    nome_arquivo: 'cnh.pdf',
+    storage_path: 'investidores/inv_1/documentos/cnh.pdf',
+    status: 'em_analise',
+    uploaded_at: new Date()
+  }));
+
+  // Admin de const_a NÃO cria documento já aprovado sem reviewed_by == request.auth.uid
+  await assertFails(setDoc(doc(adminAFs, 'documentos_investidor/doc_admin_bad'), {
+    id: 'doc_admin_bad',
+    construtora_id: 'const_a',
+    investidor_id: 'inv_1',
+    tipo: 'contrato_assinado',
+    nome_arquivo: 'contrato.pdf',
+    storage_path: 'investidores/inv_1/contratos/contrato.pdf',
+    status: 'aprovado',
+    uploaded_at: new Date()
+  }));
+
+  // Investidor aprovado cria documento válido em 'em_analise'
+  await assertSucceeds(setDoc(doc(inv1Fs, 'documentos_investidor/doc_1'), {
+    id: 'doc_1',
+    construtora_id: 'const_a',
+    investidor_id: 'inv_1',
+    tipo: 'cnh',
+    nome_arquivo: 'cnh.pdf',
+    storage_path: 'investidores/inv_1/documentos/cnh.pdf',
+    status: 'em_analise',
+    uploaded_at: new Date()
+  }));
+
+  // Leitura isolada
+  await assertSucceeds(getDoc(doc(inv1Fs, 'documentos_investidor/doc_1')));
+  await assertSucceeds(getDoc(doc(adminAFs, 'documentos_investidor/doc_1')));
+  await assertSucceeds(getDoc(doc(gestorAFs, 'documentos_investidor/doc_1')));
+  await assertFails(getDoc(doc(inv2Fs, 'documentos_investidor/doc_1')));
+  await assertFails(getDoc(doc(adminBFs, 'documentos_investidor/doc_1')));
+
+  // Investidor não pode aprovar nem deletar próprio documento; admin_b também bloqueado
+  await assertFails(updateDoc(doc(inv1Fs, 'documentos_investidor/doc_1'), { status: 'aprovado' }));
+  await assertFails(deleteDoc(doc(inv1Fs, 'documentos_investidor/doc_1')));
+  await assertFails(updateDoc(doc(adminBFs, 'documentos_investidor/doc_1'), { status: 'aprovado' }));
+
+  // Rejeição sem motivo, com reviewed_by falsificado ou alteração de uploaded_at falham
+  await assertFails(updateDoc(doc(adminAFs, 'documentos_investidor/doc_1'), {
+    status: 'rejeitado',
+    reviewed_by: 'admin_user'
+  }));
+  await assertFails(updateDoc(doc(adminAFs, 'documentos_investidor/doc_1'), {
+    status: 'rejeitado',
+    motivo_rejeicao: 'Ilegível',
+    reviewed_by: 'outro_admin'
+  }));
+  await assertFails(updateDoc(doc(adminAFs, 'documentos_investidor/doc_1'), {
+    uploaded_at: new Date('2020-01-01T00:00:00.000Z')
+  }));
+
+  // Admin e gestor de const_a revisam o documento com integridade
+  await assertSucceeds(updateDoc(doc(adminAFs, 'documentos_investidor/doc_1'), {
+    status: 'rejeitado',
+    motivo_rejeicao: 'Documento ilegível',
+    reviewed_by: 'admin_user'
+  }));
+  await assertSucceeds(updateDoc(doc(gestorAFs, 'documentos_investidor/doc_1'), {
+    status: 'aprovado',
+    motivo_rejeicao: null,
+    reviewed_by: 'gestor_a_user'
+  }));
+});
+
+test('12.5 lotes, etapas e marcos_lote: leitura estrita para investidor aprovado e gestor de const_a', async () => {
+  const inv1Fs = testEnv.authenticatedContext('inv_1', { email: 'inv1@invest.test' }).firestore();
+  const inv2Fs = testEnv.authenticatedContext('inv_2', { email: 'inv2@invest.test' }).firestore(); // pendente sem lote
+  const invPendComLoteFs = testEnv.authenticatedContext('inv_pend_lote', { email: 'pendlote@invest.test' }).firestore();
+  const invBloqFs = testEnv.authenticatedContext('inv_bloq', { email: 'bloq@invest.test' }).firestore();
+  const adminAFs = testEnv.authenticatedContext('admin_user').firestore();
+  const gestorAFs = testEnv.authenticatedContext('gestor_a_user').firestore();
+  const adminBFs = testEnv.authenticatedContext('admin_b_user').firestore();
+
+  // Investidor pendente COM lote_inv_1 em lotes_vinculados (isola checagem status_aprovacao == 'aprovado')
+  await db.doc('investidores/inv_pend_lote').set({
+    uid: 'inv_pend_lote',
+    construtora_id: 'const_a',
+    nome: 'Investidor Pendente Com Lote',
+    email: 'pendlote@invest.test',
+    cpf: '33344455566',
+    status_aprovacao: 'pendente',
+    docs_pendentes_count: 0,
+    lotes_vinculados: ['lote_inv_1']
+  });
+
+  // [P7] Gestor de const_a (sem módulo 'lotes') consegue ler lotes/etapas e publicar/atualizar marcos
+  await assertSucceeds(getDoc(doc(gestorAFs, 'lotes/lote_inv_1')));
+  await assertSucceeds(getDocs(query(collection(gestorAFs, 'lotes'), where('construtoraId', '==', 'const_a'))));
+  await assertSucceeds(getDoc(doc(gestorAFs, 'etapas/et_inv_1')));
+
+  // Admin e gestor de const_a publicam marco visível e marco oculto
+  await assertSucceeds(setDoc(doc(adminAFs, 'marcos_lote/marco_vis'), {
+    id: 'marco_vis',
+    construtora_id: 'const_a',
+    lote_id: 'lote_inv_1',
+    titulo: 'Fundação Concluída',
+    descricao: 'Etapa de fundação finalizada e aprovada.',
+    categoria: 'obra',
+    visivel_investidor: true,
+    data_evento: new Date(),
+    autor_id: 'admin_user'
+  }));
+  await assertSucceeds(setDoc(doc(gestorAFs, 'marcos_lote/marco_oculto'), {
+    id: 'marco_oculto',
+    construtora_id: 'const_a',
+    lote_id: 'lote_inv_1',
+    titulo: 'Ocorrência Interna',
+    descricao: 'Nota interna de engenharia.',
+    categoria: 'burocratico',
+    visivel_investidor: false,
+    data_evento: new Date(),
+    autor_id: 'gestor_a_user'
+  }));
+  // autor_id e id são imutáveis no update de marcos_lote
+  await assertFails(updateDoc(doc(adminAFs, 'marcos_lote/marco_vis'), { autor_id: 'outro_autor' }));
+  await assertFails(updateDoc(doc(adminAFs, 'marcos_lote/marco_vis'), { id: 'marco_outro' }));
+
+  // inv_1 (aprovado com lote_inv_1 em lotes_vinculados) lê lote_inv_1, etapas de lote_inv_1 e marco_vis
+  await assertSucceeds(getDoc(doc(inv1Fs, 'lotes/lote_inv_1')));
+  const etapasLote1 = await assertSucceeds(getDocs(query(
+    collection(inv1Fs, 'etapas'),
+    where('construtoraId', '==', 'const_a'),
+    where('loteId', '==', 'lote_inv_1')
+  )));
+  assert.equal(etapasLote1.docs.length, 1);
+
+  await assertSucceeds(getDoc(doc(inv1Fs, 'marcos_lote/marco_vis')));
+  const marcosVisList = await assertSucceeds(getDocs(query(
+    collection(inv1Fs, 'marcos_lote'),
+    where('construtora_id', '==', 'const_a'),
+    where('lote_id', '==', 'lote_inv_1'),
+    where('visivel_investidor', '==', true)
+  )));
+  assert.equal(marcosVisList.docs.length, 1);
+
+  // inv_1 NÃO lê marco oculto, NÃO lê lote_inv_outro nem etapas dele
+  await assertFails(getDoc(doc(inv1Fs, 'marcos_lote/marco_oculto')));
+  await assertFails(getDoc(doc(inv1Fs, 'lotes/lote_inv_outro')));
+  await assertFails(getDocs(query(
+    collection(inv1Fs, 'etapas'),
+    where('construtoraId', '==', 'const_a'),
+    where('loteId', '==', 'lote_inv_outro')
+  )));
+
+  // inv_2 (pendente sem lote), inv_pend_lote (pendente COM lote) e inv_bloq (bloqueado COM lote) NÃO leem lote, etapas nem marcos
+  for (const fsCtx of [inv2Fs, invPendComLoteFs, invBloqFs]) {
+    await assertFails(getDoc(doc(fsCtx, 'lotes/lote_inv_1')));
+    await assertFails(getDoc(doc(fsCtx, 'etapas/et_inv_1')));
+    await assertFails(getDocs(query(
+      collection(fsCtx, 'etapas'),
+      where('construtoraId', '==', 'const_a'),
+      where('loteId', '==', 'lote_inv_1')
+    )));
+    await assertFails(getDoc(doc(fsCtx, 'marcos_lote/marco_vis')));
+  }
+
+  // Investidor e admin_b não podem escrever marcos de const_a (nem admin_b apontando para lote de const_a)
+  await assertFails(setDoc(doc(inv1Fs, 'marcos_lote/marco_hack'), {
+    id: 'marco_hack',
+    construtora_id: 'const_a',
+    lote_id: 'lote_inv_1',
+    titulo: 'Hack',
+    categoria: 'obra',
+    visivel_investidor: true,
+    data_evento: new Date(),
+    autor_id: 'inv_1'
+  }));
+  await assertFails(setDoc(doc(adminBFs, 'marcos_lote/marco_hack'), {
+    id: 'marco_hack',
+    construtora_id: 'const_b',
+    lote_id: 'lote_inv_1',
+    titulo: 'Hack Cross',
+    categoria: 'obra',
+    visivel_investidor: true,
+    data_evento: new Date(),
+    autor_id: 'admin_b_user'
+  }));
+});
+
+test('12.6 storage.rules (/investidores/{uid}/...): segregação contratos vs documentos, imutabilidade, gestor e bloqueio', async () => {
+  const inv1Storage = testEnv.authenticatedContext('inv_1', { email: 'inv1@invest.test' }).storage();
+  const inv2Storage = testEnv.authenticatedContext('inv_2', { email: 'inv2@invest.test' }).storage();
+  const invBloqStorage = testEnv.authenticatedContext('inv_bloq', { email: 'bloq@invest.test' }).storage();
+  const adminAStorage = testEnv.authenticatedContext('admin_user').storage();
+  const gestorAStorage = testEnv.authenticatedContext('gestor_a_user').storage();
+  const adminBStorage = testEnv.authenticatedContext('admin_b_user').storage();
+
+  const pdfBytes = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n');
+  const imgBytes = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+
+  // Investidor aprovado envia PDF e imagem em documentos/ e lê
+  const invPdfRef = ref(inv1Storage, 'investidores/inv_1/documentos/cnh.pdf');
+  await assertSucceeds(uploadBytes(invPdfRef, pdfBytes, { contentType: 'application/pdf' }));
+  await assertSucceeds(getBytes(invPdfRef));
+
+  const invImgRef = ref(inv1Storage, 'investidores/inv_1/documentos/rg.png');
+  await assertSucceeds(uploadBytes(invImgRef, imgBytes, { contentType: 'image/png' }));
+
+  // Imutabilidade: investidor NÃO pode sobrescrever (update) nem deletar documento já enviado
+  await assertFails(uploadBytes(invPdfRef, pdfBytes, { contentType: 'application/pdf' }));
+  await assertFails(deleteObject(invPdfRef));
+
+  // Investidor NÃO pode escrever na subpasta contratos/
+  await assertFails(uploadBytes(
+    ref(inv1Storage, 'investidores/inv_1/contratos/hack.pdf'),
+    pdfBytes,
+    { contentType: 'application/pdf' }
+  ));
+
+  // Investidor pendente (inv_2) e bloqueado (inv_bloq) NÃO podem enviar arquivos no próprio path
+  await assertFails(uploadBytes(
+    ref(inv2Storage, 'investidores/inv_2/documentos/cnh.pdf'),
+    pdfBytes,
+    { contentType: 'application/pdf' }
+  ));
+  await assertFails(uploadBytes(
+    ref(invBloqStorage, 'investidores/inv_bloq/documentos/cnh.pdf'),
+    pdfBytes,
+    { contentType: 'application/pdf' }
+  ));
+
+  // MIME inválido e > 10MB rejeitados
+  await assertFails(uploadBytes(
+    ref(inv1Storage, 'investidores/inv_1/documentos/script.sh'),
+    Buffer.from('#!/bin/sh'),
+    { contentType: 'text/plain' }
+  ));
+  await assertFails(uploadBytes(
+    ref(inv1Storage, 'investidores/inv_1/documentos/gigante.pdf'),
+    Buffer.alloc(10 * 1024 * 1024 + 1),
+    { contentType: 'application/pdf' }
+  ));
+
+  // Outro investidor e admin de outra construtora são bloqueados
+  await assertFails(getBytes(ref(inv2Storage, 'investidores/inv_1/documentos/cnh.pdf')));
+  await assertFails(uploadBytes(
+    ref(inv2Storage, 'investidores/inv_1/documentos/hack.pdf'),
+    pdfBytes,
+    { contentType: 'application/pdf' }
+  ));
+  await assertFails(getBytes(ref(adminBStorage, 'investidores/inv_1/documentos/cnh.pdf')));
+  await assertFails(uploadBytes(
+    ref(adminBStorage, 'investidores/inv_1/contratos/hack.pdf'),
+    pdfBytes,
+    { contentType: 'application/pdf' }
+  ));
+
+  // Admin e gestor da construtora do investidor podem ler docs, subir novos contratos (imutáveis) e deletar; inv_1 pode ler contrato
+  const contratoRefAdmin = ref(adminAStorage, 'investidores/inv_1/contratos/contrato_ap_1.pdf');
+  const contratoRefGestor = ref(gestorAStorage, 'investidores/inv_1/contratos/contrato_ap_2.pdf');
+  await assertSucceeds(getBytes(ref(adminAStorage, 'investidores/inv_1/documentos/cnh.pdf')));
+  await assertSucceeds(getBytes(ref(gestorAStorage, 'investidores/inv_1/documentos/cnh.pdf')));
+  await assertSucceeds(uploadBytes(contratoRefAdmin, pdfBytes, { contentType: 'application/pdf' }));
+  await assertSucceeds(uploadBytes(contratoRefGestor, pdfBytes, { contentType: 'application/pdf' }));
+  // Imutabilidade: nem admin pode sobrescrever contrato existente no mesmo path
+  await assertFails(uploadBytes(contratoRefAdmin, pdfBytes, { contentType: 'application/pdf' }));
+  await assertSucceeds(getBytes(ref(inv1Storage, 'investidores/inv_1/contratos/contrato_ap_1.pdf')));
+  // Investidor NÃO pode sobrescrever contrato existente
+  await assertFails(uploadBytes(ref(inv1Storage, 'investidores/inv_1/contratos/contrato_ap_1.pdf'), pdfBytes, { contentType: 'application/pdf' }));
+  await assertSucceeds(deleteObject(contratoRefAdmin));
+  await assertSucceeds(deleteObject(contratoRefGestor));
 });
