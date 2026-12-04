@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../../authentication/data/auth_repository.dart';
 import '../data/despesas_adm_repository.dart';
 import '../domain/despesa_adm.dart';
@@ -42,6 +43,7 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
     );
 
     if (result == true && context.mounted) {
+      final sigo = context.sigoTheme;
       ref.invalidate(
         despesaDetailsFutureProvider((
           construtoraId: construtoraId,
@@ -50,9 +52,14 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
         )),
       );
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: Colors.green,
-          content: Text('Liquidação concluída com sucesso!'),
+        SnackBar(
+          backgroundColor: sigo.isDark
+              ? sigo.surfaceElevated
+              : sigo.lotOnTimeBg,
+          content: Text(
+            'Liquidação concluída com sucesso!',
+            style: TextStyle(color: sigo.lotOnTimeInk),
+          ),
         ),
       );
     }
@@ -60,6 +67,7 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sigo = context.sigoTheme;
     final currency = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
     final dateFormat = DateFormat('dd/MM/yyyy');
 
@@ -104,6 +112,16 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
 
           final isPaga = despesa.status == StatusDespesaAdm.pago;
           final isCancelada = despesa.status == StatusDespesaAdm.cancelado;
+          final Color statusBg = isPaga
+              ? sigo.lotOnTimeBg
+              : isCancelada
+              ? sigo.surfaceElevated
+              : sigo.lotPausedBg;
+          final Color statusInk = isPaga
+              ? sigo.lotOnTimeInk
+              : isCancelada
+              ? sigo.inkSecondary
+              : sigo.lotPausedInk;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16.0),
@@ -112,9 +130,11 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
               children: [
                 // Header Card
                 Card(
-                  elevation: 1,
+                  elevation: sigo.isDark ? 0 : 1,
+                  color: sigo.surfaceRaised,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: sigo.borderHairline),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(16.0),
@@ -130,14 +150,15 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.blueGrey.shade50,
+                                color: sigo.surfaceElevated,
                                 borderRadius: BorderRadius.circular(6),
+                                border: Border.all(color: sigo.borderHairline),
                               ),
                               child: Text(
                                 despesa.categoria.label,
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.blueGrey.shade800,
+                                  color: sigo.inkSecondary,
                                   fontSize: 12,
                                 ),
                               ),
@@ -145,25 +166,26 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
                             Chip(
                               label: Text(
                                 despesa.status.label,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 12,
+                                  color: statusInk,
                                 ),
                               ),
-                              backgroundColor: isPaga
-                                  ? Colors.green.shade100
-                                  : isCancelada
-                                  ? Colors.grey.shade200
-                                  : Colors.orange.shade100,
+                              backgroundColor: statusBg,
+                              side: BorderSide(
+                                color: statusInk.withValues(alpha: 0.35),
+                              ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 12),
                         Text(
                           despesa.descricao,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
+                            color: sigo.inkPrimary,
                           ),
                         ),
                         if (despesa.fornecedorNome != null &&
@@ -171,11 +193,15 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
                           const SizedBox(height: 6),
                           Row(
                             children: [
-                              const Icon(Icons.business, size: 16),
+                              Icon(
+                                Icons.business,
+                                size: 16,
+                                color: sigo.inkDisabled,
+                              ),
                               const SizedBox(width: 6),
                               Text(
                                 'Fornecedor: ${despesa.fornecedorNome!}',
-                                style: TextStyle(color: Colors.grey.shade700),
+                                style: TextStyle(color: sigo.inkSecondary),
                               ),
                             ],
                           ),
@@ -184,33 +210,44 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
                           const SizedBox(height: 6),
                           Row(
                             children: [
-                              const Icon(Icons.home_work, size: 16),
+                              Icon(
+                                Icons.home_work,
+                                size: 16,
+                                color: sigo.lotCompleteInk,
+                              ),
                               const SizedBox(width: 6),
                               Text(
                                 'Alocação Direta: Lote ${despesa.loteId!}',
                                 style: TextStyle(
-                                  color: Colors.indigo.shade800,
+                                  color: sigo.lotCompleteInk,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                             ],
                           ),
                         ],
-                        const Divider(height: 24),
+                        Divider(height: 24, color: sigo.borderHairline),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                Text(
                                   'Data de Emissão:',
-                                  style: TextStyle(fontSize: 12),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: sigo.inkSecondary,
+                                  ),
                                 ),
                                 Text(
                                   dateFormat.format(despesa.dataEmissao),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.bold,
+                                    color: sigo.inkPrimary,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                               ],
@@ -218,17 +255,23 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                const Text(
+                                Text(
                                   'Vencimento:',
-                                  style: TextStyle(fontSize: 12),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: sigo.inkSecondary,
+                                  ),
                                 ),
                                 Text(
                                   dateFormat.format(despesa.dataVencimento),
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     color: despesa.isVencida
-                                        ? Colors.red.shade800
-                                        : Colors.black87,
+                                        ? sigo.lotDelayedInk
+                                        : sigo.inkPrimary,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                               ],
@@ -243,9 +286,11 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
 
                 // Card de Valores
                 Card(
-                  elevation: 1,
+                  elevation: sigo.isDark ? 0 : 1,
+                  color: sigo.surfaceRaised,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: sigo.borderHairline),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(16.0),
@@ -255,16 +300,23 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Total do Título',
-                                style: TextStyle(fontSize: 12),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: sigo.inkSecondary,
+                                ),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 currency.format(despesa.valorTotal),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
+                                  color: sigo.inkPrimary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                               ),
                             ],
@@ -274,9 +326,12 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Total Pago',
-                                style: TextStyle(fontSize: 12),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: sigo.inkSecondary,
+                                ),
                               ),
                               const SizedBox(height: 4),
                               Text(
@@ -284,7 +339,10 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
                                 style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.green.shade800,
+                                  color: sigo.lotOnTimeInk,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                               ),
                             ],
@@ -294,9 +352,12 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'Saldo Devedor',
-                                style: TextStyle(fontSize: 12),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: sigo.inkSecondary,
+                                ),
                               ),
                               const SizedBox(height: 4),
                               Text(
@@ -307,8 +368,11 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
                                   color: despesa.saldoDevedorCents > 0
-                                      ? Colors.red.shade800
-                                      : Colors.grey.shade600,
+                                      ? sigo.lotDelayedInk
+                                      : sigo.inkSecondary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                               ),
                             ],
@@ -326,24 +390,26 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.red.shade50,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.red.shade200),
+                      color: sigo.lotDelayedBg,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: sigo.lotDelayedInk.withValues(alpha: 0.35),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Título Cancelado',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: Colors.red,
+                            color: sigo.lotDelayedInk,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           'Motivo: ${despesa.motivoCancelamento ?? "Não informado"}',
-                          style: TextStyle(color: Colors.red.shade900),
+                          style: TextStyle(color: sigo.lotDelayedInk),
                         ),
                       ],
                     ),
@@ -356,24 +422,33 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
                     despesa.comprovanteUrl!.isNotEmpty) ...[
                   Card(
                     elevation: 0,
-                    color: Colors.blue.shade50,
+                    color: sigo.lotCompleteBg,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      side: BorderSide(color: Colors.blue.shade200),
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(
+                        color: sigo.lotCompleteInk.withValues(alpha: 0.35),
+                      ),
                     ),
                     child: ListTile(
-                      leading: const Icon(
+                      leading: Icon(
                         Icons.picture_as_pdf,
-                        color: Colors.red,
+                        color: sigo.danger,
                       ),
                       title: Text(
                         despesa.comprovanteNome ?? 'Documento Comprobatório',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: sigo.inkPrimary,
+                        ),
                       ),
-                      subtitle: const Text(
+                      subtitle: Text(
                         'Toque para visualizar no navegador',
+                        style: TextStyle(color: sigo.inkSecondary),
                       ),
-                      trailing: const Icon(Icons.open_in_new),
+                      trailing: Icon(
+                        Icons.open_in_new,
+                        color: sigo.lotCompleteInk,
+                      ),
                       onTap: () {
                         // Link direto
                       },
@@ -384,9 +459,13 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
 
                 // Parcelas (se parcelado)
                 if (despesa.isParcelado && despesa.parcelas.isNotEmpty) ...[
-                  const Text(
+                  Text(
                     'Desdobramento em Parcelas',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: sigo.inkPrimary,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   ListView.separated(
@@ -400,36 +479,63 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
 
                       return Card(
                         elevation: 0,
+                        color: sigo.surfaceRaised,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                          side: BorderSide(color: Colors.grey.shade300),
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(color: sigo.borderHairline),
                         ),
                         child: ListTile(
                           leading: CircleAvatar(
                             backgroundColor: isParcelaPaga
-                                ? Colors.green.shade100
-                                : Colors.purple.shade100,
+                                ? sigo.lotOnTimeBg
+                                : sigo.infoBg,
                             child: Text(
                               '${p.numero}',
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 color: isParcelaPaga
-                                    ? Colors.green.shade900
-                                    : Colors.purple.shade900,
+                                    ? sigo.lotOnTimeInk
+                                    : sigo.infoInk,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                           ),
                           title: Text(
                             currency.format(p.valorCents / 100.0),
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: sigo.inkPrimary,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
                           ),
                           subtitle: Text(
                             'Vencimento: ${dateFormat.format(p.dataVencimento)}',
+                            style: TextStyle(
+                              color: sigo.inkSecondary,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
                           ),
                           trailing: isParcelaPaga
-                              ? const Chip(
-                                  label: Text('Pago'),
-                                  backgroundColor: Colors.greenAccent,
+                              ? Chip(
+                                  label: Text(
+                                    'Pago',
+                                    style: TextStyle(
+                                      color: sigo.lotOnTimeInk,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  backgroundColor: sigo.lotOnTimeBg,
+                                  side: BorderSide(
+                                    color: sigo.lotOnTimeInk.withValues(
+                                      alpha: 0.35,
+                                    ),
+                                  ),
                                 )
                               : ElevatedButton(
                                   onPressed: () => _liquidar(
@@ -439,8 +545,8 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
                                     numeroParcela: p.numero,
                                   ),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.green.shade700,
-                                    foregroundColor: Colors.white,
+                                    backgroundColor: sigo.actionBlue,
+                                    foregroundColor: sigo.onAccent,
                                     visualDensity: VisualDensity.compact,
                                   ),
                                   child: const Text('Liquidar'),
@@ -462,10 +568,13 @@ class DespesaAdmDetailsScreen extends ConsumerWidget {
                       icon: const Icon(Icons.check_circle),
                       label: Text(
                         'Liquidar Valor Restante (${currency.format(despesa.saldoDevedorCents / 100.0)})',
+                        style: const TextStyle(
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
                       ),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.green.shade700,
-                        foregroundColor: Colors.white,
+                        backgroundColor: sigo.actionBlue,
+                        foregroundColor: sigo.onAccent,
                       ),
                     ),
                   ),

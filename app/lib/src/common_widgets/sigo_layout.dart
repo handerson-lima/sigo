@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../design_system/sigo_theme.dart';
 import 'sigo_sidebar.dart';
 import 'sigo_top_bar.dart';
 
@@ -21,13 +22,14 @@ class SigoLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     return LayoutBuilder(
       builder: (context, constraints) {
         final isDesktop = constraints.maxWidth > 800;
 
         if (isDesktop) {
           return Scaffold(
-            backgroundColor: Theme.of(context).colorScheme.surface,
+            backgroundColor: sigo.surfaceBase,
             floatingActionButton: floatingActionButton,
             body: Row(
               children: [
@@ -56,7 +58,7 @@ class SigoLayout extends StatelessWidget {
 
         // Mobile / Tablet Portrait
         return Scaffold(
-          backgroundColor: Theme.of(context).colorScheme.surface,
+          backgroundColor: sigo.surfaceBase,
           floatingActionButton: floatingActionButton,
           appBar: SigoTopBar(
             title: title,

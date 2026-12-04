@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../data/validacao_repository.dart';
 import '../domain/validacao_vistoria.dart';
 
@@ -19,30 +20,30 @@ class LoteValidacoesScreen extends ConsumerWidget {
     required this.loteId,
   });
 
-  Widget _buildStatusBadge(ValidacaoStatus status) {
+  Widget _buildStatusBadge(ValidacaoStatus status, SigoThemeExtension sigo) {
     Color bg;
     Color fg;
     IconData icon;
 
     switch (status) {
       case ValidacaoStatus.aprovado:
-        bg = Colors.green[50]!;
-        fg = Colors.green[800]!;
+        bg = sigo.lotOnTimeBg;
+        fg = sigo.lotOnTimeInk;
         icon = Icons.check_circle;
         break;
       case ValidacaoStatus.reprovado:
-        bg = Colors.red[50]!;
-        fg = Colors.red[800]!;
+        bg = sigo.lotDelayedBg;
+        fg = sigo.lotDelayedInk;
         icon = Icons.cancel;
         break;
       case ValidacaoStatus.reaberto:
-        bg = Colors.orange[50]!;
-        fg = Colors.orange[800]!;
+        bg = sigo.lotPausedBg;
+        fg = sigo.lotPausedInk;
         icon = Icons.refresh;
         break;
       case ValidacaoStatus.pendente:
-        bg = Colors.blue[50]!;
-        fg = Colors.blue[800]!;
+        bg = sigo.infoBg;
+        fg = sigo.infoInk;
         icon = Icons.pending;
         break;
     }
@@ -52,7 +53,7 @@ class LoteValidacoesScreen extends ConsumerWidget {
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: fg.withAlpha(80)),
+        border: Border.all(color: fg.withValues(alpha: 0.35)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -72,23 +73,26 @@ class LoteValidacoesScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildConsolidatedHeader(List<ValidacaoVistoria> vistorias) {
+  Widget _buildConsolidatedHeader(
+    List<ValidacaoVistoria> vistorias,
+    SigoThemeExtension sigo,
+  ) {
     if (vistorias.isEmpty) {
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.grey[100],
+          color: sigo.surfaceElevated,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey[300]!),
+          border: Border.all(color: sigo.borderHairline),
         ),
-        child: const Row(
+        child: Row(
           children: [
-            Icon(Icons.info_outline, color: Colors.grey),
-            SizedBox(width: 12),
+            Icon(Icons.info_outline, color: sigo.inkSecondary),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 'Este lote ainda não possui nenhuma vistoria de qualidade registrada.',
-                style: TextStyle(color: Colors.black87),
+                style: TextStyle(color: sigo.inkPrimary),
               ),
             ),
           ],
@@ -108,32 +112,33 @@ class LoteValidacoesScreen extends ConsumerWidget {
     String desc;
 
     if (hasReprovada) {
-      cardBg = Colors.red[50]!;
-      borderCol = Colors.red[200]!;
+      cardBg = sigo.lotDelayedBg;
+      borderCol = sigo.lotDelayedInk.withValues(alpha: 0.35);
       statusIcon = Icons.warning_amber_rounded;
-      iconCol = Colors.red[700]!;
+      iconCol = sigo.lotDelayedInk;
       title = 'Atenção: Não-Conformidade Ativa no Lote';
       desc =
           'Existem vistorias reprovadas aguardando retrabalho e re-inspeção.';
     } else if (hasReaberta) {
-      cardBg = Colors.orange[50]!;
-      borderCol = Colors.orange[200]!;
+      cardBg = sigo.lotPausedBg;
+      borderCol = sigo.lotPausedInk.withValues(alpha: 0.35);
       statusIcon = Icons.sync_problem;
-      iconCol = Colors.orange[700]!;
+      iconCol = sigo.lotPausedInk;
       title = 'Re-inspeção em Andamento';
       desc = 'O lote passou por retrabalho e está em processo de reavaliação.';
     } else if (allAprovadas) {
-      cardBg = Colors.green[50]!;
-      borderCol = Colors.green[200]!;
+      cardBg = sigo.lotOnTimeBg;
+      borderCol = sigo.lotOnTimeInk.withValues(alpha: 0.35);
       statusIcon = Icons.verified;
-      iconCol = Colors.green[700]!;
+      iconCol = sigo.lotOnTimeInk;
       title = 'Qualidade Conforme (100% Aprovado)';
-      desc = 'Todas as disciplinas avaliadas foram aprovadas sem pendências técnicas.';
+      desc =
+          'Todas as disciplinas avaliadas foram aprovadas sem pendências técnicas.';
     } else {
-      cardBg = Colors.blue[50]!;
-      borderCol = Colors.blue[200]!;
+      cardBg = sigo.infoBg;
+      borderCol = sigo.infoInk.withValues(alpha: 0.35);
       statusIcon = Icons.assignment_turned_in;
-      iconCol = Colors.blue[700]!;
+      iconCol = sigo.infoInk;
       title = 'Vistorias em Preenchimento';
       desc = 'Existem checklists de qualidade pendentes de finalização.';
     }
@@ -159,12 +164,13 @@ class LoteValidacoesScreen extends ConsumerWidget {
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: iconCol,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   desc,
-                  style: const TextStyle(fontSize: 13, color: Colors.black87),
+                  style: TextStyle(fontSize: 13, color: sigo.inkPrimary),
                 ),
               ],
             ),
@@ -176,6 +182,7 @@ class LoteValidacoesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sigo = context.sigoTheme;
     final vistoriasAsync = ref.watch(
       loteVistoriasStreamProvider((
         construtoraId: construtoraId,
@@ -192,6 +199,10 @@ class LoteValidacoesScreen extends ConsumerWidget {
           '/construtoras/$construtoraId/obra/$obraId/lotes/$loteId/validacoes',
       actions: [
         ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: sigo.actionBlue,
+            foregroundColor: sigo.onAccent,
+          ),
           onPressed: () {
             context.go(
               '/construtoras/$construtoraId/obra/$obraId/lotes/$loteId/validacoes/nova',
@@ -217,8 +228,11 @@ class LoteValidacoesScreen extends ConsumerWidget {
               Expanded(
                 child: Text(
                   'Lote: $loteId',
-                  style: Theme.of(context).textTheme.headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.bold),
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: sigo.inkPrimary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
             ],
@@ -233,13 +247,15 @@ class LoteValidacoesScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildConsolidatedHeader(vistorias),
+                    _buildConsolidatedHeader(vistorias, sigo),
                     const SizedBox(height: 24),
                     Text(
                       'Histórico de Inspeções (${vistorias.length})',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
+                        color: sigo.inkPrimary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -252,18 +268,22 @@ class LoteValidacoesScreen extends ConsumerWidget {
                               Icon(
                                 Icons.checklist,
                                 size: 64,
-                                color: Colors.grey[400],
+                                color: sigo.inkDisabled,
                               ),
                               const SizedBox(height: 16),
-                              const Text(
+                              Text(
                                 'Nenhuma vistoria realizada para este lote.',
                                 style: TextStyle(
                                   fontSize: 16,
-                                  color: Colors.grey,
+                                  color: sigo.inkSecondary,
                                 ),
                               ),
                               const SizedBox(height: 16),
                               ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: sigo.actionBlue,
+                                  foregroundColor: sigo.onAccent,
+                                ),
                                 onPressed: () {
                                   context.go(
                                     '/construtoras/$construtoraId/obra/$obraId/lotes/$loteId/validacoes/nova',
@@ -284,14 +304,29 @@ class LoteValidacoesScreen extends ConsumerWidget {
                               const SizedBox(height: 12),
                           itemBuilder: (context, index) {
                             final vistoria = vistorias[index];
+                            final Color avatarBg = vistoria.isAprovado
+                                ? sigo.lotOnTimeBg
+                                : (vistoria.isReprovado
+                                      ? sigo.lotDelayedBg
+                                      : (vistoria.isReaberto
+                                            ? sigo.lotPausedBg
+                                            : sigo.infoBg));
+                            final Color avatarFg = vistoria.isAprovado
+                                ? sigo.lotOnTimeInk
+                                : (vistoria.isReprovado
+                                      ? sigo.lotDelayedInk
+                                      : (vistoria.isReaberto
+                                            ? sigo.lotPausedInk
+                                            : sigo.infoInk));
                             return Card(
-                              elevation: 1,
+                              elevation: sigo.isDark ? 0 : 1,
+                              color: sigo.surfaceRaised,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                side: BorderSide(color: Colors.grey[200]!),
+                                borderRadius: BorderRadius.circular(16),
+                                side: BorderSide(color: sigo.borderHairline),
                               ),
                               child: InkWell(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(16),
                                 onTap: () {
                                   context.go(
                                     '/construtoras/$construtoraId/obra/$obraId/lotes/$loteId/validacoes/${vistoria.id}',
@@ -302,22 +337,14 @@ class LoteValidacoesScreen extends ConsumerWidget {
                                   child: Row(
                                     children: [
                                       CircleAvatar(
-                                        backgroundColor: vistoria.isAprovado
-                                            ? Colors.green[50]
-                                            : (vistoria.isReprovado
-                                                  ? Colors.red[50]
-                                                  : Colors.blue[50]),
+                                        backgroundColor: avatarBg,
                                         child: Icon(
                                           vistoria.isAprovado
                                               ? Icons.check
                                               : (vistoria.isReprovado
                                                     ? Icons.priority_high
                                                     : Icons.edit_document),
-                                          color: vistoria.isAprovado
-                                              ? Colors.green[800]
-                                              : (vistoria.isReprovado
-                                                    ? Colors.red[800]
-                                                    : Colors.blue[800]),
+                                          color: avatarFg,
                                         ),
                                       ),
                                       const SizedBox(width: 16),
@@ -331,10 +358,11 @@ class LoteValidacoesScreen extends ConsumerWidget {
                                                 Flexible(
                                                   child: Text(
                                                     vistoria.templateTitulo,
-                                                    style: const TextStyle(
+                                                    style: TextStyle(
                                                       fontSize: 16,
                                                       fontWeight:
                                                           FontWeight.bold,
+                                                      color: sigo.inkPrimary,
                                                     ),
                                                     overflow:
                                                         TextOverflow.ellipsis,
@@ -348,11 +376,17 @@ class LoteValidacoesScreen extends ConsumerWidget {
                                                         vertical: 2,
                                                       ),
                                                   decoration: BoxDecoration(
-                                                    color: Colors.blue[50],
+                                                    color: sigo.lotCompleteBg,
                                                     borderRadius:
                                                         BorderRadius.circular(
-                                                          4,
+                                                          6,
                                                         ),
+                                                    border: Border.all(
+                                                      color: sigo.lotCompleteInk
+                                                          .withValues(
+                                                            alpha: 0.35,
+                                                          ),
+                                                    ),
                                                   ),
                                                   child: Text(
                                                     'v${vistoria.templateVersion}',
@@ -360,7 +394,11 @@ class LoteValidacoesScreen extends ConsumerWidget {
                                                       fontSize: 11,
                                                       fontWeight:
                                                           FontWeight.bold,
-                                                      color: Colors.blue[800],
+                                                      color:
+                                                          sigo.lotCompleteInk,
+                                                      fontFeatures: const [
+                                                        FontFeature.tabularFigures(),
+                                                      ],
                                                     ),
                                                   ),
                                                 ),
@@ -371,7 +409,10 @@ class LoteValidacoesScreen extends ConsumerWidget {
                                               'Inspetor: ${vistoria.inspetorNome} • Data: ${df.format(vistoria.dataVistoria)}',
                                               style: TextStyle(
                                                 fontSize: 13,
-                                                color: Colors.grey[700],
+                                                color: sigo.inkSecondary,
+                                                fontFeatures: const [
+                                                  FontFeature.tabularFigures(),
+                                                ],
                                               ),
                                             ),
                                             const SizedBox(height: 4),
@@ -380,12 +421,15 @@ class LoteValidacoesScreen extends ConsumerWidget {
                                               style: TextStyle(
                                                 fontSize: 12,
                                                 color: vistoria.hasNaoConforme
-                                                    ? Colors.red[800]
-                                                    : Colors.grey[600],
+                                                    ? sigo.lotDelayedInk
+                                                    : sigo.inkSecondary,
                                                 fontWeight:
                                                     vistoria.hasNaoConforme
                                                     ? FontWeight.bold
                                                     : FontWeight.normal,
+                                                fontFeatures: const [
+                                                  FontFeature.tabularFigures(),
+                                                ],
                                               ),
                                             ),
                                           ],
@@ -396,11 +440,14 @@ class LoteValidacoesScreen extends ConsumerWidget {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.end,
                                         children: [
-                                          _buildStatusBadge(vistoria.status),
+                                          _buildStatusBadge(
+                                            vistoria.status,
+                                            sigo,
+                                          ),
                                           const SizedBox(height: 8),
-                                          const Icon(
+                                          Icon(
                                             Icons.chevron_right,
-                                            color: Colors.grey,
+                                            color: sigo.inkDisabled,
                                           ),
                                         ],
                                       ),

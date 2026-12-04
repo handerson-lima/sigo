@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/contracts.dart';
+import '../../../../design_system/sigo_theme.dart';
 
 class RetificacaoChamadaDialog extends StatefulWidget {
   final int totalCostCentsAnterior;
@@ -32,14 +33,20 @@ class _RetificacaoChamadaDialogState extends State<RetificacaoChamadaDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     final diffCents = widget.totalCostCentsNovo - widget.totalCostCentsAnterior;
     final diffFormatted =
         '${diffCents >= 0 ? '+' : ''}${formatCents(diffCents)}';
 
     return AlertDialog(
+      backgroundColor: sigo.surfaceRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: sigo.borderHairline),
+      ),
       title: Row(
         children: [
-          Icon(Icons.history_edu, color: theme.colorScheme.primary),
+          Icon(Icons.history_edu, color: sigo.actionBlue),
           const SizedBox(width: 8),
           const Text('Retificação de Chamada'),
         ],
@@ -62,8 +69,9 @@ class _RetificacaoChamadaDialogState extends State<RetificacaoChamadaDialog> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(8),
+                  color: sigo.surfaceElevated,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: sigo.borderHairline),
                 ),
                 child: Column(
                   children: [
@@ -73,7 +81,10 @@ class _RetificacaoChamadaDialogState extends State<RetificacaoChamadaDialog> {
                         const Text('Custo Anterior:'),
                         Text(
                           formatCents(widget.totalCostCentsAnterior),
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ],
                     ),
@@ -86,7 +97,8 @@ class _RetificacaoChamadaDialogState extends State<RetificacaoChamadaDialog> {
                           formatCents(widget.totalCostCentsNovo),
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.primary,
+                            color: sigo.actionBlue,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
@@ -101,10 +113,11 @@ class _RetificacaoChamadaDialogState extends State<RetificacaoChamadaDialog> {
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             color: diffCents > 0
-                                ? Colors.orange.shade800
+                                ? sigo.lotPausedInk
                                 : (diffCents < 0
-                                      ? Colors.green.shade800
-                                      : Colors.grey),
+                                      ? sigo.lotOnTimeInk
+                                      : sigo.inkDisabled),
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
@@ -136,14 +149,14 @@ class _RetificacaoChamadaDialogState extends State<RetificacaoChamadaDialog> {
                   Icon(
                     Icons.info_outline,
                     size: 16,
-                    color: theme.colorScheme.error,
+                    color: sigo.danger,
                   ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       'Esta ação será registrada permanentemente na trilha de auditoria contábil.',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.error,
+                        color: sigo.danger,
                       ),
                     ),
                   ),
@@ -159,6 +172,10 @@ class _RetificacaoChamadaDialogState extends State<RetificacaoChamadaDialog> {
           child: const Text('Cancelar'),
         ),
         FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: sigo.actionBlue,
+            foregroundColor: sigo.onAccent,
+          ),
           icon: const Icon(Icons.check),
           label: const Text('Confirmar Retificação'),
           onPressed: _isMotivoValido

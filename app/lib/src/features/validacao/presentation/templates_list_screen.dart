@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../data/validacao_repository.dart';
 import '../domain/validacao_template.dart';
 import 'template_form_dialog.dart';
@@ -33,6 +34,7 @@ class _TemplatesListScreenState extends ConsumerState<TemplatesListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final templatesAsync = ref.watch(
       templatesListStreamProvider(widget.construtoraId),
     );
@@ -42,6 +44,10 @@ class _TemplatesListScreenState extends ConsumerState<TemplatesListScreen> {
       activeRoute: '/construtoras/${widget.construtoraId}/validacao/templates',
       actions: [
         ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: sigo.actionBlue,
+            foregroundColor: sigo.onAccent,
+          ),
           onPressed: () => _abrirDialogTemplate(),
           icon: const Icon(Icons.add),
           label: const Text('Novo Template'),
@@ -155,7 +161,7 @@ class _TemplatesListScreenState extends ConsumerState<TemplatesListScreen> {
                         Icon(
                           Icons.assignment_outlined,
                           size: 64,
-                          color: Colors.grey[400],
+                          color: sigo.inkDisabled,
                         ),
                         const SizedBox(height: 16),
                         Text(
@@ -164,12 +170,16 @@ class _TemplatesListScreenState extends ConsumerState<TemplatesListScreen> {
                               : 'Nenhum template corresponde aos filtros selecionados.',
                           style: TextStyle(
                             fontSize: 16,
-                            color: Colors.grey[700],
+                            color: sigo.inkSecondary,
                           ),
                         ),
                         if (templates.isEmpty) ...[
                           const SizedBox(height: 16),
                           ElevatedButton.icon(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: sigo.actionBlue,
+                              foregroundColor: sigo.onAccent,
+                            ),
                             onPressed: () => _abrirDialogTemplate(),
                             icon: const Icon(Icons.add),
                             label: const Text('Cadastrar Primeiro Template'),
@@ -187,10 +197,11 @@ class _TemplatesListScreenState extends ConsumerState<TemplatesListScreen> {
                   itemBuilder: (context, index) {
                     final tpl = filtrados[index];
                     return Card(
-                      elevation: 1,
+                      elevation: sigo.isDark ? 0 : 1,
+                      color: sigo.surfaceRaised,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        side: BorderSide(color: Colors.grey[200]!),
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: sigo.borderHairline),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.all(16.0),
@@ -198,13 +209,13 @@ class _TemplatesListScreenState extends ConsumerState<TemplatesListScreen> {
                           children: [
                             CircleAvatar(
                               backgroundColor: tpl.ativo
-                                  ? Theme.of(context).primaryColor.withAlpha(30)
-                                  : Colors.grey[200],
+                                  ? sigo.infoBg
+                                  : sigo.surfaceElevated,
                               child: Icon(
                                 Icons.rule,
                                 color: tpl.ativo
-                                    ? Theme.of(context).primaryColor
-                                    : Colors.grey[600],
+                                    ? sigo.infoInk
+                                    : sigo.inkDisabled,
                               ),
                             ),
                             const SizedBox(width: 16),
@@ -217,9 +228,10 @@ class _TemplatesListScreenState extends ConsumerState<TemplatesListScreen> {
                                       Flexible(
                                         child: Text(
                                           tpl.titulo,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 16,
                                             fontWeight: FontWeight.bold,
+                                            color: sigo.inkPrimary,
                                           ),
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -231,12 +243,13 @@ class _TemplatesListScreenState extends ConsumerState<TemplatesListScreen> {
                                           vertical: 2,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: Colors.blue[50],
+                                          color: sigo.lotCompleteBg,
                                           borderRadius: BorderRadius.circular(
                                             6,
                                           ),
                                           border: Border.all(
-                                            color: Colors.blue[200]!,
+                                            color: sigo.lotCompleteInk
+                                                .withValues(alpha: 0.35),
                                           ),
                                         ),
                                         child: Text(
@@ -244,7 +257,10 @@ class _TemplatesListScreenState extends ConsumerState<TemplatesListScreen> {
                                           style: TextStyle(
                                             fontSize: 11,
                                             fontWeight: FontWeight.bold,
-                                            color: Colors.blue[800],
+                                            color: sigo.lotCompleteInk,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
                                           ),
                                         ),
                                       ),
@@ -256,26 +272,43 @@ class _TemplatesListScreenState extends ConsumerState<TemplatesListScreen> {
                                         ),
                                         decoration: BoxDecoration(
                                           color: tpl.ativo
-                                              ? Colors.green[50]
-                                              : Colors.grey[100],
+                                              ? sigo.lotOnTimeBg
+                                              : sigo.surfaceElevated,
                                           borderRadius: BorderRadius.circular(
                                             6,
                                           ),
                                           border: Border.all(
                                             color: tpl.ativo
-                                                ? Colors.green[300]!
-                                                : Colors.grey[400]!,
+                                                ? sigo.lotOnTimeInk.withValues(
+                                                    alpha: 0.35,
+                                                  )
+                                                : sigo.borderHairline,
                                           ),
                                         ),
-                                        child: Text(
-                                          tpl.ativo ? 'Ativo' : 'Inativo',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            fontWeight: FontWeight.bold,
-                                            color: tpl.ativo
-                                                ? Colors.green[800]
-                                                : Colors.grey[600],
-                                          ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              tpl.ativo
+                                                  ? Icons.check_circle_outline
+                                                  : Icons.pause_circle_outline,
+                                              size: 12,
+                                              color: tpl.ativo
+                                                  ? sigo.lotOnTimeInk
+                                                  : sigo.inkSecondary,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              tpl.ativo ? 'Ativo' : 'Inativo',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.bold,
+                                                color: tpl.ativo
+                                                    ? sigo.lotOnTimeInk
+                                                    : sigo.inkSecondary,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ],
@@ -285,7 +318,10 @@ class _TemplatesListScreenState extends ConsumerState<TemplatesListScreen> {
                                     'Disciplina: ${tpl.disciplinaFormatada} • ${tpl.itens.length} itens de verificação',
                                     style: TextStyle(
                                       fontSize: 13,
-                                      color: Colors.grey[700],
+                                      color: sigo.inkSecondary,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
                                     ),
                                   ),
                                 ],
@@ -300,7 +336,9 @@ class _TemplatesListScreenState extends ConsumerState<TemplatesListScreen> {
                               tooltip: tpl.ativo ? 'Desativar' : 'Reativar',
                               icon: Icon(
                                 tpl.ativo ? Icons.toggle_on : Icons.toggle_off,
-                                color: tpl.ativo ? Colors.green : Colors.grey,
+                                color: tpl.ativo
+                                    ? sigo.lotOnTimeInk
+                                    : sigo.inkDisabled,
                                 size: 28,
                               ),
                               onPressed: () async {

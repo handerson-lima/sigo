@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/contracts.dart';
+import '../../../../design_system/sigo_theme.dart';
 import '../../data/custo_mao_de_obra_service.dart';
 import '../../domain/chamada_diaria.dart';
 import 'resumo_custos_chamada_dialog.dart';
@@ -33,19 +34,13 @@ class ChamadaStickyBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final sigo = context.sigoTheme;
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: colorScheme.surface,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 10,
-            offset: const Offset(0, -4),
-          ),
-        ],
+        color: sigo.surfaceRaised,
+        border: Border(top: BorderSide(color: sigo.borderHairline)),
       ),
       child: SafeArea(
         child: Column(
@@ -59,7 +54,7 @@ class ChamadaStickyBottomBar extends StatelessWidget {
                     Icon(
                       Icons.payments_outlined,
                       size: 18,
-                      color: Colors.indigo.shade700,
+                      color: sigo.infoInk,
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -67,7 +62,8 @@ class ChamadaStickyBottomBar extends StatelessWidget {
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
-                        color: Colors.indigo.shade800,
+                        color: sigo.infoInk,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -100,22 +96,22 @@ class ChamadaStickyBottomBar extends StatelessWidget {
                 _SummaryItem(
                   label: 'Total',
                   count: workersCount,
-                  color: Colors.blueGrey,
+                  color: sigo.inkPrimary,
                 ),
                 _SummaryItem(
                   label: 'Presentes',
                   count: presentCount,
-                  color: Colors.green,
+                  color: sigo.lotOnTimeInk,
                 ),
                 _SummaryItem(
                   label: '1/2 Período',
                   count: meioPeriodoCount,
-                  color: Colors.orange,
+                  color: sigo.lotPausedInk,
                 ),
                 _SummaryItem(
                   label: 'Faltas',
                   count: faltaCount,
-                  color: Colors.red,
+                  color: sigo.lotDelayedInk,
                 ),
               ],
             ),
@@ -124,13 +120,17 @@ class ChamadaStickyBottomBar extends StatelessWidget {
               width: double.infinity,
               height: 50,
               child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: sigo.actionBlue,
+                  foregroundColor: sigo.onAccent,
+                ),
                 icon: isSaving
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: sigo.onAccent,
                         ),
                       )
                     : const Icon(Icons.check_circle_outline),
@@ -176,6 +176,7 @@ class _SummaryItem extends StatelessWidget {
             fontSize: 18,
             fontWeight: FontWeight.bold,
             color: color,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
         Text(

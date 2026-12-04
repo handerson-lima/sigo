@@ -1,4 +1,5 @@
 import 'package:app/src/common_widgets/sigo_sidebar.dart';
+import 'package:app/src/design_system/sigo_theme.dart';
 import 'package:app/src/features/authentication/data/user_repository.dart';
 import 'package:app/src/features/construtoras/routing/construtora_routes.dart';
 import 'package:app/src/features/investidor/application/investidor_providers.dart';
@@ -288,7 +289,7 @@ void main() {
         findsNWidgets(2), // valor principal + badge laranja
       );
 
-      // Verifica badge laranja (#EA580C)
+      // Verifica badge de alerta de documentos (lotPausedInk no Aurora Light)
       final orangeBadge = find.descendant(
         of: docsCard,
         matching: find.byWidgetPredicate(
@@ -296,7 +297,7 @@ void main() {
               widget is Container &&
               widget.decoration is BoxDecoration &&
               (widget.decoration as BoxDecoration).color ==
-                  const Color(0xFFEA580C),
+                  SigoTheme.lightExtension.lotPausedInk,
         ),
       );
       expect(orangeBadge, findsOneWidget);

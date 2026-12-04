@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../design_system/sigo_theme.dart';
 import '../../authentication/data/auth_repository.dart';
 import '../data/notifications_repository.dart';
 
@@ -24,22 +25,29 @@ class NotificationsButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sigo = context.sigoTheme;
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
+    final isNarrow = MediaQuery.sizeOf(context).width <= 600;
 
     return IconButton(
       tooltip: 'Notificações',
+      constraints: isNarrow
+          ? const BoxConstraints.tightFor(width: 40, height: 40)
+          : null,
+      padding: isNarrow ? EdgeInsets.zero : null,
       icon: Badge(
         isLabelVisible: unreadCount > 0,
         label: Text(
           '$unreadCount',
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 10),
         ),
-        backgroundColor: Colors.redAccent,
+        backgroundColor: sigo.danger,
+        textColor: sigo.isDark ? sigo.surfaceBase : sigo.surfaceRaised,
         child: Icon(
           unreadCount > 0
               ? Icons.notifications_active
               : Icons.notifications_none,
-          color: unreadCount > 0 ? Colors.amber[900] : Colors.black54,
+          color: unreadCount > 0 ? sigo.focusSidebar : sigo.focusHeader,
         ),
       ),
       onPressed: () => _showNotificationsSheet(context, ref),
@@ -54,6 +62,7 @@ class _NotificationsPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sigo = context.sigoTheme;
     final notifsAsync = ref.watch(userNotificationsProvider);
 
     return DraggableScrollableSheet(
@@ -74,7 +83,7 @@ class _NotificationsPanel extends ConsumerWidget {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: sigo.borderHairline,
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -84,9 +93,9 @@ class _NotificationsPanel extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.notifications_rounded,
-                        color: Colors.amber,
+                        color: sigo.brandGold,
                       ),
                       const SizedBox(width: 8),
                       Text(
@@ -97,7 +106,7 @@ class _NotificationsPanel extends ConsumerWidget {
                     ],
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close),
+                    icon: Icon(Icons.close, color: sigo.inkSecondary),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -114,12 +123,12 @@ class _NotificationsPanel extends ConsumerWidget {
                             Icon(
                               Icons.notifications_off_outlined,
                               size: 48,
-                              color: Colors.grey.shade400,
+                              color: sigo.inkDisabled,
                             ),
                             const SizedBox(height: 12),
                             Text(
                               'Nenhuma notificação no momento.',
-                              style: TextStyle(color: Colors.grey.shade600),
+                              style: TextStyle(color: sigo.inkSecondary),
                             ),
                           ],
                         ),
@@ -145,7 +154,7 @@ class _NotificationsPanel extends ConsumerWidget {
                         return Container(
                           decoration: BoxDecoration(
                             color: isUnread
-                                ? Colors.amber.shade50.withValues(alpha: 0.5)
+                                ? sigo.lotPausedBg
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(8),
                           ),
@@ -162,14 +171,16 @@ class _NotificationsPanel extends ConsumerWidget {
                                   CircleAvatar(
                                     radius: 14,
                                     backgroundColor: isUnread
-                                        ? Colors.amber.shade200
-                                        : Colors.grey.shade200,
+                                        ? sigo.lotPausedInk.withValues(
+                                            alpha: 0.16,
+                                          )
+                                        : sigo.surfaceElevated,
                                     child: Icon(
                                       Icons.person_add,
                                       size: 16,
                                       color: isUnread
-                                          ? Colors.amber.shade900
-                                          : Colors.grey.shade600,
+                                          ? sigo.lotPausedInk
+                                          : sigo.inkSecondary,
                                     ),
                                   ),
                                   const SizedBox(width: 10),
@@ -185,6 +196,7 @@ class _NotificationsPanel extends ConsumerWidget {
                                                 ? FontWeight.bold
                                                 : FontWeight.w600,
                                             fontSize: 14,
+                                            color: sigo.inkPrimary,
                                           ),
                                         ),
                                         const SizedBox(height: 4),
@@ -192,17 +204,17 @@ class _NotificationsPanel extends ConsumerWidget {
                                           notif.body,
                                           style: TextStyle(
                                             fontSize: 13,
-                                            color: Colors.grey.shade800,
+                                            color: sigo.inkSecondary,
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
                                   IconButton(
-                                    icon: const Icon(
+                                    icon: Icon(
                                       Icons.delete_outline,
                                       size: 18,
-                                      color: Colors.grey,
+                                      color: sigo.inkDisabled,
                                     ),
                                     tooltip: 'Remover',
                                     onPressed: () {
@@ -250,9 +262,11 @@ class _NotificationsPanel extends ConsumerWidget {
                                           'Copiar Senha: $provisoryPass',
                                         ),
                                         style: OutlinedButton.styleFrom(
-                                          foregroundColor: Colors.teal.shade800,
+                                          foregroundColor: sigo.lotOnTimeInk,
                                           side: BorderSide(
-                                            color: Colors.teal.shade400,
+                                            color: sigo.lotOnTimeInk.withValues(
+                                              alpha: 0.5,
+                                            ),
                                           ),
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 10,
@@ -273,6 +287,9 @@ class _NotificationsPanel extends ConsumerWidget {
                                                 )
                                                 .markAsRead(uid, notif.id);
                                           },
+                                          style: TextButton.styleFrom(
+                                            foregroundColor: sigo.actionBlue,
+                                          ),
                                           child: const Text(
                                             'Marcar como lida',
                                             style: TextStyle(fontSize: 12),

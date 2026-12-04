@@ -8,6 +8,7 @@ import 'package:uuid/uuid.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../data/diario_repository.dart';
 import '../domain/diario.dart';
 import '../../../common/services/geolocation_service.dart';
@@ -136,6 +137,7 @@ class _AddDiarioScreenState extends ConsumerState<AddDiarioScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     return SigoLayout(
       title: 'Novo RDO',
       activeRoute:
@@ -179,9 +181,13 @@ class _AddDiarioScreenState extends ConsumerState<AddDiarioScreen> {
                   const Divider(height: 32),
 
                   // 2. Efetivo
-                  const Text(
+                  Text(
                     'Efetivo (Mão de Obra)',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: sigo.inkPrimary,
+                    ),
                   ),
                   Row(
                     children: [
@@ -203,7 +209,7 @@ class _AddDiarioScreenState extends ConsumerState<AddDiarioScreen> {
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.add_circle, color: Colors.blue),
+                        icon: Icon(Icons.add_circle, color: sigo.actionBlue),
                         onPressed: _addEfetivo,
                       ),
                     ],
@@ -214,7 +220,12 @@ class _AddDiarioScreenState extends ConsumerState<AddDiarioScreen> {
                           .map(
                             (e) => ListTile(
                               title: Text(e.role),
-                              trailing: Text(e.count.toString()),
+                              trailing: Text(
+                                e.count.toString(),
+                                style: const TextStyle(
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
+                              ),
                             ),
                           )
                           .toList(),
@@ -236,27 +247,31 @@ class _AddDiarioScreenState extends ConsumerState<AddDiarioScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'Fotos do Canteiro',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
+                          color: sigo.inkPrimary,
                         ),
                       ),
                       _isProcessingPhoto
-                          ? const Row(
+                          ? Row(
                               children: [
-                                SizedBox(
+                                const SizedBox(
                                   width: 16,
                                   height: 16,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
                                   ),
                                 ),
-                                SizedBox(width: 8),
+                                const SizedBox(width: 8),
                                 Text(
                                   'Carimbando...',
-                                  style: TextStyle(fontSize: 12),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: sigo.inkSecondary,
+                                  ),
                                 ),
                               ],
                             )

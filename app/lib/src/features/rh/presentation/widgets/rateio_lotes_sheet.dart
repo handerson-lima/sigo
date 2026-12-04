@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/contracts.dart';
+import '../../../../design_system/sigo_theme.dart';
 import '../../../lotes/domain/lote.dart';
 import '../../domain/chamada_diaria.dart';
 
@@ -34,7 +35,7 @@ class RateioLotesSheet extends StatefulWidget {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: context.sigoTheme.surfaceRaised,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -114,8 +115,11 @@ class _RateioLotesSheetState extends State<RateioLotesSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     final colorScheme = theme.colorScheme;
     final viewInsets = MediaQuery.of(context).viewInsets;
+    final statusBg = _isValid ? sigo.lotOnTimeBg : sigo.lotDelayedBg;
+    final statusInk = _isValid ? sigo.lotOnTimeInk : sigo.lotDelayedInk;
 
     final unallocatedLotes = widget.availableLotes
         .where((l) => !_allocations.any((a) => a.lotId == l.id))
@@ -167,12 +171,10 @@ class _RateioLotesSheetState extends State<RateioLotesSheet> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: _isValid
-                  ? Colors.green.withValues(alpha: 0.12)
-                  : Colors.red.withValues(alpha: 0.12),
+              color: statusBg,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: _isValid ? Colors.green : Colors.red,
+                color: statusInk.withValues(alpha: 0.45),
                 width: 1.5,
               ),
             ),
@@ -180,7 +182,7 @@ class _RateioLotesSheetState extends State<RateioLotesSheet> {
               children: [
                 Icon(
                   _isValid ? Icons.check_circle : Icons.warning_amber_rounded,
-                  color: _isValid ? Colors.green : Colors.red,
+                  color: statusInk,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -193,9 +195,8 @@ class _RateioLotesSheetState extends State<RateioLotesSheet> {
                             : 'Alocação incorreta: $_totalPercentage% de $_expectedPercentage%',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: _isValid
-                              ? Colors.green.shade800
-                              : Colors.red.shade800,
+                          color: statusInk,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -206,8 +207,8 @@ class _RateioLotesSheetState extends State<RateioLotesSheet> {
                                 1.0,
                               )
                             : 0,
-                        color: _isValid ? Colors.green : Colors.red,
-                        backgroundColor: colorScheme.surfaceContainerHighest,
+                        color: statusInk,
+                        backgroundColor: sigo.surfaceElevated,
                       ),
                     ],
                   ),
@@ -236,12 +237,11 @@ class _RateioLotesSheetState extends State<RateioLotesSheet> {
               final alloc = entry.value;
               return Card(
                 elevation: 0,
-                color: colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.5,
-                ),
+                color: sigo.surfaceElevated,
                 margin: const EdgeInsets.only(bottom: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: sigo.borderHairline),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(12),
@@ -273,7 +273,10 @@ class _RateioLotesSheetState extends State<RateioLotesSheet> {
                                     style: TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold,
-                                      color: colorScheme.primary,
+                                      color: sigo.actionBlue,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
                                     ),
                                   ),
                                   if (widget.effectiveCostCents != null &&
@@ -289,16 +292,19 @@ class _RateioLotesSheetState extends State<RateioLotesSheet> {
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
-                                        color: colorScheme.onSurfaceVariant,
+                                        color: sigo.inkSecondary,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
                                       ),
                                     ),
                                 ],
                               ),
                               const SizedBox(width: 8),
                               IconButton(
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.delete_outline,
-                                  color: Colors.red,
+                                  color: sigo.danger,
                                 ),
                                 tooltip: 'Remover lote',
                                 onPressed: () => _removeAllocation(idx),
@@ -359,6 +365,8 @@ class _RateioLotesSheetState extends State<RateioLotesSheet> {
             icon: const Icon(Icons.check),
             label: const Text('Confirmar Rateio'),
             style: FilledButton.styleFrom(
+              backgroundColor: sigo.actionBlue,
+              foregroundColor: sigo.onAccent,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),

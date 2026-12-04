@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
 import '../../../core/contracts.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../../../sync/operation_queue.dart';
 import '../domain/material.dart' as mat;
 
@@ -77,6 +78,7 @@ class StockHistoryScreen extends StatelessWidget {
     Map<String, dynamic> d,
     String docId,
   ) {
+    final sigo = context.sigoTheme;
     final isAjuste = d['commandType'] == 'ajuste';
     final isEstorno = d['commandType'] == 'estorno';
     final isReversed = d['reversedBy'] != null;
@@ -172,23 +174,29 @@ class StockHistoryScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
-              color: Colors.amber.shade100,
+              color: sigo.lotPausedBg,
               borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: Colors.amber.shade700),
+              border: Border.all(
+                color: sigo.lotPausedInk.withValues(alpha: 0.35),
+              ),
             ),
             child: Text(
               '[Ajuste Auditado]',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: Colors.amber.shade900,
+                color: sigo.lotPausedInk,
               ),
             ),
           ),
           const SizedBox(width: 8),
           Text(
             displayVariation,
-            style: const TextStyle(fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: sigo.inkPrimary,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ],
       );
@@ -212,23 +220,29 @@ class StockHistoryScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
-              color: Colors.purple.shade100,
+              color: sigo.infoBg,
               borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: Colors.purple.shade700),
+              border: Border.all(
+                color: sigo.infoInk.withValues(alpha: 0.35),
+              ),
             ),
             child: Text(
               '[Estorno Auditado]',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: Colors.purple.shade900,
+                color: sigo.infoInk,
               ),
             ),
           ),
           const SizedBox(width: 8),
           Text(
             displayVariation,
-            style: const TextStyle(fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: sigo.inkPrimary,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
         ],
       );
@@ -248,24 +262,25 @@ class StockHistoryScreen extends StatelessWidget {
             Text(
               baseText,
               style: TextStyle(
-                color: Colors.grey.shade600,
+                color: sigo.inkDisabled,
                 decoration: TextDecoration.lineThrough,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: Colors.grey.shade200,
+                color: sigo.surfaceElevated,
                 borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: Colors.grey.shade400),
+                border: Border.all(color: sigo.borderHairline),
               ),
               child: Text(
                 '[Estornado]',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: Colors.grey.shade700,
+                  color: sigo.inkSecondary,
                 ),
               ),
             ),
@@ -275,28 +290,43 @@ class StockHistoryScreen extends StatelessWidget {
         titleWidget = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(baseText),
+            Text(
+              baseText,
+              style: TextStyle(
+                color: sigo.inkPrimary,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
-                color: Colors.green.shade50,
+                color: sigo.lotOnTimeBg,
                 borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: Colors.green.shade600),
+                border: Border.all(
+                  color: sigo.lotOnTimeInk.withValues(alpha: 0.35),
+                ),
               ),
               child: Text(
                 '${formatCents(custoUnitarioCentavos)}/${material.unit}',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
-                  color: Colors.green.shade800,
+                  color: sigo.lotOnTimeInk,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ),
           ],
         );
       } else {
-        titleWidget = Text(baseText);
+        titleWidget = Text(
+          baseText,
+          style: TextStyle(
+            color: sigo.inkPrimary,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        );
       }
     }
 
@@ -526,6 +556,7 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final currentBalance = widget.material.quantityUnits != null
         ? widget.material.quantityUnits! / 1000
         : widget.material.currentQuantity;
@@ -558,9 +589,11 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.purple.shade50,
+                    color: sigo.infoBg,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.purple.shade200),
+                    border: Border.all(
+                      color: sigo.infoInk.withValues(alpha: 0.35),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -569,13 +602,17 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                         'Movimentação original:',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: Colors.purple.shade900,
+                          color: sigo.infoInk,
                         ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Tipo: ${_formatOrigType(widget.originalMovement!)} · Quantidade: ${_formatOrigQuantity(widget.originalMovement!)} ${widget.material.unit}',
-                        style: const TextStyle(fontWeight: FontWeight.w500),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w500,
+                          color: sigo.inkPrimary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                       if (_origDetails(widget.originalMovement!)
                           .isNotEmpty) ...[
@@ -584,14 +621,18 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                           _origDetails(widget.originalMovement!),
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey.shade700,
+                            color: sigo.inkSecondary,
                           ),
                         ),
                       ],
                       const Divider(height: 16),
                       Text(
                         'Saldo atual: $balanceDisplay ${widget.material.unit}',
-                        style: const TextStyle(fontWeight: FontWeight.w500),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w500,
+                          color: sigo.inkPrimary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -599,8 +640,9 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: isNegativeBalance
-                              ? Colors.red.shade900
-                              : Colors.purple.shade900,
+                              ? sigo.lotDelayedInk
+                              : sigo.infoInk,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -612,16 +654,18 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.red.shade50,
+                      color: sigo.lotDelayedBg,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.red.shade300),
+                      border: Border.all(
+                        color: sigo.danger.withValues(alpha: 0.35),
+                      ),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(
                           Icons.warning_amber_rounded,
-                          color: Colors.red.shade700,
+                          color: sigo.danger,
                           size: 20,
                         ),
                         const SizedBox(width: 8),
@@ -629,9 +673,12 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                           child: Text(
                             'Saldo insuficiente para estornar esta entrada (saldo atual: $balanceDisplay ${widget.material.unit}, estorno retiraria: ${_formatOrigQuantity(widget.originalMovement!)} ${widget.material.unit}).',
                             style: TextStyle(
-                              color: Colors.red.shade900,
+                              color: sigo.lotDelayedInk,
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ),
@@ -646,23 +693,30 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: Colors.blue.shade50,
+                    color: sigo.infoBg,
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.blue.shade200),
+                    border: Border.all(
+                      color: sigo.infoInk.withValues(alpha: 0.35),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Saldo atual: $balanceDisplay ${widget.material.unit}',
-                        style: const TextStyle(fontWeight: FontWeight.w500),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w500,
+                          color: sigo.inkPrimary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Saldo previsto: $_predictedBalanceDisplay',
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: Colors.blue.shade900,
+                          color: sigo.infoInk,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -763,6 +817,10 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
           child: const Text('Cancelar'),
         ),
         FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: sigo.actionBlue,
+            foregroundColor: sigo.onAccent,
+          ),
           onPressed: (widget.type == 'estorno' && isNegativeBalance)
               ? null
               : () {

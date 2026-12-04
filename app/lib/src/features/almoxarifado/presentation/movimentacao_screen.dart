@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
 import '../../../core/contracts.dart';
+import '../../../design_system/sigo_theme.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -262,6 +263,7 @@ class _MovimentacaoScreenState extends ConsumerState<MovimentacaoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final isSaida = widget.type == MovimentacaoType.saida;
     return SigoLayout(
       title: isSaida ? 'Saída de Material' : 'Entrada de Material',
@@ -274,13 +276,18 @@ class _MovimentacaoScreenState extends ConsumerState<MovimentacaoScreen> {
             children: [
               Text(
                 'Material: ${widget.material.name}',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
+                  color: sigo.inkPrimary,
                 ),
               ),
               Text(
                 'Estoque Atual: ${formatQuantityWithScale(widget.material.displayQuantity)} ${widget.material.unit}',
+                style: TextStyle(
+                  color: sigo.inkSecondary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
               const SizedBox(height: 10),
               TextFormField(
@@ -446,20 +453,20 @@ class _MovimentacaoScreenState extends ConsumerState<MovimentacaoScreen> {
                 const SizedBox(height: 16),
                 const Divider(),
                 Row(
-                  children: const [
+                  children: [
                     Icon(
                       Icons.monetization_on_outlined,
                       size: 20,
-                      color: Colors.blueGrey,
+                      color: sigo.inkSecondary,
                     ),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Custo de Apropriação ao Lote (Opcional)',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Colors.blueGrey,
+                          color: sigo.inkSecondary,
                         ),
                       ),
                     ),
@@ -523,20 +530,20 @@ class _MovimentacaoScreenState extends ConsumerState<MovimentacaoScreen> {
                 const SizedBox(height: 16),
                 const Divider(),
                 Row(
-                  children: const [
+                  children: [
                     Icon(
                       Icons.calculate_outlined,
                       size: 20,
-                      color: Colors.blueGrey,
+                      color: sigo.inkSecondary,
                     ),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         'Rateio e Custos de Aquisição (Opcional)',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Colors.blueGrey,
+                          color: sigo.inkSecondary,
                         ),
                       ),
                     ),
@@ -644,13 +651,13 @@ class _MovimentacaoScreenState extends ConsumerState<MovimentacaoScreen> {
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: isNegative
-                            ? Colors.red.shade50
-                            : Colors.blueGrey.shade50,
+                            ? sigo.lotDelayedBg
+                            : sigo.surfaceElevated,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
                           color: isNegative
-                              ? Colors.red.shade300
-                              : Colors.blueGrey.shade200,
+                              ? sigo.danger.withValues(alpha: 0.35)
+                              : sigo.borderHairline,
                         ),
                       ),
                       child: Column(
@@ -660,7 +667,7 @@ class _MovimentacaoScreenState extends ConsumerState<MovimentacaoScreen> {
                             Text(
                               'Desconto não pode exceder o valor total',
                               style: TextStyle(
-                                color: Colors.red.shade800,
+                                color: sigo.lotDelayedInk,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -668,15 +675,22 @@ class _MovimentacaoScreenState extends ConsumerState<MovimentacaoScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text(
+                                Text(
                                   'Custo Total da Entrada:',
-                                  style: TextStyle(fontWeight: FontWeight.w600),
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    color: sigo.inkPrimary,
+                                  ),
                                 ),
                                 Text(
                                   _formatCents(total),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 16,
+                                    color: sigo.inkPrimary,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                               ],
@@ -687,18 +701,22 @@ class _MovimentacaoScreenState extends ConsumerState<MovimentacaoScreen> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  const Text(
+                                  Text(
                                     'Custo Unitário Efetivo:',
                                     style: TextStyle(
                                       fontWeight: FontWeight.w600,
+                                      color: sigo.inkPrimary,
                                     ),
                                   ),
                                   Text(
                                     '${_formatCents(unitCents)} / ${widget.material.unit}',
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
-                                      color: Colors.green.shade800,
+                                      color: sigo.lotOnTimeInk,
                                       fontSize: 15,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
                                     ),
                                   ),
                                 ],
@@ -709,7 +727,10 @@ class _MovimentacaoScreenState extends ConsumerState<MovimentacaoScreen> {
                               'Composição: Itens ${_formatCents(vi)} | Frete ${_formatCents(vf)} | Desp ${_formatCents(vd)} | Desc ${_formatCents(vdesc)}',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.grey.shade700,
+                                color: sigo.inkSecondary,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                           ],
@@ -730,9 +751,20 @@ class _MovimentacaoScreenState extends ConsumerState<MovimentacaoScreen> {
               ),
               const SizedBox(height: 16),
               ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: sigo.actionBlue,
+                  foregroundColor: sigo.onAccent,
+                ),
                 onPressed: _isLoading ? null : _submit,
                 child: _isLoading
-                    ? const CircularProgressIndicator()
+                    ? SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: sigo.onAccent,
+                        ),
+                      )
                     : Text('Confirmar ${isSaida ? 'Saída' : 'Entrada'}'),
               ),
             ],

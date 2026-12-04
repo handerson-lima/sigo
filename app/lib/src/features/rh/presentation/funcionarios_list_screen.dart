@@ -82,10 +82,16 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
       construtoraId: widget.construtoraId,
     );
     if (created != null && mounted) {
+      final sigo = context.sigoTheme;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
-          content: Text('Equipe "${created.name}" cadastrada com sucesso!'),
-          backgroundColor: Colors.green,
+          content: Text(
+            'Equipe "${created.name}" cadastrada com sucesso!',
+            style: TextStyle(color: sigo.lotOnTimeInk),
+          ),
+          backgroundColor: sigo.isDark
+              ? sigo.surfaceElevated
+              : sigo.lotOnTimeBg,
         ),
       );
     }
@@ -98,10 +104,16 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
       equipe: eq,
     );
     if (updated != null && mounted) {
+      final sigo = context.sigoTheme;
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
-          content: Text('Equipe "${updated.name}" atualizada com sucesso!'),
-          backgroundColor: Colors.green,
+          content: Text(
+            'Equipe "${updated.name}" atualizada com sucesso!',
+            style: TextStyle(color: sigo.lotOnTimeInk),
+          ),
+          backgroundColor: sigo.isDark
+              ? sigo.surfaceElevated
+              : sigo.lotOnTimeBg,
         ),
       );
     }
@@ -116,31 +128,36 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
     if (!newStatus && activeMembersCount > 0) {
       final confirm = await showDialog<bool>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Inativar Equipe'),
-          content: Text(
-            'A equipe "${eq.name}" possui $activeMembersCount '
-            '${activeMembersCount == 1 ? 'colaborador ativo vinculado' : 'colaboradores ativos vinculados'}.\n\n'
-            'A inativação impede novos vínculos de colaboradores a esta equipe, '
-            'mas preserva todo o histórico de chamadas já registrado.\n\n'
-            'Deseja continuar?',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancelar'),
+        builder: (ctx) {
+          final dialogSigo = ctx.sigoTheme;
+          return AlertDialog(
+            title: const Text('Inativar Equipe'),
+            content: Text(
+              'A equipe "${eq.name}" possui $activeMembersCount '
+              '${activeMembersCount == 1 ? 'colaborador ativo vinculado' : 'colaboradores ativos vinculados'}.\n\n'
+              'A inativação impede novos vínculos de colaboradores a esta equipe, '
+              'mas preserva todo o histórico de chamadas já registrado.\n\n'
+              'Deseja continuar?',
             ),
-            ElevatedButton(
-              key: const Key('btn_confirm_inativar_equipe'),
-              onPressed: () => Navigator.of(ctx).pop(true),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red.shade700,
-                foregroundColor: Colors.white,
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Cancelar'),
               ),
-              child: const Text('Inativar Equipe'),
-            ),
-          ],
-        ),
+              ElevatedButton(
+                key: const Key('btn_confirm_inativar_equipe'),
+                onPressed: () => Navigator.of(ctx).pop(true),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: dialogSigo.danger,
+                  foregroundColor: dialogSigo.isDark
+                      ? dialogSigo.surfaceBase
+                      : dialogSigo.surfaceRaised,
+                ),
+                child: const Text('Inativar Equipe'),
+              ),
+            ],
+          );
+        },
       );
       if (confirm != true) return;
     }
@@ -186,7 +203,7 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
       }
     }
 
-    final sigoTheme = Theme.of(context).extension<SigoThemeExtension>();
+    final sigo = context.sigoTheme;
     final isEquipesTab = _currentTabIndex == 1;
 
     return SigoLayout(
@@ -241,20 +258,17 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
         children: [
           Container(
             decoration: BoxDecoration(
-              color: sigoTheme?.surfaceRaised ?? Colors.white,
+              color: sigo.surfaceRaised,
               border: Border(
-                bottom: BorderSide(
-                  color: sigoTheme?.borderHairline ?? Colors.grey.shade300,
-                ),
+                bottom: BorderSide(color: sigo.borderHairline),
               ),
             ),
             child: TabBar(
               controller: _tabController,
               onTap: (index) => setState(() => _currentTabIndex = index),
-              labelColor: sigoTheme?.brandBlue ?? Colors.indigo,
-              unselectedLabelColor:
-                  sigoTheme?.inkSecondary ?? Colors.grey.shade600,
-              indicatorColor: sigoTheme?.brandBlue ?? Colors.indigo,
+              labelColor: sigo.actionBlue,
+              unselectedLabelColor: sigo.inkSecondary,
+              indicatorColor: sigo.actionBlue,
               tabs: const [
                 Tab(
                   key: Key('tab_rh_funcionarios'),
@@ -292,6 +306,7 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
     required AsyncValue<List<Funcionario>> funcionariosAsync,
     required Map<String, String> equipesMap,
   }) {
+    final sigo = context.sigoTheme;
     return Column(
       children: [
         Padding(
@@ -399,10 +414,10 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
               }).toList();
 
               if (filtered.isEmpty) {
-                return const Center(
+                return Center(
                   child: Text(
                     'Nenhum colaborador encontrado para os filtros selecionados.',
-                    style: TextStyle(color: Colors.grey),
+                    style: TextStyle(color: sigo.inkDisabled),
                   ),
                 );
               }
@@ -423,13 +438,15 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
 
                   return Card(
                     key: Key('funcionario_card_${f.id}'),
+                    color: sigo.surfaceRaised,
+                    elevation: 0,
                     margin: const EdgeInsets.only(bottom: 12),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16),
                       side: BorderSide(
                         color: f.isActive
-                            ? Colors.grey.shade300
-                            : Colors.red.shade200,
+                            ? sigo.borderHairline
+                            : sigo.danger.withValues(alpha: 0.4),
                       ),
                     ),
                     child: Padding(
@@ -443,13 +460,13 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
                               CircleAvatar(
                                 radius: 22,
                                 backgroundColor: f.isActive
-                                    ? Colors.blue.shade100
-                                    : Colors.grey.shade300,
+                                    ? sigo.infoBg
+                                    : sigo.surfaceElevated,
                                 child: Icon(
                                   Icons.person,
                                   color: f.isActive
-                                      ? Colors.blue.shade800
-                                      : Colors.grey.shade600,
+                                      ? sigo.infoInk
+                                      : sigo.inkDisabled,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -462,6 +479,9 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
                                       style: TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.bold,
+                                        color: f.isActive
+                                            ? sigo.inkPrimary
+                                            : sigo.inkDisabled,
                                         decoration: f.isActive
                                             ? null
                                             : TextDecoration.lineThrough,
@@ -472,7 +492,10 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
                                       '${f.role} • CPF: ${f.formattedCpf}',
                                       style: TextStyle(
                                         fontSize: 13,
-                                        color: Colors.grey.shade700,
+                                        color: sigo.inkSecondary,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
                                       ),
                                     ),
                                   ],
@@ -563,17 +586,17 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
                                   }
                                 },
                                 itemBuilder: (ctx) => [
-                                  const PopupMenuItem(
+                                  PopupMenuItem(
                                     value: 'epis',
                                     child: Row(
                                       children: [
                                         Icon(
                                           Icons.health_and_safety,
                                           size: 18,
-                                          color: Colors.indigo,
+                                          color: sigo.actionBlue,
                                         ),
-                                        SizedBox(width: 8),
-                                        Text('Ficha de EPIs'),
+                                        const SizedBox(width: 8),
+                                        const Text('Ficha de EPIs'),
                                       ],
                                     ),
                                   ),
@@ -597,8 +620,8 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
                                               : Icons.check_circle,
                                           size: 18,
                                           color: f.isActive
-                                              ? Colors.red
-                                              : Colors.green,
+                                              ? sigo.danger
+                                              : sigo.lotOnTimeInk,
                                         ),
                                         const SizedBox(width: 8),
                                         Text(
@@ -618,16 +641,23 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
                             children: [
                               _Badge(
                                 label: f.isActive ? 'Ativo' : 'Inativo',
-                                color: f.isActive ? Colors.green : Colors.grey,
+                                bgColor: f.isActive
+                                    ? sigo.lotOnTimeBg
+                                    : sigo.surfaceElevated,
+                                inkColor: f.isActive
+                                    ? sigo.lotOnTimeInk
+                                    : sigo.inkDisabled,
                               ),
                               _Badge(
                                 label: f.employmentTypeLabel,
-                                color: Colors.blue,
+                                bgColor: sigo.lotCompleteBg,
+                                inkColor: sigo.lotCompleteInk,
                               ),
                               if (teamName != null)
                                 _Badge(
                                   label: 'Equipe: $teamName',
-                                  color: Colors.indigo,
+                                  bgColor: sigo.infoBg,
+                                  inkColor: sigo.infoInk,
                                 ),
                             ],
                           ),
@@ -638,8 +668,9 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
                               vertical: 8,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.grey.shade100,
+                              color: sigo.surfaceElevated,
                               borderRadius: BorderRadius.circular(8),
+                              border: Border.all(color: sigo.borderHairline),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -651,14 +682,23 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
                                     children: [
                                       Text(
                                         'Remuneração Base: ${f.formattedBaseSalary} (${f.salaryBasisLabel})',
-                                        style: const TextStyle(fontSize: 12),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: sigo.inkPrimary,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
                                       ),
                                       if (f.additionalCostsCents > 0)
                                         Text(
                                           'Adicionais: ${f.formattedAdditionalCosts}',
                                           style: TextStyle(
                                             fontSize: 11,
-                                            color: Colors.grey.shade600,
+                                            color: sigo.inkSecondary,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
                                           ),
                                         ),
                                     ],
@@ -671,10 +711,12 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
                                     vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.indigo.shade50,
+                                    color: sigo.infoBg,
                                     borderRadius: BorderRadius.circular(6),
                                     border: Border.all(
-                                      color: Colors.indigo.shade200,
+                                      color: sigo.infoInk.withValues(
+                                        alpha: 0.35,
+                                      ),
                                     ),
                                   ),
                                   child: Text(
@@ -682,7 +724,10 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       fontSize: 13,
-                                      color: Colors.indigo.shade900,
+                                      color: sigo.infoInk,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -707,6 +752,7 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
     required AsyncValue<List<Equipe>> equipesAsync,
     required Map<String, int> activeMembersByEquipe,
   }) {
+    final sigo = context.sigoTheme;
     return Column(
       children: [
         Padding(
@@ -773,7 +819,7 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
                         Icon(
                           Icons.groups_outlined,
                           size: 56,
-                          color: Colors.grey.shade400,
+                          color: sigo.inkDisabled,
                         ),
                         const SizedBox(height: 12),
                         const Text(
@@ -789,13 +835,17 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
                           'Crie equipes para organizar colaboradores, líderes e apropriações nas obras.',
                           style: TextStyle(
                             fontSize: 13,
-                            color: Colors.grey.shade600,
+                            color: sigo.inkSecondary,
                           ),
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 16),
                         ElevatedButton.icon(
                           key: const Key('btn_empty_create_equipe'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: sigo.actionBlue,
+                            foregroundColor: sigo.onAccent,
+                          ),
                           onPressed: _openCreateEquipeDialog,
                           icon: const Icon(Icons.group_add),
                           label: const Text('Criar primeira equipe'),
@@ -825,10 +875,10 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
               }).toList();
 
               if (filtered.isEmpty) {
-                return const Center(
+                return Center(
                   child: Text(
                     'Nenhuma equipe encontrada para os filtros selecionados.',
-                    style: TextStyle(color: Colors.grey),
+                    style: TextStyle(color: sigo.inkDisabled),
                   ),
                 );
               }
@@ -847,13 +897,15 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
 
                   return Card(
                     key: Key('equipe_card_${eq.id}'),
+                    color: sigo.surfaceRaised,
+                    elevation: 0,
                     margin: const EdgeInsets.only(bottom: 12),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16),
                       side: BorderSide(
                         color: eq.isActive
-                            ? Colors.grey.shade300
-                            : Colors.red.shade200,
+                            ? sigo.borderHairline
+                            : sigo.danger.withValues(alpha: 0.4),
                       ),
                     ),
                     child: Padding(
@@ -864,13 +916,13 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
                           CircleAvatar(
                             radius: 22,
                             backgroundColor: eq.isActive
-                                ? Colors.indigo.shade100
-                                : Colors.grey.shade200,
+                                ? sigo.infoBg
+                                : sigo.surfaceElevated,
                             child: Icon(
                               Icons.groups,
                               color: eq.isActive
-                                  ? Colors.indigo.shade800
-                                  : Colors.grey.shade600,
+                                  ? sigo.infoInk
+                                  : sigo.inkDisabled,
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -887,8 +939,8 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
                                         ? null
                                         : TextDecoration.lineThrough,
                                     color: eq.isActive
-                                        ? null
-                                        : Colors.grey.shade600,
+                                        ? sigo.inkPrimary
+                                        : sigo.inkDisabled,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
@@ -898,7 +950,7 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
                                     'Líder: ${eq.leaderName}',
                                     style: TextStyle(
                                       fontSize: 13,
-                                      color: Colors.grey.shade700,
+                                      color: sigo.inkSecondary,
                                     ),
                                   )
                                 else
@@ -906,7 +958,7 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
                                     'Sem líder definido',
                                     style: TextStyle(
                                       fontSize: 13,
-                                      color: Colors.grey.shade500,
+                                      color: sigo.inkDisabled,
                                       fontStyle: FontStyle.italic,
                                     ),
                                   ),
@@ -917,14 +969,18 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
                                   children: [
                                     _Badge(
                                       label: eq.isActive ? 'Ativa' : 'Inativa',
-                                      color: eq.isActive
-                                          ? Colors.green
-                                          : Colors.grey,
+                                      bgColor: eq.isActive
+                                          ? sigo.lotOnTimeBg
+                                          : sigo.surfaceElevated,
+                                      inkColor: eq.isActive
+                                          ? sigo.lotOnTimeInk
+                                          : sigo.inkDisabled,
                                     ),
                                     _Badge(
                                       label:
                                           '$activeMembersCount ${activeMembersCount == 1 ? 'colaborador ativo' : 'colaboradores ativos'}',
-                                      color: Colors.indigo,
+                                      bgColor: sigo.infoBg,
+                                      inkColor: sigo.infoInk,
                                     ),
                                   ],
                                 ),
@@ -942,7 +998,9 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
                             key: Key('btn_toggle_equipe_${eq.id}'),
                             icon: Icon(
                               eq.isActive ? Icons.toggle_on : Icons.toggle_off,
-                              color: eq.isActive ? Colors.green : Colors.grey,
+                              color: eq.isActive
+                                  ? sigo.lotOnTimeInk
+                                  : sigo.inkDisabled,
                               size: 34,
                             ),
                             tooltip: eq.isActive
@@ -969,25 +1027,31 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
 
 class _Badge extends StatelessWidget {
   final String label;
-  final MaterialColor color;
+  final Color bgColor;
+  final Color inkColor;
 
-  const _Badge({required this.label, required this.color});
+  const _Badge({
+    required this.label,
+    required this.bgColor,
+    required this.inkColor,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: color.shade50,
+        color: bgColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.shade200),
+        border: Border.all(color: inkColor.withValues(alpha: 0.35)),
       ),
       child: Text(
         label,
         style: TextStyle(
-          color: color.shade900,
+          color: inkColor,
           fontWeight: FontWeight.bold,
           fontSize: 11,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
     );

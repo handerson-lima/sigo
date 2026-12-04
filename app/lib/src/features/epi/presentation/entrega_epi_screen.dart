@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../authentication/data/auth_repository.dart';
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../../rh/data/rh_repository.dart';
 import '../../rh/domain/funcionario.dart';
 import '../data/epi_repository.dart';
@@ -67,11 +68,11 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
       final canvas = Canvas(recorder);
       const size = Size(400, 200);
 
-      final bgPaint = Paint()..color = Colors.white;
+      final bgPaint = Paint()..color = SigoTheme.lightExtension.surfaceRaised;
       canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), bgPaint);
 
       final paint = Paint()
-        ..color = Colors.black87
+        ..color = SigoTheme.lightExtension.inkPrimary
         ..strokeCap = StrokeCap.round
         ..strokeWidth = 3.0;
 
@@ -98,21 +99,32 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
   }
 
   Future<void> _concluirEntrega() async {
+    final sigo = context.sigoTheme;
     if (!_formKey.currentState!.validate()) return;
     if (_selectedFuncionario == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Selecione um colaborador'),
-          backgroundColor: Colors.red,
+        SnackBar(
+          content: Text(
+            'Selecione um colaborador',
+            style: TextStyle(color: sigo.lotDelayedInk),
+          ),
+          backgroundColor: sigo.isDark
+              ? sigo.surfaceElevated
+              : sigo.lotDelayedBg,
         ),
       );
       return;
     }
     if (_selectedEpi == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Selecione um EPI do catálogo'),
-          backgroundColor: Colors.red,
+        SnackBar(
+          content: Text(
+            'Selecione um EPI do catálogo',
+            style: TextStyle(color: sigo.lotDelayedInk),
+          ),
+          backgroundColor: sigo.isDark
+              ? sigo.surfaceElevated
+              : sigo.lotDelayedBg,
         ),
       );
       return;
@@ -120,11 +132,14 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
 
     if (_isCaExpirado && _justificativaCaController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
             'O C.A. deste EPI está vencido. É obrigatório registrar justificativa formal.',
+            style: TextStyle(color: sigo.lotDelayedInk),
           ),
-          backgroundColor: Colors.red,
+          backgroundColor: sigo.isDark
+              ? sigo.surfaceElevated
+              : sigo.lotDelayedBg,
         ),
       );
       return;
@@ -209,11 +224,14 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
               'EPI entregue e Termo de Responsabilidade gerado com sucesso!',
+              style: TextStyle(color: sigo.lotOnTimeInk),
             ),
-            backgroundColor: Colors.green,
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotOnTimeBg,
           ),
         );
         Navigator.of(context).pop(true);
@@ -222,8 +240,13 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erro ao registrar entrega: $e'),
-            backgroundColor: Colors.red,
+            content: Text(
+              'Erro ao registrar entrega: $e',
+              style: TextStyle(color: sigo.lotDelayedInk),
+            ),
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotDelayedBg,
           ),
         );
       }
@@ -234,6 +257,7 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final funcionariosAsync = ref.watch(
       funcionariosStreamProvider(widget.construtoraId),
     );
@@ -252,17 +276,23 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Card(
-                elevation: 2,
+                elevation: sigo.isDark ? 0 : 1,
+                color: sigo.surfaceRaised,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(color: sigo.borderHairline),
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         '1. Colaborador Destinatário',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
+                          color: sigo.inkPrimary,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -314,17 +344,23 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
               ),
               const SizedBox(height: 16),
               Card(
-                elevation: 2,
+                elevation: sigo.isDark ? 0 : 1,
+                color: sigo.surfaceRaised,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(color: sigo.borderHairline),
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         '2. Equipamento (EPI) e Quantidade',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
+                          color: sigo.inkPrimary,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -359,12 +395,20 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
                       ),
                       if (_selectedEpi != null) ...[
                         const SizedBox(height: 8),
-                        Row(
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 4,
                           children: [
                             Text(
                               'Fabricante: ${_selectedEpi!.fabricante} • C.A.: ${_selectedEpi!.caNumero}',
+                              style: TextStyle(
+                                color: sigo.inkSecondary,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
-                            const SizedBox(width: 8),
                             _isCaExpirado
                                 ? Container(
                                     padding: const EdgeInsets.symmetric(
@@ -372,17 +416,32 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: Colors.red.shade100,
+                                      color: sigo.lotDelayedBg,
                                       borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(color: Colors.red),
-                                    ),
-                                    child: const Text(
-                                      'C.A. EXPIRADO',
-                                      style: TextStyle(
-                                        color: Colors.red,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
+                                      border: Border.all(
+                                        color: sigo.lotDelayedInk.withValues(
+                                          alpha: 0.35,
+                                        ),
                                       ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.error,
+                                          size: 12,
+                                          color: sigo.lotDelayedInk,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          'C.A. EXPIRADO',
+                                          style: TextStyle(
+                                            color: sigo.lotDelayedInk,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   )
                                 : Container(
@@ -391,17 +450,32 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: Colors.green.shade100,
+                                      color: sigo.lotOnTimeBg,
                                       borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(color: Colors.green),
-                                    ),
-                                    child: const Text(
-                                      'C.A. VÁLIDO',
-                                      style: TextStyle(
-                                        color: Colors.green,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.bold,
+                                      border: Border.all(
+                                        color: sigo.lotOnTimeInk.withValues(
+                                          alpha: 0.35,
+                                        ),
                                       ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.check_circle,
+                                          size: 12,
+                                          color: sigo.lotOnTimeInk,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          'C.A. VÁLIDO',
+                                          style: TextStyle(
+                                            color: sigo.lotOnTimeInk,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                           ],
@@ -412,8 +486,10 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
                         Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Colors.red.shade50,
-                            border: Border.all(color: Colors.red.shade300),
+                            color: sigo.lotDelayedBg,
+                            border: Border.all(
+                              color: sigo.lotDelayedInk.withValues(alpha: 0.35),
+                            ),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Column(
@@ -423,22 +499,27 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
                                 children: [
                                   Icon(
                                     Icons.error_outline,
-                                    color: Colors.red.shade800,
+                                    color: sigo.lotDelayedInk,
                                   ),
                                   const SizedBox(width: 8),
-                                  const Text(
-                                    'Atenção: Validade de C.A. Expirada',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.red,
+                                  Expanded(
+                                    child: Text(
+                                      'Atenção: Validade de C.A. Expirada',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        color: sigo.lotDelayedInk,
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
                               const SizedBox(height: 6),
-                              const Text(
+                              Text(
                                 'A entrega de EPI com C.A. expirado viola a NR-6 e só pode ser efetuada sob estrita justificativa formal de segurança.',
-                                style: TextStyle(fontSize: 12),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: sigo.inkPrimary,
+                                ),
                               ),
                               const SizedBox(height: 8),
                               TextFormField(
@@ -489,6 +570,9 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
                             child: TextFormField(
                               initialValue: '1',
                               keyboardType: TextInputType.number,
+                              style: const TextStyle(
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
                               decoration: const InputDecoration(
                                 labelText: 'Quantidade *',
                               ),
@@ -517,33 +601,39 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
               ),
               const SizedBox(height: 16),
               Card(
-                elevation: 2,
+                elevation: sigo.isDark ? 0 : 1,
+                color: sigo.surfaceRaised,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(color: sigo.borderHairline),
+                ),
                 child: Padding(
                   padding: const EdgeInsets.all(16.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         '3. Termo de Responsabilidade (NR-6 / CLT)',
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
+                          color: sigo.inkPrimary,
                         ),
                       ),
                       const SizedBox(height: 8),
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
+                          color: sigo.surfaceElevated,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.grey.shade300),
+                          border: Border.all(color: sigo.borderHairline),
                         ),
-                        child: const Text(
+                        child: Text(
                           TermoEpi.termoPadraoNr6,
                           style: TextStyle(
                             fontSize: 12,
                             fontStyle: FontStyle.italic,
-                            color: Colors.black87,
+                            color: sigo.inkPrimary,
                           ),
                         ),
                       ),
@@ -551,9 +641,14 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Assinatura do Colaborador (Canvas Touch / Mouse):',
-                            style: TextStyle(fontWeight: FontWeight.bold),
+                          Expanded(
+                            child: Text(
+                              'Assinatura do Colaborador (Canvas Touch / Mouse):',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: sigo.inkPrimary,
+                              ),
+                            ),
                           ),
                           TextButton.icon(
                             icon: const Icon(Icons.clear, size: 16),
@@ -568,9 +663,9 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
                       Container(
                         height: 140,
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: sigo.surfaceElevated,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.grey.shade400),
+                          border: Border.all(color: sigo.borderControl),
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(8),
@@ -586,16 +681,19 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
                             },
                             onPanEnd: (_) => _signaturePoints.add(null),
                             child: CustomPaint(
-                              painter: _SignaturePainter(_signaturePoints),
+                              painter: _SignaturePainter(
+                                _signaturePoints,
+                                strokeColor: sigo.inkPrimary,
+                              ),
                               size: Size.infinite,
                             ),
                           ),
                         ),
                       ),
                       const SizedBox(height: 4),
-                      const Text(
+                      Text(
                         '* O sistema gera o hash criptográfico SHA-256 do termo assinado para validação jurídica.',
-                        style: TextStyle(fontSize: 11, color: Colors.grey),
+                        style: TextStyle(fontSize: 11, color: sigo.inkDisabled),
                       ),
                     ],
                   ),
@@ -605,16 +703,16 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
               ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16),
-                  backgroundColor: Colors.blue.shade800,
-                  foregroundColor: Colors.white,
+                  backgroundColor: sigo.actionBlue,
+                  foregroundColor: sigo.onAccent,
                 ),
                 onPressed: _isLoading ? null : _concluirEntrega,
                 icon: _isLoading
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 20,
                         height: 20,
                         child: CircularProgressIndicator(
-                          color: Colors.white,
+                          color: sigo.onAccent,
                           strokeWidth: 2,
                         ),
                       )
@@ -639,13 +737,14 @@ class _EntregaEpiScreenState extends ConsumerState<EntregaEpiScreen> {
 
 class _SignaturePainter extends CustomPainter {
   final List<Offset?> points;
+  final Color strokeColor;
 
-  _SignaturePainter(this.points);
+  _SignaturePainter(this.points, {required this.strokeColor});
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Colors.black87
+      ..color = strokeColor
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 3.0;
 

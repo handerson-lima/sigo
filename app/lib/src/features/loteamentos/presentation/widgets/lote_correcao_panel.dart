@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../design_system/sigo_theme.dart';
+
 class LoteCorrecaoPanel extends StatefulWidget {
   final Map<String, dynamic> properties;
   final ValueChanged<String> onSave;
@@ -63,6 +65,7 @@ class _LoteCorrecaoPanelState extends State<LoteCorrecaoPanel> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final status = widget.properties['status'] as String? ?? 'desconhecido';
     final tipo = widget.properties['tipo'] as String? ?? 'lote';
     final isQuadra = tipo == 'quadra';
@@ -70,7 +73,10 @@ class _LoteCorrecaoPanelState extends State<LoteCorrecaoPanel> {
 
     return Container(
       width: 300,
-      color: Theme.of(context).cardColor,
+      decoration: BoxDecoration(
+        color: sigo.surfaceRaised,
+        border: Border(left: BorderSide(color: sigo.borderHairline)),
+      ),
       padding: const EdgeInsets.all(16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,24 +87,39 @@ class _LoteCorrecaoPanelState extends State<LoteCorrecaoPanel> {
               Expanded(
                 child: Text(
                   isQuadra ? 'Confirmar Quadra' : 'Corrigir Lote',
-                  style: Theme.of(context).textTheme.titleLarge,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    color: sigo.inkPrimary,
+                  ),
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.close),
+                icon: Icon(Icons.close, color: sigo.inkSecondary),
                 onPressed: widget.onCancel,
               ),
             ],
           ),
           const SizedBox(height: 16),
-          Text('Status atual: $status', style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text(
+            'Status atual: $status',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: sigo.inkPrimary,
+            ),
+          ),
           if (isQuadra && isReparada) ...[
             const SizedBox(height: 16),
-            const Text('A geometria desta quadra precisou ser recuperada. Por favor, verifique visualmente se as partes no canvas estão corretas e confirme.', style: TextStyle(color: Colors.orange)),
+            Text(
+              'A geometria desta quadra precisou ser recuperada. Por favor, verifique visualmente se as partes no canvas estão corretas e confirme.',
+              style: TextStyle(color: sigo.lotPausedInk),
+            ),
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: sigo.actionBlue,
+                  foregroundColor: sigo.onAccent,
+                ),
                 onPressed: () {
                   widget.onSave(widget.properties['nome'] as String? ?? '');
                 },
@@ -122,6 +143,10 @@ class _LoteCorrecaoPanelState extends State<LoteCorrecaoPanel> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: sigo.actionBlue,
+                  foregroundColor: sigo.onAccent,
+                ),
                 onPressed: _submit,
                 child: const Text('Salvar'),
               ),

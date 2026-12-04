@@ -14,6 +14,7 @@ import 'package:fl_chart/fl_chart.dart';
 import '../../financeiro/presentation/financeiro_provider.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 
 import 'package:uuid/uuid.dart';
 
@@ -27,6 +28,7 @@ class ObrasListScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sigo = context.sigoTheme;
     final obrasAsync = ref.watch(construtoraObrasProvider(construtoraId));
     final cm = ref.watch(construtoraPermissionProvider(construtoraId)).value;
     final admin =
@@ -89,7 +91,7 @@ class ObrasListScreen extends ConsumerWidget {
       actions: [
         if (admin)
           IconButton(
-            icon: const Icon(Icons.add_business, color: Colors.black54),
+            icon: Icon(Icons.add_business, color: sigo.focusHeader),
             tooltip: 'Novo Loteamento',
             onPressed: () {
               showDialog(
@@ -100,7 +102,7 @@ class ObrasListScreen extends ConsumerWidget {
           ),
         if (admin)
           IconButton(
-            icon: const Icon(Icons.people, color: Colors.black54),
+            icon: Icon(Icons.people, color: sigo.focusHeader),
             tooltip: 'Gerenciar Membros',
             onPressed: () {
               context.go('/construtoras/$construtoraId/membros');
@@ -108,7 +110,7 @@ class ObrasListScreen extends ConsumerWidget {
           ),
         if (canViewLoteamentos)
           IconButton(
-            icon: const Icon(Icons.map_outlined, color: Colors.black54),
+            icon: Icon(Icons.map_outlined, color: sigo.focusHeader),
             tooltip: 'Loteamentos',
             onPressed: () {
               context.go('/construtoras/$construtoraId/loteamentos');
@@ -116,7 +118,7 @@ class ObrasListScreen extends ConsumerWidget {
           ),
         if (hasRh)
           IconButton(
-            icon: const Icon(Icons.badge, color: Colors.black54),
+            icon: Icon(Icons.badge, color: sigo.focusHeader),
             tooltip: 'Recursos Humanos (RH)',
             onPressed: () {
               context.go('/construtoras/$construtoraId/rh');
@@ -124,7 +126,7 @@ class ObrasListScreen extends ConsumerWidget {
           ),
         if (stock)
           IconButton(
-            icon: const Icon(Icons.inventory_2, color: Colors.black54),
+            icon: Icon(Icons.inventory_2, color: sigo.focusHeader),
             tooltip: 'Almoxarifado Global',
             onPressed: () {
               context.go('/construtoras/$construtoraId/almoxarifado');
@@ -132,9 +134,9 @@ class ObrasListScreen extends ConsumerWidget {
           ),
         if (admin)
           IconButton(
-            icon: const Icon(
+            icon: Icon(
               Icons.account_balance_wallet,
-              color: Colors.black54,
+              color: sigo.focusHeader,
             ),
             tooltip: 'Financeiro Global',
             onPressed: () {
@@ -143,7 +145,7 @@ class ObrasListScreen extends ConsumerWidget {
           ),
         if (hasValidacao)
           IconButton(
-            icon: const Icon(Icons.rule, color: Colors.black54),
+            icon: Icon(Icons.rule, color: sigo.focusHeader),
             tooltip: 'Templates de Validação',
             onPressed: () {
               context.go('/construtoras/$construtoraId/validacao/templates');
@@ -151,7 +153,7 @@ class ObrasListScreen extends ConsumerWidget {
           ),
         if (hasEpi)
           IconButton(
-            icon: const Icon(Icons.health_and_safety, color: Colors.black54),
+            icon: Icon(Icons.health_and_safety, color: sigo.focusHeader),
             tooltip: 'Catálogo de EPIs',
             onPressed: () {
               context.go('/construtoras/$construtoraId/epis');
@@ -159,7 +161,7 @@ class ObrasListScreen extends ConsumerWidget {
           ),
         if (hasFornecedores)
           IconButton(
-            icon: const Icon(Icons.storefront, color: Colors.black54),
+            icon: Icon(Icons.storefront, color: sigo.focusHeader),
             tooltip: 'Fornecedores',
             onPressed: () {
               context.go('/construtoras/$construtoraId/fornecedores');
@@ -175,9 +177,10 @@ class ObrasListScreen extends ConsumerWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
+                  Text(
                     'Nenhum loteamento encontrado para você nesta construtora.',
                     textAlign: TextAlign.center,
+                    style: TextStyle(color: sigo.inkSecondary),
                   ),
                   if (admin) ...[
                     const SizedBox(height: 16),
@@ -212,63 +215,85 @@ class ObrasListScreen extends ConsumerWidget {
                   }
 
                   final colors = [
-                    Colors.blue,
-                    Colors.red,
-                    Colors.green,
-                    Colors.orange,
-                    Colors.purple,
-                    Colors.teal,
+                    sigo.brandBlue,
+                    sigo.danger,
+                    sigo.lotOnTimeInk,
+                    sigo.lotPausedInk,
+                    sigo.brandGold,
+                    sigo.actionBlue,
                   ];
                   int cIdx = 0;
 
-                  return SizedBox(
-                    height: 200,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: PieChart(
-                            PieChartData(
-                              sectionsSpace: 2,
-                              centerSpaceRadius: 40,
-                              sections: categoryTotals.entries.map((e) {
-                                final color = colors[cIdx++ % colors.length];
-                                return PieChartSectionData(
-                                  value: e.value,
-                                  color: color,
-                                  title: '',
-                                  radius: 20,
-                                );
-                              }).toList(),
+                  return Container(
+                    margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: sigo.surfaceElevated,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: sigo.borderHairline),
+                    ),
+                    child: SizedBox(
+                      height: 200,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: PieChart(
+                              PieChartData(
+                                sectionsSpace: 2,
+                                centerSpaceRadius: 40,
+                                sections: categoryTotals.entries.map((e) {
+                                  final color = colors[cIdx++ % colors.length];
+                                  return PieChartSectionData(
+                                    value: e.value,
+                                    color: color,
+                                    title: '',
+                                    radius: 20,
+                                  );
+                                }).toList(),
+                              ),
                             ),
                           ),
-                        ),
-                        Expanded(
-                          child: ListView.builder(
-                            itemCount: categoryTotals.length,
-                            itemBuilder: (context, index) {
-                              final entry = categoryTotals.entries.elementAt(
-                                index,
-                              );
-                              final color = colors[index % colors.length];
-                              return ListTile(
-                                leading: Container(
-                                  width: 16,
-                                  height: 16,
-                                  color: color,
-                                ),
-                                title: Text(
-                                  entry.key,
-                                  style: const TextStyle(fontSize: 12),
-                                ),
-                                subtitle: Text(
-                                  'R\$ ${entry.value.toStringAsFixed(2)}',
-                                  style: const TextStyle(fontSize: 12),
-                                ),
-                              );
-                            },
+                          Expanded(
+                            child: ListView.builder(
+                              itemCount: categoryTotals.length,
+                              itemBuilder: (context, index) {
+                                final entry = categoryTotals.entries.elementAt(
+                                  index,
+                                );
+                                final color = colors[index % colors.length];
+                                return ListTile(
+                                  leading: Container(
+                                    width: 16,
+                                    height: 16,
+                                    decoration: BoxDecoration(
+                                      color: color,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  ),
+                                  title: Text(
+                                    entry.key,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: sigo.inkPrimary,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    'R\$ ${entry.value.toStringAsFixed(2)}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: sigo.inkSecondary,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   );
                 },
@@ -286,8 +311,14 @@ class ObrasListScreen extends ConsumerWidget {
                   itemBuilder: (context, index) {
                     final obra = obras[index];
                     return Card(
-                      elevation: 4,
+                      elevation: sigo.isDark ? 0 : 2,
+                      color: sigo.surfaceRaised,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: sigo.borderHairline),
+                      ),
                       child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
                         onTap: () => context.go(
                           '/construtoras/$construtoraId/obra/${obra.id}',
                         ),
@@ -298,7 +329,8 @@ class ObrasListScreen extends ConsumerWidget {
                             children: [
                               Text(
                                 obra.name,
-                                style: Theme.of(context).textTheme.titleLarge,
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(color: sigo.inkPrimary),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -306,7 +338,8 @@ class ObrasListScreen extends ConsumerWidget {
                               if (obra.description != null)
                                 Text(
                                   obra.description!,
-                                  style: Theme.of(context).textTheme.bodyMedium,
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(color: sigo.inkSecondary),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -388,6 +421,7 @@ class _AddObraDialogState extends ConsumerState<_AddObraDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     return AlertDialog(
       title: const Text('Novo Loteamento'),
       content: SizedBox(
@@ -439,10 +473,13 @@ class _AddObraDialogState extends ConsumerState<_AddObraDialog> {
         ElevatedButton(
           onPressed: _isSaving ? null : _submit,
           child: _isSaving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: sigo.onAccent,
+                  ),
                 )
               : const Text('Salvar'),
         ),

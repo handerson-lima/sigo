@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../design_system/sigo_theme.dart';
 import '../../domain/despesa_adm.dart';
 
 class DespesaCard extends StatelessWidget {
@@ -19,6 +20,7 @@ class DespesaCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final currencyFormat = NumberFormat.currency(
       locale: 'pt_BR',
       symbol: 'R\$',
@@ -31,20 +33,20 @@ class DespesaCard extends StatelessWidget {
     final isCancelada = despesa.status == StatusDespesaAdm.cancelado;
 
     final Color statusColor = isPaga
-        ? Colors.green.shade700
+        ? sigo.lotOnTimeInk
         : isCancelada
-        ? Colors.grey.shade600
+        ? sigo.inkSecondary
         : isAtrasada
-        ? Colors.red.shade700
-        : Colors.orange.shade800;
+        ? sigo.lotDelayedInk
+        : sigo.lotPausedInk;
 
     final Color statusBg = isPaga
-        ? Colors.green.shade50
+        ? sigo.lotOnTimeBg
         : isCancelada
-        ? Colors.grey.shade100
+        ? sigo.surfaceElevated
         : isAtrasada
-        ? Colors.red.shade50
-        : Colors.orange.shade50;
+        ? sigo.lotDelayedBg
+        : sigo.lotPausedBg;
 
     final String statusLabel = isCancelada
         ? 'Cancelado'
@@ -55,18 +57,21 @@ class DespesaCard extends StatelessWidget {
         : 'Pendente';
 
     return Card(
-      elevation: 1,
+      elevation: sigo.isDark ? 0 : 1,
+      color: sigo.surfaceRaised,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: isAtrasada ? Colors.red.shade200 : Colors.grey.shade200,
+          color: isAtrasada
+              ? sigo.danger.withValues(alpha: 0.6)
+              : sigo.borderHairline,
           width: isAtrasada ? 1.5 : 1.0,
         ),
       ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(16.0),
           child: Column(
@@ -87,16 +92,16 @@ class DespesaCard extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.blueGrey.shade50,
+                            color: sigo.surfaceElevated,
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: Colors.blueGrey.shade200),
+                            border: Border.all(color: sigo.borderHairline),
                           ),
                           child: Text(
                             despesa.categoria.label,
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: Colors.blueGrey.shade800,
+                              color: sigo.inkSecondary,
                             ),
                           ),
                         ),
@@ -108,9 +113,13 @@ class DespesaCard extends StatelessWidget {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.indigo.shade50,
+                              color: sigo.lotCompleteBg,
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: Colors.indigo.shade200),
+                              border: Border.all(
+                                color: sigo.lotCompleteInk.withValues(
+                                  alpha: 0.35,
+                                ),
+                              ),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -118,7 +127,7 @@ class DespesaCard extends StatelessWidget {
                                 Icon(
                                   Icons.home_work_outlined,
                                   size: 12,
-                                  color: Colors.indigo.shade700,
+                                  color: sigo.lotCompleteInk,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
@@ -126,7 +135,7 @@ class DespesaCard extends StatelessWidget {
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
-                                    color: Colors.indigo.shade800,
+                                    color: sigo.lotCompleteInk,
                                   ),
                                 ),
                               ],
@@ -139,16 +148,21 @@ class DespesaCard extends StatelessWidget {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.purple.shade50,
+                              color: sigo.actionBlue.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: Colors.purple.shade200),
+                              border: Border.all(
+                                color: sigo.actionBlue.withValues(alpha: 0.35),
+                              ),
                             ),
                             child: Text(
                               '${despesa.parcelas.length}x parcelas',
                               style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: Colors.purple.shade800,
+                                color: sigo.actionBlue,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                           ),
@@ -164,7 +178,7 @@ class DespesaCard extends StatelessWidget {
                       color: statusBg,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: statusColor.withValues(alpha: 0.5),
+                        color: statusColor.withValues(alpha: 0.4),
                       ),
                     ),
                     child: Row(
@@ -202,9 +216,10 @@ class DespesaCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       despesa.descricao,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
+                        color: sigo.inkPrimary,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -216,7 +231,8 @@ class DespesaCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: isPaga ? Colors.green.shade800 : Colors.black87,
+                      color: isPaga ? sigo.lotOnTimeInk : sigo.inkPrimary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -231,7 +247,7 @@ class DespesaCard extends StatelessWidget {
                     Icon(
                       Icons.business_outlined,
                       size: 14,
-                      color: Colors.grey.shade600,
+                      color: sigo.inkDisabled,
                     ),
                     const SizedBox(width: 4),
                     Expanded(
@@ -239,7 +255,7 @@ class DespesaCard extends StatelessWidget {
                         despesa.fornecedorNome!,
                         style: TextStyle(
                           fontSize: 13,
-                          color: Colors.grey.shade700,
+                          color: sigo.inkSecondary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -258,9 +274,7 @@ class DespesaCard extends StatelessWidget {
                         ? Icons.warning_amber_rounded
                         : Icons.calendar_today_outlined,
                     size: 14,
-                    color: isAtrasada
-                        ? Colors.red.shade700
-                        : Colors.grey.shade600,
+                    color: isAtrasada ? sigo.lotDelayedInk : sigo.inkDisabled,
                   ),
                   const SizedBox(width: 4),
                   Text(
@@ -268,11 +282,12 @@ class DespesaCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       color: isAtrasada
-                          ? Colors.red.shade800
-                          : Colors.grey.shade700,
+                          ? sigo.lotDelayedInk
+                          : sigo.inkSecondary,
                       fontWeight: isAtrasada
                           ? FontWeight.bold
                           : FontWeight.normal,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                   const Spacer(),
@@ -283,7 +298,7 @@ class DespesaCard extends StatelessWidget {
                         Icon(
                           Icons.attach_file,
                           size: 14,
-                          color: Colors.blue.shade700,
+                          color: sigo.actionBlue,
                         ),
                         const SizedBox(width: 2),
                         Text(
@@ -291,7 +306,7 @@ class DespesaCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: Colors.blue.shade700,
+                            color: sigo.actionBlue,
                           ),
                         ),
                       ],
@@ -308,9 +323,9 @@ class DespesaCard extends StatelessWidget {
                     value: despesa.valorTotalCents > 0
                         ? (despesa.valorPagoCents / despesa.valorTotalCents)
                         : 0,
-                    backgroundColor: Colors.grey.shade200,
+                    backgroundColor: sigo.borderHairline,
                     valueColor: AlwaysStoppedAnimation<Color>(
-                      Colors.green.shade600,
+                      sigo.lotOnTimeInk,
                     ),
                     minHeight: 6,
                   ),
@@ -323,7 +338,8 @@ class DespesaCard extends StatelessWidget {
                       'Pago: ${currencyFormat.format(despesa.valorPagoCents / 100.0)}',
                       style: TextStyle(
                         fontSize: 11,
-                        color: Colors.grey.shade600,
+                        color: sigo.inkSecondary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                     Text(
@@ -332,8 +348,9 @@ class DespesaCard extends StatelessWidget {
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
                         color: despesa.saldoDevedorCents > 0
-                            ? Colors.orange.shade900
-                            : Colors.grey.shade600,
+                            ? sigo.lotPausedInk
+                            : sigo.inkSecondary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -342,7 +359,7 @@ class DespesaCard extends StatelessWidget {
 
               // Botões de Ação Rápida
               if (isPendente || isAtrasada) ...[
-                const Divider(height: 20),
+                Divider(height: 20, color: sigo.borderHairline),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
@@ -352,7 +369,7 @@ class DespesaCard extends StatelessWidget {
                         icon: const Icon(Icons.cancel_outlined, size: 16),
                         label: const Text('Cancelar'),
                         style: TextButton.styleFrom(
-                          foregroundColor: Colors.red.shade700,
+                          foregroundColor: sigo.danger,
                           visualDensity: VisualDensity.compact,
                         ),
                       ),
@@ -363,8 +380,8 @@ class DespesaCard extends StatelessWidget {
                         icon: const Icon(Icons.check_circle_outline, size: 16),
                         label: const Text('Liquidar / Pagar'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green.shade700,
-                          foregroundColor: Colors.white,
+                          backgroundColor: sigo.actionBlue,
+                          foregroundColor: sigo.onAccent,
                           visualDensity: VisualDensity.compact,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,

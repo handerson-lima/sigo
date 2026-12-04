@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
 import '../../../common/services/watermark_service.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../../authentication/data/auth_repository.dart';
 import '../data/validacao_repository.dart';
 import '../domain/validacao_template.dart';
@@ -198,12 +199,16 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
       });
 
       if (mounted) {
+        final sigo = context.sigoTheme;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
               'Evidência fotográfica anexada com carimbo auditável!',
+              style: TextStyle(color: sigo.lotOnTimeInk),
             ),
-            backgroundColor: Colors.green,
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotOnTimeBg,
           ),
         );
       }
@@ -223,10 +228,16 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
       });
 
       if (mounted) {
+        final sigo = context.sigoTheme;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Evidência registrada localmente: $e'),
-            backgroundColor: Colors.orange,
+            content: Text(
+              'Evidência registrada localmente: $e',
+              style: TextStyle(color: sigo.lotPausedInk),
+            ),
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotPausedBg,
           ),
         );
       }
@@ -269,10 +280,14 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
       await ref.read(validacaoRepositoryProvider).saveVistoria(vistoriaSalvar);
 
       if (mounted) {
+        final sigo = context.sigoTheme;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Rascunho da vistoria salvo com sucesso!'),
-            backgroundColor: Colors.blue,
+          SnackBar(
+            content: Text(
+              'Rascunho da vistoria salvo com sucesso!',
+              style: TextStyle(color: sigo.infoInk),
+            ),
+            backgroundColor: sigo.isDark ? sigo.surfaceElevated : sigo.infoBg,
           ),
         );
         context.go(
@@ -281,10 +296,16 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
       }
     } catch (e) {
       if (mounted) {
+        final sigo = context.sigoTheme;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erro ao salvar rascunho: $e'),
-            backgroundColor: Colors.red,
+            content: Text(
+              'Erro ao salvar rascunho: $e',
+              style: TextStyle(color: sigo.lotDelayedInk),
+            ),
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotDelayedBg,
           ),
         );
       }
@@ -311,36 +332,43 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
     if (erros.isNotEmpty) {
       showDialog(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Row(
-            children: [
-              Icon(Icons.warning, color: Colors.red),
-              SizedBox(width: 8),
-              Text('Pendências no Checklist'),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: erros
-                .map(
-                  (e) => Padding(
-                    padding: const EdgeInsets.only(bottom: 8.0),
-                    child: Text(
-                      '• $e',
-                      style: const TextStyle(color: Colors.red),
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
-          actions: [
-            ElevatedButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Entendido'),
+        builder: (ctx) {
+          final dialogSigo = ctx.sigoTheme;
+          return AlertDialog(
+            title: Row(
+              children: [
+                Icon(Icons.warning, color: dialogSigo.danger),
+                const SizedBox(width: 8),
+                const Text('Pendências no Checklist'),
+              ],
             ),
-          ],
-        ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: erros
+                  .map(
+                    (e) => Padding(
+                      padding: const EdgeInsets.only(bottom: 8.0),
+                      child: Text(
+                        '• $e',
+                        style: TextStyle(color: dialogSigo.lotDelayedInk),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+            actions: [
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: dialogSigo.actionBlue,
+                  foregroundColor: dialogSigo.onAccent,
+                ),
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Entendido'),
+              ),
+            ],
+          );
+        },
       );
       return;
     }
@@ -360,16 +388,21 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
       await ref.read(validacaoRepositoryProvider).saveVistoria(vistoriaFinal);
 
       if (mounted) {
+        final sigo = context.sigoTheme;
+        final isAprovado = statusFinal == ValidacaoStatus.aprovado;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              statusFinal == ValidacaoStatus.aprovado
+              isAprovado
                   ? 'Vistoria APROVADA com sucesso! Lote conforme nesta disciplina.'
                   : 'Vistoria REPROVADA. Não-conformidades registradas com evidências.',
+              style: TextStyle(
+                color: isAprovado ? sigo.lotOnTimeInk : sigo.lotDelayedInk,
+              ),
             ),
-            backgroundColor: statusFinal == ValidacaoStatus.aprovado
-                ? Colors.green
-                : Colors.red,
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : (isAprovado ? sigo.lotOnTimeBg : sigo.lotDelayedBg),
           ),
         );
         context.go(
@@ -378,10 +411,16 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
       }
     } catch (e) {
       if (mounted) {
+        final sigo = context.sigoTheme;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erro ao finalizar vistoria: $e'),
-            backgroundColor: Colors.red,
+            content: Text(
+              'Erro ao finalizar vistoria: $e',
+              style: TextStyle(color: sigo.lotDelayedInk),
+            ),
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotDelayedBg,
           ),
         );
       }
@@ -409,19 +448,31 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
       });
 
       if (mounted) {
+        final sigo = context.sigoTheme;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Vistoria reaberta com sucesso para re-inspeção!'),
-            backgroundColor: Colors.orange,
+          SnackBar(
+            content: Text(
+              'Vistoria reaberta com sucesso para re-inspeção!',
+              style: TextStyle(color: sigo.lotPausedInk),
+            ),
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotPausedBg,
           ),
         );
       }
     } catch (e) {
       if (mounted) {
+        final sigo = context.sigoTheme;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erro ao reabrir vistoria: $e'),
-            backgroundColor: Colors.red,
+            content: Text(
+              'Erro ao reabrir vistoria: $e',
+              style: TextStyle(color: sigo.lotDelayedInk),
+            ),
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotDelayedBg,
           ),
         );
       }
@@ -430,7 +481,7 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
     }
   }
 
-  Widget _buildSelecaoTemplate() {
+  Widget _buildSelecaoTemplate(SigoThemeExtension sigo) {
     final templatesAsync = ref.watch(
       templatesListStreamProvider(widget.construtoraId),
     );
@@ -449,17 +500,26 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
               },
             ),
             const SizedBox(width: 8),
-            Text(
-              'Nova Vistoria de Qualidade — Lote ${widget.loteId}',
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.bold),
+            Expanded(
+              child: Text(
+                'Nova Vistoria de Qualidade — Lote ${widget.loteId}',
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: sigo.inkPrimary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
             ),
           ],
         ),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'Selecione o Template Corporativo de Inspeção:',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: sigo.inkPrimary,
+          ),
         ),
         const SizedBox(height: 12),
         Expanded(
@@ -473,18 +533,25 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.rule_folder,
                         size: 64,
-                        color: Colors.grey,
+                        color: sigo.inkDisabled,
                       ),
                       const SizedBox(height: 16),
-                      const Text(
+                      Text(
                         'Nenhum template de validação ativo encontrado.',
-                        style: TextStyle(fontSize: 16, color: Colors.grey),
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: sigo.inkSecondary,
+                        ),
                       ),
                       const SizedBox(height: 16),
                       ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: sigo.actionBlue,
+                          foregroundColor: sigo.onAccent,
+                        ),
                         onPressed: () {
                           context.go(
                             '/construtoras/${widget.construtoraId}/validacao/templates',
@@ -504,21 +571,43 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                 itemBuilder: (context, index) {
                   final tpl = ativos[index];
                   return Card(
-                    elevation: 1,
+                    elevation: sigo.isDark ? 0 : 1,
+                    color: sigo.surfaceRaised,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      side: BorderSide(color: Colors.grey[200]!),
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(color: sigo.borderHairline),
                     ),
                     child: ListTile(
-                      leading: CircleAvatar(child: Text('v${tpl.version}')),
+                      leading: CircleAvatar(
+                        backgroundColor: sigo.infoBg,
+                        child: Text(
+                          'v${tpl.version}',
+                          style: TextStyle(
+                            color: sigo.infoInk,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
                       title: Text(
                         tpl.titulo,
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: sigo.inkPrimary,
+                        ),
                       ),
                       subtitle: Text(
                         'Disciplina: ${tpl.disciplinaFormatada} • ${tpl.itens.length} itens de checagem',
+                        style: TextStyle(
+                          color: sigo.inkSecondary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                       trailing: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: sigo.actionBlue,
+                          foregroundColor: sigo.onAccent,
+                        ),
                         onPressed: () => _iniciarComTemplate(tpl),
                         child: const Text('Utilizar Template'),
                       ),
@@ -533,10 +622,25 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
     );
   }
 
-  Widget _buildFormVistoria() {
+  Widget _buildFormVistoria(SigoThemeExtension sigo) {
     final v = _vistoria!;
     final df = DateFormat('dd/MM/yyyy HH:mm');
     final isFinalizada = v.isAprovado || v.isReprovado;
+    final Color statusBg = v.isAprovado
+        ? sigo.lotOnTimeBg
+        : (v.isReprovado
+              ? sigo.lotDelayedBg
+              : (v.isReaberto ? sigo.lotPausedBg : sigo.infoBg));
+    final Color statusFg = v.isAprovado
+        ? sigo.lotOnTimeInk
+        : (v.isReprovado
+              ? sigo.lotDelayedInk
+              : (v.isReaberto ? sigo.lotPausedInk : sigo.infoInk));
+    final IconData statusIcon = v.isAprovado
+        ? Icons.check_circle
+        : (v.isReprovado
+              ? Icons.cancel
+              : (v.isReaberto ? Icons.refresh : Icons.pending));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -562,7 +666,10 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                         child: Text(
                           v.templateTitulo,
                           style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.bold),
+                              ?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: sigo.inkPrimary,
+                              ),
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -573,15 +680,19 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.blue[50],
-                          borderRadius: BorderRadius.circular(4),
+                          color: sigo.lotCompleteBg,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: sigo.lotCompleteInk.withValues(alpha: 0.35),
+                          ),
                         ),
                         child: Text(
                           'v${v.templateVersion}',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: Colors.blue[800],
+                            color: sigo.lotCompleteInk,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ),
@@ -589,43 +700,37 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                   ),
                   Text(
                     'Lote: ${v.loteId} • Inspetor: ${v.inspetorNome} • ${df.format(v.dataVistoria)}',
-                    style: TextStyle(fontSize: 13, color: Colors.grey[700]),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: sigo.inkSecondary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ],
               ),
             ),
+            const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
-                color: v.isAprovado
-                    ? Colors.green[50]
-                    : (v.isReprovado
-                          ? Colors.red[50]
-                          : (v.isReaberto
-                                ? Colors.orange[50]
-                                : Colors.blue[50])),
+                color: statusBg,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: v.isAprovado
-                      ? Colors.green
-                      : (v.isReprovado
-                            ? Colors.red
-                            : (v.isReaberto ? Colors.orange : Colors.blue)),
-                ),
+                border: Border.all(color: statusFg.withValues(alpha: 0.35)),
               ),
-              child: Text(
-                v.status.label.toUpperCase(),
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                  color: v.isAprovado
-                      ? Colors.green[800]
-                      : (v.isReprovado
-                            ? Colors.red[800]
-                            : (v.isReaberto
-                                  ? Colors.orange[800]
-                                  : Colors.blue[800])),
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(statusIcon, size: 14, color: statusFg),
+                  const SizedBox(width: 6),
+                  Text(
+                    v.status.label.toUpperCase(),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                      color: statusFg,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -636,9 +741,11 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
             children: [
               Text(
                 'Itens de Avaliação do Checklist (${v.itensRespondidos.length})',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
+                  color: sigo.inkPrimary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
               const SizedBox(height: 12),
@@ -649,13 +756,14 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
 
                 return Card(
                   margin: const EdgeInsets.only(bottom: 16),
-                  elevation: 1,
+                  elevation: sigo.isDark ? 0 : 1,
+                  color: sigo.surfaceRaised,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(16),
                     side: BorderSide(
                       color: item.isNaoConforme
-                          ? Colors.red[300]!
-                          : Colors.grey[200]!,
+                          ? sigo.danger.withValues(alpha: 0.5)
+                          : sigo.borderHairline,
                       width: item.isNaoConforme ? 1.5 : 1,
                     ),
                   ),
@@ -669,9 +777,10 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                             Expanded(
                               child: Text(
                                 item.titulo,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
+                                  color: sigo.inkPrimary,
                                 ),
                               ),
                             ),
@@ -682,24 +791,48 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: Colors.grey[200],
+                                  color: sigo.surfaceElevated,
                                   borderRadius: BorderRadius.circular(4),
+                                  border: Border.all(
+                                    color: sigo.borderHairline,
+                                  ),
                                 ),
-                                child: const Text(
+                                child: Text(
                                   'Obrigatório',
-                                  style: TextStyle(fontSize: 11),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: sigo.inkSecondary,
+                                  ),
                                 ),
                               ),
                           ],
                         ),
                         const SizedBox(height: 12),
                         // Segmented control / radio buttons
-                        Row(
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
                           children: [
                             ChoiceChip(
-                              label: const Text('Conforme'),
+                              label: Text(
+                                'Conforme',
+                                style: TextStyle(
+                                  color: item.isConforme
+                                      ? sigo.lotOnTimeInk
+                                      : sigo.inkSecondary,
+                                  fontWeight: item.isConforme
+                                      ? FontWeight.w600
+                                      : FontWeight.normal,
+                                ),
+                              ),
                               selected: item.isConforme,
-                              selectedColor: Colors.green[100],
+                              selectedColor: sigo.lotOnTimeBg,
+                              checkmarkColor: sigo.lotOnTimeInk,
+                              side: BorderSide(
+                                color: item.isConforme
+                                    ? sigo.lotOnTimeInk.withValues(alpha: 0.4)
+                                    : sigo.borderHairline,
+                              ),
                               onSelected: isFinalizada
                                   ? null
                                   : (sel) {
@@ -711,11 +844,26 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                                       }
                                     },
                             ),
-                            const SizedBox(width: 8),
                             ChoiceChip(
-                              label: const Text('Não Conforme'),
+                              label: Text(
+                                'Não Conforme',
+                                style: TextStyle(
+                                  color: item.isNaoConforme
+                                      ? sigo.lotDelayedInk
+                                      : sigo.inkSecondary,
+                                  fontWeight: item.isNaoConforme
+                                      ? FontWeight.w600
+                                      : FontWeight.normal,
+                                ),
+                              ),
                               selected: item.isNaoConforme,
-                              selectedColor: Colors.red[100],
+                              selectedColor: sigo.lotDelayedBg,
+                              checkmarkColor: sigo.lotDelayedInk,
+                              side: BorderSide(
+                                color: item.isNaoConforme
+                                    ? sigo.lotDelayedInk.withValues(alpha: 0.4)
+                                    : sigo.borderHairline,
+                              ),
                               onSelected: isFinalizada
                                   ? null
                                   : (sel) {
@@ -727,11 +875,26 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                                       }
                                     },
                             ),
-                            const SizedBox(width: 8),
                             ChoiceChip(
-                              label: const Text('N/A'),
+                              label: Text(
+                                'N/A',
+                                style: TextStyle(
+                                  color: item.isNaoSeAplica
+                                      ? sigo.inkPrimary
+                                      : sigo.inkSecondary,
+                                  fontWeight: item.isNaoSeAplica
+                                      ? FontWeight.w600
+                                      : FontWeight.normal,
+                                ),
+                              ),
                               selected: item.isNaoSeAplica,
-                              selectedColor: Colors.grey[300],
+                              selectedColor: sigo.surfaceElevated,
+                              checkmarkColor: sigo.inkPrimary,
+                              side: BorderSide(
+                                color: item.isNaoSeAplica
+                                    ? sigo.borderControl
+                                    : sigo.borderHairline,
+                              ),
                               onSelected: isFinalizada
                                   ? null
                                   : (sel) {
@@ -750,27 +913,33 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Colors.red[50],
+                              color: sigo.lotDelayedBg,
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: Colors.red[200]!),
+                              border: Border.all(
+                                color: sigo.lotDelayedInk.withValues(
+                                  alpha: 0.35,
+                                ),
+                              ),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Row(
+                                Row(
                                   children: [
                                     Icon(
                                       Icons.warning,
                                       size: 18,
-                                      color: Colors.red,
+                                      color: sigo.lotDelayedInk,
                                     ),
-                                    SizedBox(width: 6),
-                                    Text(
-                                      'Exigência de Justificativa e Evidência Fotográfica',
-                                      style: TextStyle(
-                                        color: Colors.red,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 13,
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        'Exigência de Justificativa e Evidência Fotográfica',
+                                        style: TextStyle(
+                                          color: sigo.lotDelayedInk,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 13,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -779,13 +948,16 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                                 TextField(
                                   controller: obsCtrl,
                                   readOnly: isFinalizada,
-                                  decoration: const InputDecoration(
+                                  decoration: InputDecoration(
                                     labelText:
                                         'Descrição da Não-Conformidade *',
-                                    hintText: 'Descreva a irregularidade e o retrabalho necessário...',
-                                    border: OutlineInputBorder(),
+                                    hintText:
+                                        'Descreva a irregularidade e o retrabalho necessário...',
+                                    border: const OutlineInputBorder(),
                                     filled: true,
-                                    fillColor: Colors.white,
+                                    fillColor: sigo.isDark
+                                        ? sigo.surfaceElevated
+                                        : sigo.surfaceRaised,
                                   ),
                                   maxLines: 2,
                                 ),
@@ -796,9 +968,13 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                                   children: [
                                     Text(
                                       'Fotos de Evidência (${item.fotos.length}) *',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontWeight: FontWeight.w600,
                                         fontSize: 13,
+                                        color: sigo.inkPrimary,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
                                       ),
                                     ),
                                     if (!isFinalizada)
@@ -812,18 +988,18 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                                         ),
                                         label: const Text('Anexar Foto'),
                                         style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.red[700],
-                                          foregroundColor: Colors.white,
+                                          backgroundColor: sigo.danger,
+                                          foregroundColor: sigo.onAccent,
                                         ),
                                       ),
                                   ],
                                 ),
                                 const SizedBox(height: 8),
                                 if (item.fotos.isEmpty)
-                                  const Text(
+                                  Text(
                                     'Pelo menos 1 foto é obrigatória para concluir vistoria reprovada.',
                                     style: TextStyle(
-                                      color: Colors.red,
+                                      color: sigo.lotDelayedInk,
                                       fontSize: 12,
                                       fontStyle: FontStyle.italic,
                                     ),
@@ -842,11 +1018,11 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                                             width: 90,
                                             height: 90,
                                             decoration: BoxDecoration(
-                                              color: Colors.grey[300],
+                                              color: sigo.surfaceElevated,
                                               borderRadius:
                                                   BorderRadius.circular(8),
                                               border: Border.all(
-                                                color: Colors.grey[400]!,
+                                                color: sigo.borderControl,
                                               ),
                                             ),
                                             child: ClipRRect(
@@ -865,10 +1041,10 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                                                             Icons.broken_image,
                                                           ),
                                                     )
-                                                  : const Icon(
+                                                  : Icon(
                                                       Icons.photo_camera,
                                                       size: 36,
-                                                      color: Colors.grey,
+                                                      color: sigo.inkDisabled,
                                                     ),
                                             ),
                                           ),
@@ -880,14 +1056,16 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                                                 onTap: () =>
                                                     _removerFoto(item, fIdx),
                                                 child: Container(
-                                                  decoration:
-                                                      const BoxDecoration(
-                                                        color: Colors.black54,
-                                                        shape: BoxShape.circle,
-                                                      ),
-                                                  child: const Icon(
+                                                  decoration: BoxDecoration(
+                                                    color: sigo.surfaceBase
+                                                        .withValues(
+                                                          alpha: 0.85,
+                                                        ),
+                                                    shape: BoxShape.circle,
+                                                  ),
+                                                  child: Icon(
                                                     Icons.close,
-                                                    color: Colors.white,
+                                                    color: sigo.inkPrimary,
                                                     size: 18,
                                                   ),
                                                 ),
@@ -907,16 +1085,21 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                 );
               }),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 'Observações Gerais da Vistoria',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: sigo.inkPrimary,
+                ),
               ),
               const SizedBox(height: 8),
               TextField(
                 controller: _observacoesGeraisController,
                 readOnly: isFinalizada,
                 decoration: const InputDecoration(
-                  hintText: 'Insira comentários finais ou diretrizes para a equipe do loteamento...',
+                  hintText:
+                      'Insira comentários finais ou diretrizes para a equipe do loteamento...',
                   border: OutlineInputBorder(),
                 ),
                 maxLines: 3,
@@ -935,8 +1118,8 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                 icon: const Icon(Icons.refresh),
                 label: const Text('Reabrir para Re-inspeção'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orange[800],
-                  foregroundColor: Colors.white,
+                  backgroundColor: sigo.lotPausedInk,
+                  foregroundColor: sigo.onAccent,
                 ),
               ),
             if (!isFinalizada) ...[
@@ -948,16 +1131,19 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
               ElevatedButton.icon(
                 onPressed: _salvando ? null : _finalizarVistoria,
                 icon: _salvando
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: sigo.onAccent,
+                        ),
                       )
                     : const Icon(Icons.check_circle),
                 label: const Text('Concluir e Finalizar Vistoria'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Theme.of(context).primaryColor,
-                  foregroundColor: Colors.white,
+                  backgroundColor: sigo.actionBlue,
+                  foregroundColor: sigo.onAccent,
                 ),
               ),
             ],
@@ -969,6 +1155,7 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     return SigoLayout(
       title: 'Vistoria de Validação',
       activeRoute:
@@ -978,8 +1165,8 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
           : _erroCarregamento != null
           ? Center(child: Text(_erroCarregamento!))
           : _vistoria == null
-          ? _buildSelecaoTemplate()
-          : _buildFormVistoria(),
+          ? _buildSelecaoTemplate(sigo)
+          : _buildFormVistoria(sigo),
     );
   }
 }

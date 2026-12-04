@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../design_system/sigo_theme.dart';
 import 'role_chip.dart';
 
 /// Linha do membro: avatar 40px por papel, title, subtitle
@@ -29,29 +30,32 @@ class MemberRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    late final Color? avatarBg;
+    final sigo = context.sigoTheme;
+    late final Color avatarBg;
     late final IconData avatarIcon;
-    late final Color? avatarIconColor;
+    late final Color avatarIconColor;
     switch (papel) {
       case PapelChip.proprietario:
-        avatarBg = Colors.amber.shade100;
+        avatarBg = sigo.isDark
+            ? sigo.actionBlue.withValues(alpha: 0.16)
+            : sigo.lotPausedBg;
         avatarIcon = Icons.stars_rounded;
-        avatarIconColor = Colors.amber.shade900;
+        avatarIconColor = sigo.isDark ? sigo.brandGold : sigo.lotPausedInk;
         break;
       case PapelChip.administrador:
-        avatarBg = Colors.blue.shade50;
+        avatarBg = sigo.lotCompleteBg;
         avatarIcon = Icons.admin_panel_settings;
-        avatarIconColor = Colors.blue.shade800;
+        avatarIconColor = sigo.lotCompleteInk;
         break;
       case PapelChip.pendente:
-        avatarBg = Colors.orange.shade100;
+        avatarBg = sigo.lotPausedBg;
         avatarIcon = Icons.hourglass_top_rounded;
-        avatarIconColor = Colors.orange.shade700;
+        avatarIconColor = sigo.lotPausedInk;
         break;
       case PapelChip.operario:
-        avatarBg = Colors.grey.shade200;
+        avatarBg = sigo.surfaceElevated;
         avatarIcon = Icons.person;
-        avatarIconColor = Colors.grey.shade700;
+        avatarIconColor = sigo.inkSecondary;
         break;
     }
 
@@ -79,7 +83,7 @@ class MemberRow extends StatelessWidget {
               ),
               if (onTap != null) ...[
                 const SizedBox(width: 4),
-                const Icon(Icons.chevron_right, size: 20),
+                Icon(Icons.chevron_right, size: 20, color: sigo.inkSecondary),
               ],
             ],
           ),

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../../authentication/data/auth_repository.dart';
 import '../../lotes/presentation/widgets/lote_hierarchy_selector.dart';
 import '../data/despesas_adm_repository.dart';
@@ -276,6 +277,7 @@ class _DespesaAdmFormScreenState extends ConsumerState<DespesaAdmFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final dateFormat = DateFormat('dd/MM/yyyy');
     final currency = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
 
@@ -302,22 +304,24 @@ class _DespesaAdmFormScreenState extends ConsumerState<DespesaAdmFormScreen> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Colors.red.shade50,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: Colors.red.shade300),
+                          color: sigo.lotDelayedBg,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: sigo.lotDelayedInk.withValues(alpha: 0.4),
+                          ),
                         ),
                         child: Row(
                           children: [
                             Icon(
                               Icons.error_outline,
-                              color: Colors.red.shade700,
+                              color: sigo.lotDelayedInk,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 _errorMessage!,
                                 style: TextStyle(
-                                  color: Colors.red.shade900,
+                                  color: sigo.lotDelayedInk,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -406,6 +410,10 @@ class _DespesaAdmFormScreenState extends ConsumerState<DespesaAdmFormScreen> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
+                      style: TextStyle(
+                        color: sigo.inkPrimary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                       decoration: const InputDecoration(
                         labelText: 'Valor Total (R\$) *',
                         hintText: 'Ex.: 1250,50',
@@ -451,7 +459,15 @@ class _DespesaAdmFormScreenState extends ConsumerState<DespesaAdmFormScreen> {
                                 labelText: 'Data de Emissão',
                                 border: OutlineInputBorder(),
                               ),
-                              child: Text(dateFormat.format(_dataEmissao)),
+                              child: Text(
+                                dateFormat.format(_dataEmissao),
+                                style: TextStyle(
+                                  color: sigo.inkPrimary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -479,7 +495,15 @@ class _DespesaAdmFormScreenState extends ConsumerState<DespesaAdmFormScreen> {
                                 labelText: 'Primeiro Vencimento',
                                 border: OutlineInputBorder(),
                               ),
-                              child: Text(dateFormat.format(_dataVencimento)),
+                              child: Text(
+                                dateFormat.format(_dataVencimento),
+                                style: TextStyle(
+                                  color: sigo.inkPrimary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -490,10 +514,10 @@ class _DespesaAdmFormScreenState extends ConsumerState<DespesaAdmFormScreen> {
                     // Seletor de Parcelamento
                     Card(
                       elevation: 0,
-                      color: Colors.purple.shade50,
+                      color: sigo.surfaceElevated,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        side: BorderSide(color: Colors.purple.shade200),
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: sigo.borderHairline),
                       ),
                       child: Padding(
                         padding: const EdgeInsets.all(12.0),
@@ -501,12 +525,16 @@ class _DespesaAdmFormScreenState extends ConsumerState<DespesaAdmFormScreen> {
                           children: [
                             SwitchListTile(
                               contentPadding: EdgeInsets.zero,
-                              title: const Text(
+                              title: Text(
                                 'Desdobrar em Parcelas?',
-                                style: TextStyle(fontWeight: FontWeight.bold),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: sigo.inkPrimary,
+                                ),
                               ),
-                              subtitle: const Text(
+                              subtitle: Text(
                                 'Garante matematicamente a soma exata de centavos.',
+                                style: TextStyle(color: sigo.inkSecondary),
                               ),
                               value: _isParcelado,
                               onChanged: (val) {
@@ -567,14 +595,28 @@ class _DespesaAdmFormScreenState extends ConsumerState<DespesaAdmFormScreen> {
                                     contentPadding: EdgeInsets.zero,
                                     leading: CircleAvatar(
                                       radius: 12,
+                                      backgroundColor: sigo.infoBg,
                                       child: Text(
                                         '${p.numero}',
-                                        style: const TextStyle(fontSize: 11),
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: sigo.infoInk,
+                                          fontWeight: FontWeight.bold,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                     title: Text(
                                       'Vencimento: ${dateFormat.format(p.dataVencimento)}',
-                                      style: const TextStyle(fontSize: 13),
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: sigo.inkPrimary,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
                                     ),
                                     trailing: SizedBox(
                                       width: 120,
@@ -586,9 +628,13 @@ class _DespesaAdmFormScreenState extends ConsumerState<DespesaAdmFormScreen> {
                                               decimal: true,
                                             ),
                                         textAlign: TextAlign.end,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 13,
+                                          color: sigo.inkPrimary,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
                                         ),
                                         decoration: const InputDecoration(
                                           isDense: true,
@@ -627,9 +673,16 @@ class _DespesaAdmFormScreenState extends ConsumerState<DespesaAdmFormScreen> {
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
                                   color: parcelasBatem
-                                      ? Colors.green.shade100
-                                      : Colors.red.shade100,
-                                  borderRadius: BorderRadius.circular(6),
+                                      ? sigo.lotOnTimeBg
+                                      : sigo.lotDelayedBg,
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color:
+                                        (parcelasBatem
+                                                ? sigo.lotOnTimeInk
+                                                : sigo.lotDelayedInk)
+                                            .withValues(alpha: 0.35),
+                                  ),
                                 ),
                                 child: Row(
                                   children: [
@@ -638,8 +691,8 @@ class _DespesaAdmFormScreenState extends ConsumerState<DespesaAdmFormScreen> {
                                           ? Icons.check_circle
                                           : Icons.error,
                                       color: parcelasBatem
-                                          ? Colors.green.shade800
-                                          : Colors.red.shade800,
+                                          ? sigo.lotOnTimeInk
+                                          : sigo.lotDelayedInk,
                                       size: 16,
                                     ),
                                     const SizedBox(width: 8),
@@ -652,8 +705,11 @@ class _DespesaAdmFormScreenState extends ConsumerState<DespesaAdmFormScreen> {
                                           fontSize: 11,
                                           fontWeight: FontWeight.bold,
                                           color: parcelasBatem
-                                              ? Colors.green.shade900
-                                              : Colors.red.shade900,
+                                              ? sigo.lotOnTimeInk
+                                              : sigo.lotDelayedInk,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
                                         ),
                                       ),
                                     ),
@@ -700,8 +756,8 @@ class _DespesaAdmFormScreenState extends ConsumerState<DespesaAdmFormScreen> {
                               : 'Cadastrar Despesa',
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.blueGrey.shade800,
-                          foregroundColor: Colors.white,
+                          backgroundColor: sigo.actionBlue,
+                          foregroundColor: sigo.onAccent,
                         ),
                       ),
                     ),

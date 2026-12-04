@@ -9,6 +9,7 @@ import 'access_denied_screen.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
 import '../../../common_widgets/sigo_module_card.dart';
+import '../../../design_system/sigo_theme.dart';
 
 class ObraDashboardScreen extends ConsumerWidget {
   final String construtoraId;
@@ -22,6 +23,7 @@ class ObraDashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sigo = context.sigoTheme;
     final permissionsAsync = ref.watch(
       currentPermissionsProvider((
         construtoraId: construtoraId,
@@ -102,49 +104,44 @@ class ObraDashboardScreen extends ConsumerWidget {
                   'Bem-vindo ao Painel',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+                    color: sigo.inkPrimary,
                   ),
                 ),
                 const SizedBox(height: 16),
                 Card(
-                  elevation: 2,
+                  elevation: sigo.isDark ? 0 : 2,
+                  color: sigo.surfaceRaised,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: sigo.borderHairline),
                   ),
                   child: ListTile(
                     leading: Icon(
                       member.isAdmin
                           ? Icons.admin_panel_settings
                           : Icons.person,
-                      color: member.isAdmin ? Colors.amber[900] : Colors.blue,
+                      color: member.isAdmin ? sigo.brandGold : sigo.actionBlue,
                       size: 32,
                     ),
                     title: Text(
                       member.isAdmin ? 'Nível: Administrador' : 'Nível: Membro',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: sigo.inkPrimary,
+                      ),
                     ),
-                    subtitle: Text('ID do Loteamento: $obraId'),
+                    subtitle: Text(
+                      'ID do Loteamento: $obraId',
+                      style: TextStyle(color: sigo.inkSecondary),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 28),
 
                 // Categoria 1: Canteiro & Produção
-                Row(
-                  children: [
-                    Icon(
-                      Icons.construction,
-                      size: 20,
-                      color: Colors.blueGrey[700],
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Canteiro & Produção',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.blueGrey[800],
-                      ),
-                    ),
-                  ],
+                _CategoryHeader(
+                  icon: Icons.construction,
+                  title: 'Canteiro & Produção',
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -186,22 +183,9 @@ class ObraDashboardScreen extends ConsumerWidget {
                 const SizedBox(height: 24),
 
                 // Categoria 2: Pessoas & Segurança
-                Row(
-                  children: [
-                    Icon(
-                      Icons.health_and_safety_outlined,
-                      size: 20,
-                      color: Colors.blueGrey[700],
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Pessoas & Segurança',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.blueGrey[800],
-                      ),
-                    ),
-                  ],
+                const _CategoryHeader(
+                  icon: Icons.health_and_safety_outlined,
+                  title: 'Pessoas & Segurança',
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -229,22 +213,9 @@ class ObraDashboardScreen extends ConsumerWidget {
                 const SizedBox(height: 24),
 
                 // Categoria 3: Gestão & Suprimentos
-                Row(
-                  children: [
-                    Icon(
-                      Icons.account_balance,
-                      size: 20,
-                      color: Colors.blueGrey[700],
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Gestão & Suprimentos',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.blueGrey[800],
-                      ),
-                    ),
-                  ],
+                const _CategoryHeader(
+                  icon: Icons.account_balance,
+                  title: 'Gestão & Suprimentos',
                 ),
                 const SizedBox(height: 12),
                 Wrap(
@@ -298,6 +269,31 @@ class ObraDashboardScreen extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _CategoryHeader extends StatelessWidget {
+  final IconData icon;
+  final String title;
+
+  const _CategoryHeader({required this.icon, required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: sigo.inkSecondary),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: sigo.inkPrimary,
+          ),
+        ),
+      ],
     );
   }
 }

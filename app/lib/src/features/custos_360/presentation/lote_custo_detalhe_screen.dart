@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import 'controllers/custos_360_controller.dart';
 import '../domain/custo_lote_consolidado.dart';
 import 'widgets/cubo_custo_card.dart';
@@ -62,87 +63,108 @@ class _LoteCustoDetalheScreenState extends ConsumerState<LoteCustoDetalheScreen>
 
     showDialog(
       context: context,
-      builder: (dialogCtx) => AlertDialog(
-        title: const Text('Definir Meta Orçamentária'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Informe o teto orçamentário previsto para ${loteCusto?.loteNome ?? "o lote"}:',
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
+      builder: (dialogCtx) {
+        final dialogSigo = dialogCtx.sigoTheme;
+        return AlertDialog(
+          title: const Text('Definir Meta Orçamentária'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Informe o teto orçamentário previsto para ${loteCusto?.loteNome ?? "o lote"}:',
               ),
-              autofocus: true,
-              decoration: const InputDecoration(
-                prefixText: 'R\$ ',
-                labelText: 'Orçamento Previsto (R\$)',
-                border: OutlineInputBorder(),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                autofocus: true,
+                style: TextStyle(
+                  color: dialogSigo.inkPrimary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+                decoration: const InputDecoration(
+                  prefixText: 'R\$ ',
+                  labelText: 'Orçamento Previsto (R\$)',
+                  border: OutlineInputBorder(),
+                ),
               ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(),
-            child: const Text('Cancelar'),
+            ],
           ),
-          FilledButton(
-            onPressed: () async {
-              final text = controller.text.replaceAll(',', '.').trim();
-              final valorDouble = double.tryParse(text) ?? 0.0;
-              final cents = (valorDouble * 100).round();
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(),
+              child: const Text('Cancelar'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: dialogSigo.actionBlue,
+                foregroundColor: dialogSigo.onAccent,
+              ),
+              onPressed: () async {
+                final text = controller.text.replaceAll(',', '.').trim();
+                final valorDouble = double.tryParse(text) ?? 0.0;
+                final cents = (valorDouble * 100).round();
 
-              Navigator.of(dialogCtx).pop();
+                Navigator.of(dialogCtx).pop();
 
-              final sucesso = await ref
-                  .read(custos360ControllerProvider)
-                  .atualizarOrcamentoLote(
-                    construtoraId: widget.construtoraId,
-                    obraId: widget.obraId,
-                    loteId: widget.loteId,
-                    orcamentoPrevistoCents: cents,
-                  );
-
-              if (context.mounted) {
-                if (sucesso) {
-                  ref.invalidate(
-                    resumoCustosObraStreamProvider((
+                final sucesso = await ref
+                    .read(custos360ControllerProvider)
+                    .atualizarOrcamentoLote(
                       construtoraId: widget.construtoraId,
                       obraId: widget.obraId,
-                    )),
-                  );
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Orçamento previsto atualizado com sucesso!',
+                      loteId: widget.loteId,
+                      orcamentoPrevistoCents: cents,
+                    );
+
+                if (context.mounted) {
+                  final sigo = context.sigoTheme;
+                  if (sucesso) {
+                    ref.invalidate(
+                      resumoCustosObraStreamProvider((
+                        construtoraId: widget.construtoraId,
+                        obraId: widget.obraId,
+                      )),
+                    );
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Orçamento previsto atualizado com sucesso!',
+                          style: TextStyle(color: sigo.lotOnTimeInk),
+                        ),
+                        backgroundColor: sigo.isDark
+                            ? sigo.surfaceElevated
+                            : sigo.lotOnTimeBg,
                       ),
-                      backgroundColor: Colors.green,
-                    ),
-                  );
-                } else {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Falha ao atualizar orçamento.'),
-                      backgroundColor: Colors.red,
-                    ),
-                  );
+                    );
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Falha ao atualizar orçamento.',
+                          style: TextStyle(color: sigo.lotDelayedInk),
+                        ),
+                        backgroundColor: sigo.isDark
+                            ? sigo.surfaceElevated
+                            : sigo.lotDelayedBg,
+                      ),
+                    );
+                  }
                 }
-              }
-            },
-            child: const Text('Salvar Meta'),
-          ),
-        ],
-      ),
+              },
+              child: const Text('Salvar Meta'),
+            ),
+          ],
+        );
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final loteCusto = ref.watch(
       loteCustoConsolidadoProvider((
         construtoraId: widget.construtoraId,
@@ -195,9 +217,13 @@ class _LoteCustoDetalheScreenState extends ConsumerState<LoteCustoDetalheScreen>
               const SizedBox(height: 20),
 
               // 4 Cubos do Lote
-              const Text(
+              Text(
                 'Composição dos 4 Cubos do Lote',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: sigo.inkPrimary,
+                ),
               ),
               const SizedBox(height: 12),
 
@@ -248,9 +274,13 @@ class _LoteCustoDetalheScreenState extends ConsumerState<LoteCustoDetalheScreen>
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Text(
+                Text(
                   'Extrato Analítico de Lançamentos',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: sigo.inkPrimary,
+                  ),
                 ),
                 TextButton.icon(
                   onPressed: () =>
@@ -266,8 +296,10 @@ class _LoteCustoDetalheScreenState extends ConsumerState<LoteCustoDetalheScreen>
               controller: _tabController,
               isScrollable: true,
               tabAlignment: TabAlignment.start,
-              labelColor: Theme.of(context).colorScheme.primary,
-              unselectedLabelColor: Colors.grey,
+              labelColor: sigo.actionBlue,
+              unselectedLabelColor: sigo.inkSecondary,
+              indicatorColor: sigo.actionBlue,
+              dividerColor: sigo.borderHairline,
               tabs: const [
                 Tab(text: 'Todos'),
                 Tab(text: 'Materiais'),
@@ -305,25 +337,35 @@ class _LoteCustoDetalheScreenState extends ConsumerState<LoteCustoDetalheScreen>
   }
 
   Widget _buildHeaderLote(BuildContext context, CustoLoteConsolidado lote) {
-    Color corBadge;
-    String textoBadge;
+    final sigo = context.sigoTheme;
+    final Color corBadge;
+    final Color bgBadge;
+    final String textoBadge;
     if (lote.estourado) {
-      corBadge = Colors.red.shade700;
+      corBadge = sigo.lotDelayedInk;
+      bgBadge = sigo.lotDelayedBg;
       textoBadge = 'Orçamento Estourado';
     } else if (lote.emAlerta) {
-      corBadge = Colors.orange.shade800;
+      corBadge = sigo.lotPausedInk;
+      bgBadge = sigo.lotPausedBg;
       textoBadge = 'Alerta Orçamentário (>=85%)';
     } else if (lote.orcamentoPrevistoCents > 0) {
-      corBadge = Colors.green.shade700;
+      corBadge = sigo.lotOnTimeInk;
+      bgBadge = sigo.lotOnTimeBg;
       textoBadge = 'Dentro do Orçamento';
     } else {
-      corBadge = Colors.grey.shade600;
+      corBadge = sigo.inkSecondary;
+      bgBadge = sigo.surfaceElevated;
       textoBadge = 'Sem Meta Definida';
     }
 
     return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: sigo.isDark ? 0 : 2,
+      color: sigo.surfaceRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: sigo.borderHairline),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(20.0),
         child: Column(
@@ -336,7 +378,7 @@ class _LoteCustoDetalheScreenState extends ConsumerState<LoteCustoDetalheScreen>
                   'Custo Acumulado do Lote',
                   style: TextStyle(
                     fontSize: 14,
-                    color: Colors.grey.shade700,
+                    color: sigo.inkSecondary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -346,9 +388,12 @@ class _LoteCustoDetalheScreenState extends ConsumerState<LoteCustoDetalheScreen>
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: corBadge.withValues(alpha: 0.12),
+                    color: bgBadge,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: corBadge, width: 0.8),
+                    border: Border.all(
+                      color: corBadge.withValues(alpha: 0.35),
+                      width: 0.8,
+                    ),
                   ),
                   child: Text(
                     textoBadge,
@@ -367,10 +412,11 @@ class _LoteCustoDetalheScreenState extends ConsumerState<LoteCustoDetalheScreen>
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.primary,
+                color: sigo.actionBlue,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
-            const Divider(height: 24),
+            Divider(height: 24, color: sigo.borderHairline),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -381,15 +427,17 @@ class _LoteCustoDetalheScreenState extends ConsumerState<LoteCustoDetalheScreen>
                       'Meta Orçamentária',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey.shade600,
+                        color: sigo.inkSecondary,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       _formatarMoeda(lote.orcamentoPrevistoCents),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
+                        color: sigo.inkPrimary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -403,7 +451,7 @@ class _LoteCustoDetalheScreenState extends ConsumerState<LoteCustoDetalheScreen>
                           : 'Saldo Restante',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey.shade600,
+                        color: sigo.inkSecondary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -413,8 +461,9 @@ class _LoteCustoDetalheScreenState extends ConsumerState<LoteCustoDetalheScreen>
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
                         color: lote.temDesvioPositivo
-                            ? Colors.red.shade700
-                            : Colors.green.shade700,
+                            ? sigo.lotDelayedInk
+                            : sigo.lotOnTimeInk,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -426,7 +475,7 @@ class _LoteCustoDetalheScreenState extends ConsumerState<LoteCustoDetalheScreen>
               LinearProgressIndicator(
                 value: lote.percentualConsumido.clamp(0.0, 1.0),
                 color: corBadge,
-                backgroundColor: Colors.grey.shade200,
+                backgroundColor: sigo.borderHairline,
                 minHeight: 8,
                 borderRadius: BorderRadius.circular(4),
               ),
@@ -439,6 +488,7 @@ class _LoteCustoDetalheScreenState extends ConsumerState<LoteCustoDetalheScreen>
                     fontSize: 11,
                     color: corBadge,
                     fontWeight: FontWeight.w600,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
@@ -450,6 +500,7 @@ class _LoteCustoDetalheScreenState extends ConsumerState<LoteCustoDetalheScreen>
   }
 
   Widget _buildListaExtrato(List<ExtratoItemCusto> todos, CuboCusto? filtro) {
+    final sigo = context.sigoTheme;
     final filtrados = filtro != null
         ? todos.where((item) => item.cubo == filtro).toList()
         : todos;
@@ -459,13 +510,13 @@ class _LoteCustoDetalheScreenState extends ConsumerState<LoteCustoDetalheScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.inbox_outlined, size: 40, color: Colors.grey.shade400),
+            Icon(Icons.inbox_outlined, size: 40, color: sigo.inkDisabled),
             const SizedBox(height: 8),
             Text(
               filtro != null
                   ? 'Nenhum lançamento no cubo ${filtro.label}.'
                   : 'Nenhum lançamento de custo encontrado para este lote.',
-              style: TextStyle(color: Colors.grey.shade600),
+              style: TextStyle(color: sigo.inkSecondary),
             ),
           ],
         ),
@@ -474,46 +525,40 @@ class _LoteCustoDetalheScreenState extends ConsumerState<LoteCustoDetalheScreen>
 
     return ListView.separated(
       itemCount: filtrados.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
+      separatorBuilder: (_, _) => Divider(height: 1, color: sigo.borderHairline),
       itemBuilder: (context, index) {
         final item = filtrados[index];
-        final (cor, icone) = switch (item.cubo) {
-          CuboCusto.material => (
-            Colors.orange.shade700,
-            Icons.inventory_2_outlined,
-          ),
-          CuboCusto.maoDeObra => (Colors.blue.shade700, Icons.groups_outlined),
-          CuboCusto.despesaDireta => (
-            Colors.purple.shade700,
-            Icons.receipt_long_outlined,
-          ),
-          CuboCusto.rateioIndireto => (
-            Colors.teal.shade700,
-            Icons.pie_chart_outline_rounded,
-          ),
-        };
+        final cor = CuboCustoCard.corParaCubo(item.cubo, sigo);
+        final icone = CuboCustoCard.iconeParaCubo(item.cubo);
 
         return ListTile(
           leading: CircleAvatar(
-            backgroundColor: cor.withValues(alpha: 0.12),
+            backgroundColor: cor.withValues(alpha: 0.14),
             child: Icon(icone, color: cor, size: 20),
           ),
           title: Text(
             item.descricao,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: 14,
+              color: sigo.inkPrimary,
+            ),
           ),
           subtitle: Text(
             '${_formatarData(item.data)}${item.documentoReferencia != null ? " • Doc: ${item.documentoReferencia}" : ""}${item.responsavelNome != null ? " • ${item.responsavelNome}" : ""}',
-            style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+            style: TextStyle(
+              fontSize: 11,
+              color: sigo.inkSecondary,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
           ),
           trailing: Text(
             _formatarMoeda(item.valorCents),
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 14,
-              color: item.valorCents < 0
-                  ? Colors.green.shade700
-                  : Colors.black87,
+              color: item.valorCents < 0 ? sigo.lotOnTimeInk : sigo.inkPrimary,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         );

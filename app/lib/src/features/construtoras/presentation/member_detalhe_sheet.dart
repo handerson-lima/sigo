@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../design_system/sigo_theme.dart';
 import '../../authentication/data/user_repository.dart';
 import '../../obras/data/obra_members_repository.dart';
 import '../../obras/domain/obra.dart';
@@ -39,13 +40,16 @@ class MemberDetalheSheet extends ConsumerWidget {
       construtoraId: construtoraId,
       membro: membro,
     );
+    final sigo = context.sigoTheme;
     final isDesktop = MediaQuery.sizeOf(context).width >= 800;
     if (isDesktop) {
       return showDialog<void>(
         context: context,
         builder: (context) => Dialog(
+          backgroundColor: sigo.surfaceRaised,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: sigo.borderHairline),
           ),
           child: SizedBox(
             width: 480,
@@ -63,7 +67,7 @@ class MemberDetalheSheet extends ConsumerWidget {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: sigo.surfaceRaised,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -86,6 +90,7 @@ class MemberDetalheSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     final key = (construtoraId: construtoraId, uid: membro.uid);
     final vinculoAsync = ref.watch(memberDetalheProvider(key));
     final meta = ref.watch(contagemObrasMetaProvider(construtoraId));
@@ -122,6 +127,7 @@ class MemberDetalheSheet extends ConsumerWidget {
                     'Detalhe de $_titulo',
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
+                      color: sigo.inkPrimary,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -129,7 +135,7 @@ class MemberDetalheSheet extends ConsumerWidget {
                 ),
                 IconButton(
                   autofocus: true,
-                  icon: const Icon(Icons.close),
+                  icon: Icon(Icons.close, color: sigo.inkSecondary),
                   tooltip: 'Fechar',
                   onPressed: () => Navigator.of(context).pop(),
                 ),
@@ -140,14 +146,17 @@ class MemberDetalheSheet extends ConsumerWidget {
               'Vínculo construtora',
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w600,
+                color: sigo.inkPrimary,
               ),
             ),
             const SizedBox(height: 8),
             Card(
-              elevation: 1,
+              elevation: 0,
+              color: sigo.surfaceElevated,
               margin: EdgeInsets.zero,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: sigo.borderHairline),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(12),
@@ -159,6 +168,7 @@ class MemberDetalheSheet extends ConsumerWidget {
               'Loteamentos vinculados',
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w600,
+                color: sigo.inkPrimary,
               ),
             ),
             const SizedBox(height: 4),
@@ -168,6 +178,7 @@ class MemberDetalheSheet extends ConsumerWidget {
               'Ações',
               style: theme.textTheme.titleSmall?.copyWith(
                 fontWeight: FontWeight.w600,
+                color: sigo.inkPrimary,
               ),
             ),
             const SizedBox(height: 4),
@@ -179,6 +190,12 @@ class MemberDetalheSheet extends ConsumerWidget {
                   runSpacing: 8,
                   children: [
                     FilledButton.tonal(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: sigo.actionBlue,
+                        foregroundColor: sigo.onAccent,
+                        disabledBackgroundColor: sigo.borderHairline,
+                        disabledForegroundColor: sigo.inkDisabled,
+                      ),
                       onPressed: vinculo?.isActive == true
                           ? () => AtribuirObraDialog.show(
                               context: context,
@@ -189,6 +206,10 @@ class MemberDetalheSheet extends ConsumerWidget {
                       child: const Text('Atribuir ao loteamento'),
                     ),
                     OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: sigo.inkPrimary,
+                        side: BorderSide(color: sigo.borderHairline),
+                      ),
                       onPressed: vinculo != null
                           ? () => _mostrarTrocarCargoDialog(
                               context,
@@ -201,9 +222,9 @@ class MemberDetalheSheet extends ConsumerWidget {
                     ),
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: theme.colorScheme.error,
+                        foregroundColor: sigo.danger,
                         side: BorderSide(
-                          color: theme.colorScheme.error.withValues(alpha: 0.5),
+                          color: sigo.danger.withValues(alpha: 0.5),
                         ),
                       ),
                       onPressed: vinculo?.isActive == true
@@ -252,6 +273,7 @@ class MemberDetalheSheet extends ConsumerWidget {
           );
         }
         final theme = Theme.of(context);
+        final sigo = context.sigoTheme;
         final cargo = rotuloCargoFlags(
           isOwner: member.isOwner,
           isAdmin: member.isAdmin,
@@ -274,11 +296,16 @@ class MemberDetalheSheet extends ConsumerWidget {
                     label: cargo,
                   ),
                 ),
-                _statusChip(status, member.isActive),
+                _statusChip(sigo, status, member.isActive),
               ],
             ),
             const SizedBox(height: 8),
-            Text(desde, style: theme.textTheme.bodySmall),
+            Text(
+              desde,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: sigo.inkSecondary,
+              ),
+            ),
             if (!member.isActive) ...[
               const SizedBox(height: 8),
               Semantics(
@@ -289,14 +316,14 @@ class MemberDetalheSheet extends ConsumerWidget {
                     Icon(
                       Icons.warning_amber_rounded,
                       size: 18,
-                      color: Colors.orange.shade800,
+                      color: sigo.lotPausedInk,
                     ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         'Ative na construtora primeiro',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.orange.shade900,
+                          color: sigo.lotPausedInk,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -337,10 +364,12 @@ class MemberDetalheSheet extends ConsumerWidget {
     );
   }
 
-  Widget _statusChip(String status, bool ativo) {
-    final bg = ativo ? const Color(0xFFECFDF5) : Colors.grey.shade100;
-    final border = ativo ? const Color(0xFF10B981) : Colors.grey.shade400;
-    final ink = ativo ? const Color(0xFF065F46) : Colors.grey.shade700;
+  Widget _statusChip(SigoThemeExtension sigo, String status, bool ativo) {
+    final bg = ativo ? sigo.lotOnTimeBg : sigo.surfaceBase;
+    final border = ativo
+        ? sigo.lotOnTimeInk.withValues(alpha: 0.35)
+        : sigo.borderHairline;
+    final ink = ativo ? sigo.lotOnTimeInk : sigo.inkSecondary;
     final icon = ativo
         ? Icons.check_circle_outline
         : Icons.remove_circle_outline;
@@ -546,9 +575,11 @@ class MemberDetalheSheet extends ConsumerWidget {
       textoObras = '• $nomes';
     }
 
+    final sigo = context.sigoTheme;
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
+        backgroundColor: sigo.surfaceRaised,
         title: Text('Desativar $identificador?'),
         content: SingleChildScrollView(
           child: Column(
@@ -561,9 +592,9 @@ class MemberDetalheSheet extends ConsumerWidget {
               ),
               if (obrasAfetadas.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Text(
+                const Text(
                   'Loteamentos afetados:',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  style: TextStyle(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 4),
                 Text(textoObras),
@@ -578,7 +609,10 @@ class MemberDetalheSheet extends ConsumerWidget {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
+              backgroundColor: sigo.danger,
+              foregroundColor: sigo.isDark
+                  ? sigo.surfaceBase
+                  : sigo.surfaceRaised,
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Desativar'),
@@ -597,8 +631,9 @@ class MemberDetalheSheet extends ConsumerWidget {
       barrierDismissible: false,
       builder: (_) => PopScope(
         canPop: false,
-        child: const AlertDialog(
-          content: Row(
+        child: AlertDialog(
+          backgroundColor: sigo.surfaceRaised,
+          content: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               CircularProgressIndicator(),
@@ -686,9 +721,11 @@ class MemberDetalheSheet extends ConsumerWidget {
         ? obra.name
         : 'Loteamento ${obra.id}';
 
+    final sigo = context.sigoTheme;
     final confirmar = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
+        backgroundColor: sigo.surfaceRaised,
         title: Text('Remover de $obraNome?'),
         content: Text(
           'Remover $identificador de $obraNome? '
@@ -701,7 +738,10 @@ class MemberDetalheSheet extends ConsumerWidget {
           ),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
+              backgroundColor: sigo.danger,
+              foregroundColor: sigo.isDark
+                  ? sigo.surfaceBase
+                  : sigo.surfaceRaised,
             ),
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text('Remover'),

@@ -37,19 +37,21 @@ class LoteamentosListScreen extends ConsumerWidget {
         .watch(userActiveObraIdsProvider(construtoraId))
         .value;
 
+    final sigo = context.sigoTheme;
+
     return SigoLayout(
       title: 'Loteamentos',
       activeRoute: '/construtoras/$construtoraId/loteamentos',
       actions: [
         if (admin) ...[
           IconButton(
-            icon: const Icon(Icons.file_upload, color: Colors.black54),
+            icon: Icon(Icons.file_upload, color: sigo.focusHeader),
             tooltip: 'Importar DXF/DWF',
             onPressed: () =>
                 context.go('/construtoras/$construtoraId/loteamentos/import'),
           ),
           IconButton(
-            icon: const Icon(Icons.add_business, color: Colors.black54),
+            icon: Icon(Icons.add_business, color: sigo.focusHeader),
             tooltip: 'Novo Loteamento',
             onPressed: () {
               showDialog(

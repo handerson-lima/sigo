@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../design_system/sigo_theme.dart';
 import '../data/rh_repository.dart';
 import '../domain/equipe.dart';
 import '../domain/funcionario.dart';
@@ -134,10 +135,16 @@ class _EquipeFormDialogState extends ConsumerState<EquipeFormDialog> {
       }
     } catch (e) {
       if (mounted) {
+        final sigo = context.sigoTheme;
         final msg = 'Erro ao salvar equipe: $e';
         setState(() => _errorMessage = msg);
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          SnackBar(content: Text(msg), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(msg, style: TextStyle(color: sigo.lotDelayedInk)),
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotDelayedBg,
+          ),
         );
       }
     } finally {
@@ -147,6 +154,7 @@ class _EquipeFormDialogState extends ConsumerState<EquipeFormDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final equipesAsync = ref.watch(equipesStreamProvider(widget.construtoraId));
     final funcionariosAsync = ref.watch(
       funcionariosStreamProvider(widget.construtoraId),
@@ -162,10 +170,14 @@ class _EquipeFormDialogState extends ConsumerState<EquipeFormDialog> {
         activeFuncionarios.any((f) => f.id == _selectedLeaderId);
 
     return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      backgroundColor: sigo.surfaceRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: sigo.borderHairline),
+      ),
       title: Row(
         children: [
-          const Icon(Icons.groups, color: Colors.indigo),
+          Icon(Icons.groups, color: sigo.actionBlue),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -251,14 +263,16 @@ class _EquipeFormDialogState extends ConsumerState<EquipeFormDialog> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.red.shade50,
+                      color: sigo.lotDelayedBg,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.red.shade200),
+                      border: Border.all(
+                        color: sigo.lotDelayedInk.withValues(alpha: 0.35),
+                      ),
                     ),
                     child: Text(
                       _errorMessage!,
                       style: TextStyle(
-                        color: Colors.red.shade800,
+                        color: sigo.lotDelayedInk,
                         fontSize: 13,
                       ),
                     ),
@@ -276,16 +290,20 @@ class _EquipeFormDialogState extends ConsumerState<EquipeFormDialog> {
         ),
         ElevatedButton.icon(
           key: const Key('btn_save_equipe_form'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: sigo.actionBlue,
+            foregroundColor: sigo.onAccent,
+          ),
           onPressed: _isSaving
               ? null
               : () => _handleSave(existingEquipes, activeFuncionarios),
           icon: _isSaving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: sigo.onAccent,
                   ),
                 )
               : const Icon(Icons.check),

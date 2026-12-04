@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../design_system/sigo_theme.dart';
 import '../data/validacao_repository.dart';
 import '../domain/validacao_template.dart';
 
@@ -106,6 +107,7 @@ class _TemplateFormDialogState extends ConsumerState<TemplateFormDialog> {
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setDlgState) {
+            final dialogSigo = ctx.sigoTheme;
             return AlertDialog(
               title: const Text('Configurar Item do Checklist'),
               content: SingleChildScrollView(
@@ -157,6 +159,10 @@ class _TemplateFormDialogState extends ConsumerState<TemplateFormDialog> {
                   child: const Text('Cancelar'),
                 ),
                 ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: dialogSigo.actionBlue,
+                    foregroundColor: dialogSigo.onAccent,
+                  ),
                   onPressed: () {
                     if (tituloCtrl.text.trim().isNotEmpty) {
                       setState(() {
@@ -187,12 +193,18 @@ class _TemplateFormDialogState extends ConsumerState<TemplateFormDialog> {
   }
 
   Future<void> _salvar() async {
+    final sigo = context.sigoTheme;
     if (!_formKey.currentState!.validate()) return;
     if (_itens.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Adicione pelo menos 1 item ao checklist do template.'),
-          backgroundColor: Colors.red,
+        SnackBar(
+          content: Text(
+            'Adicione pelo menos 1 item ao checklist do template.',
+            style: TextStyle(color: sigo.lotDelayedInk),
+          ),
+          backgroundColor: sigo.isDark
+              ? sigo.surfaceElevated
+              : sigo.lotDelayedBg,
         ),
       );
       return;
@@ -230,8 +242,11 @@ class _TemplateFormDialogState extends ConsumerState<TemplateFormDialog> {
               existente != null
                   ? 'Template atualizado para versão $novaVersao com sucesso!'
                   : 'Template criado com sucesso!',
+              style: TextStyle(color: sigo.lotOnTimeInk),
             ),
-            backgroundColor: Colors.green,
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotOnTimeBg,
           ),
         );
       }
@@ -239,8 +254,13 @@ class _TemplateFormDialogState extends ConsumerState<TemplateFormDialog> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erro ao salvar template: $e'),
-            backgroundColor: Colors.red,
+            content: Text(
+              'Erro ao salvar template: $e',
+              style: TextStyle(color: sigo.lotDelayedInk),
+            ),
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotDelayedBg,
           ),
         );
       }
@@ -251,10 +271,15 @@ class _TemplateFormDialogState extends ConsumerState<TemplateFormDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final existente = widget.templateExistente;
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      backgroundColor: sigo.surfaceRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: sigo.borderHairline),
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 650, maxHeight: 750),
         child: Padding(
@@ -268,7 +293,7 @@ class _TemplateFormDialogState extends ConsumerState<TemplateFormDialog> {
                   children: [
                     Icon(
                       existente != null ? Icons.edit_note : Icons.add_task,
-                      color: Theme.of(context).primaryColor,
+                      color: sigo.actionBlue,
                       size: 28,
                     ),
                     const SizedBox(width: 12),
@@ -277,8 +302,11 @@ class _TemplateFormDialogState extends ConsumerState<TemplateFormDialog> {
                         existente != null
                             ? 'Editar Template (Criar v${existente.version + 1})'
                             : 'Novo Template de Validação',
-                        style: Theme.of(context).textTheme.titleLarge
-                            ?.copyWith(fontWeight: FontWeight.bold),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: sigo.inkPrimary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
                     IconButton(
@@ -343,9 +371,13 @@ class _TemplateFormDialogState extends ConsumerState<TemplateFormDialog> {
                         children: [
                           Text(
                             'Itens de Verificação (${_itens.length})',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
+                              color: sigo.inkPrimary,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                           TextButton.icon(
@@ -360,11 +392,15 @@ class _TemplateFormDialogState extends ConsumerState<TemplateFormDialog> {
                         Container(
                           padding: const EdgeInsets.all(16),
                           decoration: BoxDecoration(
-                            color: Colors.grey[100],
+                            color: sigo.surfaceElevated,
                             borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: sigo.borderHairline),
                           ),
-                          child: const Center(
-                            child: Text('Nenhum item adicionado ao checklist.'),
+                          child: Center(
+                            child: Text(
+                              'Nenhum item adicionado ao checklist.',
+                              style: TextStyle(color: sigo.inkSecondary),
+                            ),
                           ),
                         )
                       else
@@ -384,19 +420,34 @@ class _TemplateFormDialogState extends ConsumerState<TemplateFormDialog> {
                             final item = _itens[index];
                             return Card(
                               key: ValueKey(item.id),
+                              elevation: 0,
+                              color: sigo.surfaceElevated,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                                side: BorderSide(color: sigo.borderHairline),
+                              ),
                               margin: const EdgeInsets.only(bottom: 8),
                               child: ListTile(
                                 leading: CircleAvatar(
                                   radius: 14,
+                                  backgroundColor: sigo.infoBg,
                                   child: Text(
                                     '${index + 1}',
-                                    style: const TextStyle(fontSize: 12),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: sigo.infoInk,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
                                   ),
                                 ),
                                 title: Text(
                                   item.titulo,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontWeight: FontWeight.w600,
+                                    color: sigo.inkPrimary,
                                   ),
                                 ),
                                 subtitle: Text(
@@ -407,6 +458,7 @@ class _TemplateFormDialogState extends ConsumerState<TemplateFormDialog> {
                                             : 'Sem foto mandatória'),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(color: sigo.inkSecondary),
                                 ),
                                 trailing: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -416,10 +468,10 @@ class _TemplateFormDialogState extends ConsumerState<TemplateFormDialog> {
                                       onPressed: () => _editarItem(index),
                                     ),
                                     IconButton(
-                                      icon: const Icon(
+                                      icon: Icon(
                                         Icons.delete,
                                         size: 20,
-                                        color: Colors.red,
+                                        color: sigo.danger,
                                       ),
                                       onPressed: () => _removerItem(index),
                                     ),
@@ -444,12 +496,19 @@ class _TemplateFormDialogState extends ConsumerState<TemplateFormDialog> {
                     ),
                     const SizedBox(width: 12),
                     ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: sigo.actionBlue,
+                        foregroundColor: sigo.onAccent,
+                      ),
                       onPressed: _salvando ? null : _salvar,
                       icon: _salvando
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 16,
                               height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: sigo.onAccent,
+                              ),
                             )
                           : const Icon(Icons.check),
                       label: Text(

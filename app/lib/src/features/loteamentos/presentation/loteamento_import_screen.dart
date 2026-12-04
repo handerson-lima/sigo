@@ -5,6 +5,7 @@ import 'package:flutter_dropzone/flutter_dropzone.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../design_system/sigo_theme.dart';
 import '../../authentication/data/auth_repository.dart';
 import '../data/loteamento_repository.dart';
 import '../data/loteamentos_import_repository.dart';
@@ -178,6 +179,7 @@ class _LoteamentoImportScreenState
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final loteamentosAsync = ref.watch(
       watchLoteamentosProvider((construtoraId: widget.construtoraId)),
     );
@@ -318,12 +320,12 @@ class _LoteamentoImportScreenState
                                 ),
                                 decoration: BoxDecoration(
                                   color: _isHighlighted
-                                      ? Colors.blue.withValues(alpha: 0.1)
-                                      : Colors.grey[100],
+                                      ? sigo.actionBlue.withValues(alpha: 0.12)
+                                      : sigo.surfaceElevated,
                                   border: Border.all(
                                     color: _isHighlighted
-                                        ? Colors.blue
-                                        : Colors.grey,
+                                        ? sigo.actionBlue
+                                        : sigo.borderControl,
                                     width: 2,
                                   ),
                                   borderRadius: BorderRadius.circular(12),
@@ -375,31 +377,36 @@ class _LoteamentoImportScreenState
                                           mainAxisAlignment:
                                               MainAxisAlignment.center,
                                           children: [
-                                            const Icon(
+                                            Icon(
                                               Icons.cloud_upload_outlined,
                                               size: 52,
-                                              color: Colors.grey,
+                                              color: sigo.inkDisabled,
                                             ),
                                             const SizedBox(height: 12),
-                                            const Text(
+                                            Text(
                                               'Arraste arquivos .pdf, .dxf ou .dwf aqui',
                                               style: TextStyle(
                                                 fontSize: 16,
-                                                color: Colors.black87,
+                                                color: sigo.inkPrimary,
                                               ),
                                               textAlign: TextAlign.center,
                                             ),
                                             const SizedBox(height: 4),
-                                            const Text(
+                                            Text(
                                               'Você pode selecionar vários PDFs para combinar no mesmo rascunho.',
                                               style: TextStyle(
                                                 fontSize: 13,
-                                                color: Colors.black54,
+                                                color: sigo.inkSecondary,
                                               ),
                                               textAlign: TextAlign.center,
                                             ),
                                             const SizedBox(height: 12),
                                             ElevatedButton.icon(
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor:
+                                                    sigo.actionBlue,
+                                                foregroundColor: sigo.onAccent,
+                                              ),
                                               onPressed: _pickFiles,
                                               icon: const Icon(
                                                 Icons.folder_open,
@@ -427,7 +434,11 @@ class _LoteamentoImportScreenState
                                       'Arquivos selecionados (${_selectedFiles.length})',
                                       style: Theme.of(
                                         context,
-                                      ).textTheme.titleSmall,
+                                      ).textTheme.titleSmall?.copyWith(
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
                                     ),
                                     TextButton(
                                       onPressed: () {
@@ -454,6 +465,12 @@ class _LoteamentoImportScreenState
                                       title: Text(file.filename),
                                       subtitle: Text(
                                         _formatBytes(file.bytes.length),
+                                        style: TextStyle(
+                                          color: sigo.inkSecondary,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
                                       ),
                                       trailing: IconButton(
                                         icon: const Icon(Icons.close),
@@ -474,6 +491,10 @@ class _LoteamentoImportScreenState
                       ),
                       const SizedBox(height: 20),
                       FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: sigo.actionBlue,
+                          foregroundColor: sigo.onAccent,
+                        ),
                         onPressed: canSubmit
                             ? () => _submitUpload(loteamentos)
                             : null,

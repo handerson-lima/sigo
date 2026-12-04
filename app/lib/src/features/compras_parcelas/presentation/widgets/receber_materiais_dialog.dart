@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../design_system/sigo_theme.dart';
 import '../../domain/compra_nf.dart';
 
 class ReceberMateriaisDialog extends StatefulWidget {
@@ -50,19 +51,25 @@ class _ReceberMateriaisDialogState extends State<ReceberMateriaisDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final itensPendentes = widget.compra.itens
         .where((i) => !i.isTotalmenteRecebido)
         .toList();
 
     return AlertDialog(
+      backgroundColor: sigo.surfaceRaised,
       title: Row(
         children: [
-          const Icon(Icons.inventory_2_outlined, color: Colors.blue),
+          Icon(Icons.inventory_2_outlined, color: sigo.actionBlue),
           const SizedBox(width: 8),
-          const Expanded(
+          Expanded(
             child: Text(
               'Receber Materiais no Almoxarifado',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+                color: sigo.inkPrimary,
+              ),
             ),
           ),
         ],
@@ -79,7 +86,7 @@ class _ReceberMateriaisDialogState extends State<ReceberMateriaisDialog> {
                 Text(
                   'NF ${widget.compra.numeroNf} - ${widget.compra.fornecedorNome}',
                   style: TextStyle(
-                    color: Colors.grey[700],
+                    color: sigo.inkSecondary,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -90,9 +97,12 @@ class _ReceberMateriaisDialogState extends State<ReceberMateriaisDialog> {
                   spacing: 8,
                   runSpacing: 4,
                   children: [
-                    const Text(
+                    Text(
                       'Itens faturados a receber:',
-                      style: TextStyle(fontWeight: FontWeight.w600),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: sigo.inkPrimary,
+                      ),
                     ),
                     TextButton.icon(
                       onPressed: _receberTudo,
@@ -103,13 +113,13 @@ class _ReceberMateriaisDialogState extends State<ReceberMateriaisDialog> {
                 ),
                 const Divider(),
                 if (itensPendentes.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Center(
                       child: Text(
                         'Todos os itens desta compra já foram recebidos no canteiro.',
                         style: TextStyle(
-                          color: Colors.green,
+                          color: sigo.lotOnTimeInk,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
@@ -127,13 +137,13 @@ class _ReceberMateriaisDialogState extends State<ReceberMateriaisDialog> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: item.isTotalmenteRecebido
-                              ? Colors.grey.withValues(alpha: 0.1)
-                              : Colors.blue.withValues(alpha: 0.05),
-                          borderRadius: BorderRadius.circular(8),
+                              ? sigo.surfaceElevated
+                              : sigo.infoBg,
+                          borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: item.isTotalmenteRecebido
-                                ? Colors.grey.shade300
-                                : Colors.blue.shade200,
+                                ? sigo.borderHairline
+                                : sigo.infoInk.withValues(alpha: 0.35),
                           ),
                         ),
                         child: Column(
@@ -145,21 +155,28 @@ class _ReceberMateriaisDialogState extends State<ReceberMateriaisDialog> {
                                 Expanded(
                                   child: Text(
                                     item.materialNome,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.bold,
+                                      color: sigo.inkPrimary,
                                     ),
                                   ),
                                 ),
                                 if (item.isTotalmenteRecebido)
-                                  const Chip(
+                                  Chip(
                                     label: Text(
                                       'Concluído',
                                       style: TextStyle(
                                         fontSize: 11,
-                                        color: Colors.green,
+                                        color: sigo.lotOnTimeInk,
+                                        fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                    backgroundColor: Color(0xFFE8F5E9),
+                                    backgroundColor: sigo.lotOnTimeBg,
+                                    side: BorderSide(
+                                      color: sigo.lotOnTimeInk.withValues(
+                                        alpha: 0.35,
+                                      ),
+                                    ),
                                     padding: EdgeInsets.zero,
                                     visualDensity: VisualDensity.compact,
                                   ),
@@ -170,13 +187,19 @@ class _ReceberMateriaisDialogState extends State<ReceberMateriaisDialog> {
                               'Faturado: ${item.quantidade} ${item.unidadeMedida} | Já Recebido: $jaRecebido | Saldo Pendente: $pendente',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: Colors.grey[700],
+                                color: sigo.inkSecondary,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                             if (!item.isTotalmenteRecebido) ...[
                               const SizedBox(height: 8),
                               TextFormField(
                                 controller: ctrl,
+                                style: const TextStyle(
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
                                 keyboardType:
                                     const TextInputType.numberWithOptions(
                                       decimal: true,
@@ -221,6 +244,10 @@ class _ReceberMateriaisDialogState extends State<ReceberMateriaisDialog> {
         ),
         if (itensPendentes.isNotEmpty)
           FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: sigo.actionBlue,
+              foregroundColor: sigo.onAccent,
+            ),
             onPressed: () {
               if (_formKey.currentState!.validate()) {
                 final resultado = <String, double>{};

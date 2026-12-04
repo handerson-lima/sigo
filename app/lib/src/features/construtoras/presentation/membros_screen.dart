@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../../obras/domain/obra.dart';
 import '../domain/membro.dart';
 import 'add_membro_dialog.dart';
@@ -76,19 +77,19 @@ class _MembrosScreenState extends ConsumerState<MembrosScreen> {
         msg.contains('permission denied');
   }
 
-  Widget _buildSkeleton() {
+  Widget _buildSkeleton(SigoThemeExtension sigo) {
     return ListView.builder(
       itemCount: 6,
       itemBuilder: (context, index) => ListTile(
         leading: CircleAvatar(
           radius: 20,
-          backgroundColor: Colors.grey.shade200,
+          backgroundColor: sigo.surfaceElevated,
         ),
         title: Container(
           height: 14,
           margin: const EdgeInsets.only(right: 80),
           decoration: BoxDecoration(
-            color: Colors.grey.shade200,
+            color: sigo.surfaceElevated,
             borderRadius: BorderRadius.circular(4),
           ),
         ),
@@ -96,7 +97,7 @@ class _MembrosScreenState extends ConsumerState<MembrosScreen> {
           height: 12,
           margin: const EdgeInsets.only(top: 6, right: 140),
           decoration: BoxDecoration(
-            color: Colors.grey.shade100,
+            color: sigo.borderHairline,
             borderRadius: BorderRadius.circular(4),
           ),
         ),
@@ -129,9 +130,13 @@ class _MembrosScreenState extends ConsumerState<MembrosScreen> {
     );
   }
 
-  Widget _buildAvisoPendentes(WidgetRef ref, String construtoraId) {
+  Widget _buildAvisoPendentes(
+    WidgetRef ref,
+    String construtoraId,
+    SigoThemeExtension sigo,
+  ) {
     return ListTile(
-      leading: Icon(Icons.warning_amber_rounded, color: Colors.orange.shade800),
+      leading: Icon(Icons.warning_amber_rounded, color: sigo.lotPausedInk),
       title: const Text('Não foi possível carregar as solicitações pendentes.'),
       trailing: TextButton(
         onPressed: () => ref.invalidate(pendingRequestsProvider(construtoraId)),
@@ -142,6 +147,7 @@ class _MembrosScreenState extends ConsumerState<MembrosScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final construtoraId = widget.construtoraId;
     final membrosAsync = ref.watch(membrosProvider(construtoraId));
     final pendingAsync = ref.watch(pendingRequestsProvider(construtoraId));
@@ -271,7 +277,7 @@ class _MembrosScreenState extends ConsumerState<MembrosScreen> {
                     obrasAtivasAsync,
                   ),
                   if (mostrarBannerPendente)
-                    _buildAvisoPendentes(ref, construtoraId),
+                    _buildAvisoPendentes(ref, construtoraId, sigo),
                   if (erroVinculos)
                     ListTile(
                       title: const Text(
@@ -288,7 +294,7 @@ class _MembrosScreenState extends ConsumerState<MembrosScreen> {
                       ),
                     )
                   else if (resultadoCarregando)
-                    SizedBox(height: 360, child: _buildSkeleton())
+                    SizedBox(height: 360, child: _buildSkeleton(sigo))
                   else if (semSelecaoDeObra)
                     const Center(
                       child: Padding(
@@ -321,7 +327,7 @@ class _MembrosScreenState extends ConsumerState<MembrosScreen> {
                 }
                 final ajustado = mostrarBannerPendente ? index - 2 : index - 1;
                 if (mostrarBannerPendente && index == 1) {
-                  return _buildAvisoPendentes(ref, construtoraId);
+                  return _buildAvisoPendentes(ref, construtoraId, sigo);
                 }
                 if (ajustado < pendentesFiltrados.length) {
                   final req = pendentesFiltrados[ajustado];
@@ -387,7 +393,7 @@ class _MembrosScreenState extends ConsumerState<MembrosScreen> {
             ),
           );
         },
-        loading: () => _buildSkeleton(),
+        loading: () => _buildSkeleton(sigo),
         error: (err, stack) {
           final negado = _isAccessDenied(err);
           final offline = !negado && _isOfflineError(err);

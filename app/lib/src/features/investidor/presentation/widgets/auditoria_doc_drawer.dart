@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../design_system/sigo_theme.dart';
 import '../../../authentication/data/auth_repository.dart';
 import '../../application/investidor_providers.dart';
 import '../../domain/investidor_models.dart';
@@ -35,20 +36,25 @@ class AuditoriaDocDrawer extends ConsumerStatefulWidget {
     Future<void> Function(String url)? onOpenUrl,
   }) {
     final width = MediaQuery.sizeOf(context).width;
+    final sigo = context.sigoTheme;
     if (width >= 720) {
       return showGeneralDialog<void>(
         context: context,
         barrierDismissible: true,
         barrierLabel: 'Fechar auditoria de documentos',
-        barrierColor: Colors.black54,
+        barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: 0.54),
         transitionDuration: const Duration(milliseconds: 220),
         pageBuilder: (dialogContext, _, _) {
+          final dialogSigo = dialogContext.sigoTheme;
           final panelWidth = math.min(540.0, width * 0.92);
           return Align(
             alignment: Alignment.centerRight,
             child: Material(
               elevation: 16,
-              color: Theme.of(dialogContext).colorScheme.surface,
+              color: dialogSigo.surfaceRaised,
+              shape: Border(
+                left: BorderSide(color: dialogSigo.borderHairline),
+              ),
               child: SafeArea(
                 child: SizedBox(
                   width: panelWidth,
@@ -83,6 +89,7 @@ class AuditoriaDocDrawer extends ConsumerStatefulWidget {
 
     return showModalBottomSheet<void>(
       context: context,
+      backgroundColor: sigo.surfaceRaised,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (sheetContext) {
@@ -153,13 +160,16 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
   void _showFeedback(String message, {bool isError = false}) {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
-    final colorScheme = Theme.of(context).colorScheme;
+    final sigo = context.sigoTheme;
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(message),
-          backgroundColor: isError ? colorScheme.error : null,
+          content: Text(
+            message,
+            style: isError ? TextStyle(color: sigo.onAccent) : null,
+          ),
+          backgroundColor: isError ? sigo.danger : null,
         ),
       );
   }
@@ -460,131 +470,136 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
         inv.uid: inv,
     };
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _buildHeader(context, docsAsync.value?.length ?? 0),
-        const Divider(height: 1),
-        Expanded(
-          child: docsAsync.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, _) => _buildErrorState(
-              context,
-              'Erro ao carregar documentos em análise: $error',
-            ),
-            data: (docs) {
-              if (docs.isEmpty) {
-                return _buildEmptyState(context);
-              }
-
-              final selectedDoc = _resolveSelectedDoc(docs);
-              if (_lastResolvedDocId != selectedDoc.id) {
-                final hadPreviousDoc = _lastResolvedDocId != null;
-                _lastResolvedDocId = selectedDoc.id;
-                if (hadPreviousDoc) {
-                  WidgetsBinding.instance.addPostFrameCallback((_) {
-                    if (!mounted) return;
-                    if (_lastResolvedDocId == selectedDoc.id) {
-                      _motivoController.clear();
-                      if (_motivoError != null) {
-                        setState(() => _motivoError = null);
-                      }
-                    }
-                  });
+    final sigo = context.sigoTheme;
+    return Material(
+      color: sigo.surfaceRaised,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildHeader(context, docsAsync.value?.length ?? 0),
+          Divider(height: 1, color: sigo.borderHairline),
+          Expanded(
+            child: docsAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) => _buildErrorState(
+                context,
+                'Erro ao carregar documentos em análise: $error',
+              ),
+              data: (docs) {
+                if (docs.isEmpty) {
+                  return _buildEmptyState(context);
                 }
-              }
-              final currentIndex = docs.indexWhere(
-                (item) => item.id == selectedDoc.id,
-              );
-              final investidor = investidoresPorUid[selectedDoc.investidorId];
 
-              if (selectedDoc.storagePath != _loadedStoragePath) {
-                _scheduleUrlLoad(selectedDoc.storagePath);
-              }
+                final selectedDoc = _resolveSelectedDoc(docs);
+                if (_lastResolvedDocId != selectedDoc.id) {
+                  final hadPreviousDoc = _lastResolvedDocId != null;
+                  _lastResolvedDocId = selectedDoc.id;
+                  if (hadPreviousDoc) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (!mounted) return;
+                      if (_lastResolvedDocId == selectedDoc.id) {
+                        _motivoController.clear();
+                        if (_motivoError != null) {
+                          setState(() => _motivoError = null);
+                        }
+                      }
+                    });
+                  }
+                }
+                final currentIndex = docs.indexWhere(
+                  (item) => item.id == selectedDoc.id,
+                );
+                final investidor = investidoresPorUid[selectedDoc.investidorId];
 
-              final isResolvingUrl =
-                  _loadingUrl || selectedDoc.storagePath != _loadedStoragePath;
+                if (selectedDoc.storagePath != _loadedStoragePath) {
+                  _scheduleUrlLoad(selectedDoc.storagePath);
+                }
 
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildQueueSelector(
-                    context,
-                    docs: docs,
-                    selectedDoc: selectedDoc,
-                    currentIndex: currentIndex < 0 ? 0 : currentIndex,
-                    investidoresPorUid: investidoresPorUid,
-                    isSubmitting: isSubmitting,
-                  ),
-                  const Divider(height: 1),
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _buildInvestidorCard(
-                            context,
-                            selectedDoc: selectedDoc,
-                            investidor: investidor,
-                          ),
-                          const SizedBox(height: 12),
-                          _buildDocumentoMetadataCard(
-                            context,
-                            selectedDoc: selectedDoc,
-                          ),
-                          const SizedBox(height: 12),
-                          _buildPreviewSection(
-                            context,
-                            selectedDoc: selectedDoc,
-                            isResolvingUrl: isResolvingUrl,
-                          ),
-                          const SizedBox(height: 16),
-                          TextField(
-                            controller: _motivoController,
-                            enabled: !isSubmitting,
-                            maxLines: 3,
-                            minLines: 2,
-                            decoration: InputDecoration(
-                              labelText: 'Motivo da rejeição',
-                              hintText:
-                                  'Descreva o motivo caso o documento precise ser reenviado',
-                              errorText: _motivoError,
-                              border: const OutlineInputBorder(),
+                final isResolvingUrl =
+                    _loadingUrl || selectedDoc.storagePath != _loadedStoragePath;
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildQueueSelector(
+                      context,
+                      docs: docs,
+                      selectedDoc: selectedDoc,
+                      currentIndex: currentIndex < 0 ? 0 : currentIndex,
+                      investidoresPorUid: investidoresPorUid,
+                      isSubmitting: isSubmitting,
+                    ),
+                    Divider(height: 1, color: sigo.borderHairline),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildInvestidorCard(
+                              context,
+                              selectedDoc: selectedDoc,
+                              investidor: investidor,
                             ),
-                            onChanged: (_) {
-                              if (_motivoError != null) {
-                                setState(() => _motivoError = null);
-                              }
-                            },
-                          ),
-                        ],
+                            const SizedBox(height: 12),
+                            _buildDocumentoMetadataCard(
+                              context,
+                              selectedDoc: selectedDoc,
+                            ),
+                            const SizedBox(height: 12),
+                            _buildPreviewSection(
+                              context,
+                              selectedDoc: selectedDoc,
+                              isResolvingUrl: isResolvingUrl,
+                            ),
+                            const SizedBox(height: 16),
+                            TextField(
+                              controller: _motivoController,
+                              enabled: !isSubmitting,
+                              maxLines: 3,
+                              minLines: 2,
+                              decoration: InputDecoration(
+                                labelText: 'Motivo da rejeição',
+                                hintText:
+                                    'Descreva o motivo caso o documento precise ser reenviado',
+                                errorText: _motivoError,
+                                border: const OutlineInputBorder(),
+                              ),
+                              onChanged: (_) {
+                                if (_motivoError != null) {
+                                  setState(() => _motivoError = null);
+                                }
+                              },
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  const Divider(height: 1),
-                  _buildActionBar(
-                    context,
-                    selectedDoc: selectedDoc,
-                    docs: docs,
-                    isSubmitting: isSubmitting,
-                  ),
-                ],
-              );
-            },
+                    Divider(height: 1, color: sigo.borderHairline),
+                    _buildActionBar(
+                      context,
+                      selectedDoc: selectedDoc,
+                      docs: docs,
+                      isSubmitting: isSubmitting,
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildHeader(BuildContext context, int queueCount) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
       child: Row(
         children: [
-          Icon(Icons.fact_check_outlined, color: theme.colorScheme.primary),
+          Icon(Icons.fact_check_outlined, color: sigo.actionBlue),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -594,13 +609,15 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
                   'Auditoria de Documentos',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w600,
+                    color: sigo.inkPrimary,
                   ),
                 ),
                 if (queueCount > 0)
                   Text(
                     '$queueCount ${queueCount == 1 ? 'documento pendente' : 'documentos pendentes'}',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: sigo.inkSecondary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
               ],
@@ -609,7 +626,7 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
           IconButton(
             tooltip: 'Fechar',
             onPressed: _closeDrawer,
-            icon: const Icon(Icons.close),
+            icon: Icon(Icons.close, color: sigo.inkSecondary),
           ),
         ],
       ),
@@ -625,11 +642,12 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
     required bool isSubmitting,
   }) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     final hasMultiple = docs.length > 1;
     final canNavigate = hasMultiple && !isSubmitting;
 
     return Container(
-      color: theme.colorScheme.surfaceContainerLowest,
+      color: sigo.surfaceElevated,
       padding: const EdgeInsets.fromLTRB(16, 8, 8, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -639,7 +657,10 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
               Expanded(
                 child: Text(
                   'Fila de análise (${currentIndex + 1}/${docs.length})',
-                  style: theme.textTheme.labelLarge,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: sigo.inkPrimary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
               IconButton(
@@ -696,6 +717,7 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
     required InvestidorProfile? investidor,
   }) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     final nome = (investidor?.nome.isNotEmpty ?? false)
         ? investidor!.nome
         : 'Investidor (${selectedDoc.investidorId})';
@@ -705,13 +727,18 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
 
     return Card(
       margin: EdgeInsets.zero,
+      color: sigo.surfaceElevated,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: sigo.borderHairline),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
             CircleAvatar(
-              backgroundColor: theme.colorScheme.primaryContainer,
-              foregroundColor: theme.colorScheme.onPrimaryContainer,
+              backgroundColor: sigo.infoBg,
+              foregroundColor: sigo.infoInk,
               child: const Icon(Icons.person_outline),
             ),
             const SizedBox(width: 12),
@@ -723,15 +750,22 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
                     nome,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w600,
+                      color: sigo.inkPrimary,
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(cpf, style: theme.textTheme.bodySmall),
+                  Text(
+                    cpf,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: sigo.inkPrimary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
                   if (investidor?.email.isNotEmpty ?? false)
                     Text(
                       investidor!.email,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
+                        color: sigo.inkSecondary,
                       ),
                     ),
                 ],
@@ -743,13 +777,34 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
     );
   }
 
+  ({Color bg, Color ink}) _statusDocColors(
+    StatusDoc status,
+    SigoThemeExtension sigo,
+  ) {
+    return switch (status) {
+      StatusDoc.aprovado => (bg: sigo.lotOnTimeBg, ink: sigo.lotOnTimeInk),
+      StatusDoc.rejeitado => (bg: sigo.lotDelayedBg, ink: sigo.lotDelayedInk),
+      StatusDoc.emAnalise || StatusDoc.pendente => (
+        bg: sigo.lotPausedBg,
+        ink: sigo.lotPausedInk,
+      ),
+    };
+  }
+
   Widget _buildDocumentoMetadataCard(
     BuildContext context, {
     required DocumentoInvestidor selectedDoc,
   }) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
+    final docStatusStyle = _statusDocColors(selectedDoc.status, sigo);
     return Card(
       margin: EdgeInsets.zero,
+      color: sigo.surfaceElevated,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: sigo.borderHairline),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -762,14 +817,18 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
                     selectedDoc.tipo.label,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w600,
+                      color: sigo.inkPrimary,
                     ),
                   ),
                 ),
                 Chip(
                   label: Text(selectedDoc.status.label),
-                  backgroundColor: Colors.orange.shade50,
+                  backgroundColor: docStatusStyle.bg,
+                  side: BorderSide(
+                    color: docStatusStyle.ink.withValues(alpha: 0.35),
+                  ),
                   labelStyle: TextStyle(
-                    color: Colors.orange.shade900,
+                    color: docStatusStyle.ink,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
@@ -788,6 +847,7 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
               icon: Icons.schedule_outlined,
               label: 'Enviado em:',
               value: _formatDateTime(selectedDoc.uploadedAt),
+              tabular: true,
             ),
           ],
         ),
@@ -801,13 +861,15 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
     required bool isResolvingUrl,
   }) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
 
     if (isResolvingUrl) {
       return Container(
         height: 200,
         decoration: BoxDecoration(
+          color: sigo.surfaceElevated,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: theme.colorScheme.outlineVariant),
+          border: Border.all(color: sigo.borderHairline),
         ),
         child: const Center(
           child: Column(
@@ -827,16 +889,17 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: theme.colorScheme.errorContainer),
-          color: theme.colorScheme.errorContainer.withValues(alpha: 0.2),
+          border: Border.all(color: sigo.lotDelayedInk.withValues(alpha: 0.45)),
+          color: sigo.lotDelayedBg,
         ),
         child: Column(
           children: [
-            Icon(Icons.broken_image_outlined, color: theme.colorScheme.error),
+            Icon(Icons.broken_image_outlined, color: sigo.danger),
             const SizedBox(height: 8),
             Text(
               _urlError ?? 'Não foi possível carregar o documento.',
               textAlign: TextAlign.center,
+              style: TextStyle(color: sigo.lotDelayedInk),
             ),
             const SizedBox(height: 8),
             TextButton.icon(
@@ -856,8 +919,8 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
         constraints: const BoxConstraints(minHeight: 200, maxHeight: 280),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: theme.colorScheme.outlineVariant),
-          color: theme.colorScheme.surfaceContainerLowest,
+          border: Border.all(color: sigo.borderHairline),
+          color: sigo.surfaceElevated,
         ),
         clipBehavior: Clip.antiAlias,
         child: Image.network(
@@ -876,7 +939,7 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
                   Icon(
                     Icons.image_not_supported_outlined,
                     size: 36,
-                    color: theme.colorScheme.onSurfaceVariant,
+                    color: sigo.inkSecondary,
                   ),
                   const SizedBox(height: 8),
                   const Text(
@@ -911,7 +974,11 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
 
     return Card(
       margin: EdgeInsets.zero,
-      color: theme.colorScheme.surfaceContainerLow,
+      color: sigo.surfaceElevated,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: sigo.borderHairline),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -922,7 +989,7 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
                 Icon(
                   Icons.picture_as_pdf_outlined,
                   size: 32,
-                  color: theme.colorScheme.error,
+                  color: sigo.danger,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -933,11 +1000,14 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
                         'Documento PDF',
                         style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w600,
+                          color: sigo.inkPrimary,
                         ),
                       ),
                       Text(
                         selectedDoc.nomeArquivo,
-                        style: theme.textTheme.bodySmall,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: sigo.inkPrimary,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ],
@@ -950,7 +1020,7 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
               url,
               maxLines: 2,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+                color: sigo.inkSecondary,
               ),
             ),
             const SizedBox(height: 10),
@@ -982,7 +1052,7 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
     required List<DocumentoInvestidor> docs,
     required bool isSubmitting,
   }) {
-    final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     return SafeArea(
       top: false,
       child: Padding(
@@ -995,14 +1065,17 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
                     ? null
                     : () => _rejeitarDocumento(selectedDoc, docs),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: theme.colorScheme.error,
-                  side: BorderSide(color: theme.colorScheme.error),
+                  foregroundColor: sigo.danger,
+                  side: BorderSide(color: sigo.danger),
                 ),
                 icon: isSubmitting
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: sigo.danger,
+                        ),
                       )
                     : const Icon(Icons.close),
                 label: const Text('Rejeitar'),
@@ -1014,13 +1087,17 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
                 onPressed: isSubmitting
                     ? null
                     : () => _aprovarDocumento(selectedDoc, docs),
+                style: FilledButton.styleFrom(
+                  backgroundColor: sigo.actionBlue,
+                  foregroundColor: sigo.onAccent,
+                ),
                 icon: isSubmitting
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: sigo.onAccent,
                         ),
                       )
                     : const Icon(Icons.check),
@@ -1035,6 +1112,7 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
 
   Widget _buildEmptyState(BuildContext context) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -1044,12 +1122,12 @@ class _AuditoriaDocDrawerState extends ConsumerState<AuditoriaDocDrawer> {
             Icon(
               Icons.check_circle_outline,
               size: 48,
-              color: theme.colorScheme.primary,
+              color: sigo.lotOnTimeInk,
             ),
             const SizedBox(height: 12),
             Text(
               'Nenhum documento aguardando análise.',
-              style: theme.textTheme.titleSmall,
+              style: theme.textTheme.titleSmall?.copyWith(color: sigo.inkPrimary),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),
@@ -1078,24 +1156,27 @@ class _MetadataRow extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
+  final bool tabular;
 
   const _MetadataRow({
     required this.icon,
     required this.label,
     required this.value,
+    this.tabular = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     return Row(
       children: [
-        Icon(icon, size: 16, color: theme.colorScheme.onSurfaceVariant),
+        Icon(icon, size: 16, color: sigo.inkSecondary),
         const SizedBox(width: 6),
         Text(
           '$label ',
           style: theme.textTheme.bodySmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+            color: sigo.inkSecondary,
           ),
         ),
         Expanded(
@@ -1103,6 +1184,10 @@ class _MetadataRow extends StatelessWidget {
             value,
             style: theme.textTheme.bodySmall?.copyWith(
               fontWeight: FontWeight.w500,
+              color: sigo.inkPrimary,
+              fontFeatures: tabular
+                  ? const [FontFeature.tabularFigures()]
+                  : null,
             ),
             overflow: TextOverflow.ellipsis,
           ),

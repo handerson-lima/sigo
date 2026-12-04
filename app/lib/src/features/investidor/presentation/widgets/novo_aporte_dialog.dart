@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../design_system/sigo_theme.dart';
 import '../../../lotes/domain/lote.dart';
 import '../../application/investidor_providers.dart';
 import '../../data/investidor_repository.dart';
@@ -416,11 +417,13 @@ class _NovoAporteDialogState extends ConsumerState<NovoAporteDialog> {
         isBloqueado && !_reativarInvestidorBloqueado;
     final calculo = _calcularPreview();
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
 
     final valorField = TextFormField(
       key: const ValueKey('novo_aporte_valor_field'),
       controller: _valorController,
       enabled: !_isSubmitting,
+      style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
       keyboardType: const TextInputType.numberWithOptions(
         decimal: true,
       ),
@@ -442,6 +445,7 @@ class _NovoAporteDialogState extends ConsumerState<NovoAporteDialog> {
       key: const ValueKey('novo_aporte_taxa_field'),
       controller: _taxaController,
       enabled: !_isSubmitting,
+      style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
       keyboardType: const TextInputType.numberWithOptions(
         decimal: true,
       ),
@@ -471,6 +475,7 @@ class _NovoAporteDialogState extends ConsumerState<NovoAporteDialog> {
         child: Text(
           _dateFormat.format(_dataInicio),
           overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
         ),
       ),
     );
@@ -479,6 +484,7 @@ class _NovoAporteDialogState extends ConsumerState<NovoAporteDialog> {
       key: const ValueKey('novo_aporte_prazo_field'),
       controller: _prazoController,
       enabled: !_isSubmitting,
+      style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
       keyboardType: TextInputType.number,
       decoration: const InputDecoration(
         labelText: 'Prazo (meses)',
@@ -495,6 +501,7 @@ class _NovoAporteDialogState extends ConsumerState<NovoAporteDialog> {
     );
 
     return AlertDialog(
+      backgroundColor: sigo.surfaceRaised,
       title: const Text('Novo Aporte'),
       content: SizedBox(
         width: 520,
@@ -567,12 +574,10 @@ class _NovoAporteDialogState extends ConsumerState<NovoAporteDialog> {
                     key: const ValueKey('novo_aporte_bloqueado_banner'),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.errorContainer.withValues(
-                        alpha: 0.55,
-                      ),
+                      color: sigo.lotDelayedBg,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: theme.colorScheme.error.withValues(alpha: 0.6),
+                        color: sigo.lotDelayedInk.withValues(alpha: 0.45),
                       ),
                     ),
                     child: Row(
@@ -580,7 +585,7 @@ class _NovoAporteDialogState extends ConsumerState<NovoAporteDialog> {
                       children: [
                         Icon(
                           Icons.warning_amber_rounded,
-                          color: theme.colorScheme.error,
+                          color: sigo.danger,
                           size: 20,
                         ),
                         const SizedBox(width: 8),
@@ -588,7 +593,7 @@ class _NovoAporteDialogState extends ConsumerState<NovoAporteDialog> {
                           child: Text(
                             'Este investidor está bloqueado. Para registrar um novo aporte, confirme a reativação e aprovação abaixo.',
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onErrorContainer,
+                              color: sigo.lotDelayedInk,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -631,7 +636,7 @@ class _NovoAporteDialogState extends ConsumerState<NovoAporteDialog> {
                         Expanded(
                           child: Text(
                             _lotesError!,
-                            style: TextStyle(color: theme.colorScheme.error),
+                            style: TextStyle(color: sigo.danger),
                           ),
                         ),
                         TextButton(
@@ -714,8 +719,10 @@ class _NovoAporteDialogState extends ConsumerState<NovoAporteDialog> {
                 const SizedBox(height: 16),
                 Card(
                   key: const ValueKey('novo_aporte_calculo_card'),
-                  color: theme.colorScheme.surfaceContainerHighest.withValues(
-                    alpha: 0.45,
+                  color: sigo.surfaceElevated,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(color: sigo.borderHairline),
                   ),
                   margin: EdgeInsets.zero,
                   child: Padding(
@@ -727,6 +734,7 @@ class _NovoAporteDialogState extends ConsumerState<NovoAporteDialog> {
                           'Simulação Automática',
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w600,
+                            color: sigo.inkPrimary,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -802,7 +810,7 @@ class _NovoAporteDialogState extends ConsumerState<NovoAporteDialog> {
                   Text(
                     _contratoError!,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.error,
+                      color: sigo.danger,
                     ),
                   ),
                 ],
@@ -811,7 +819,7 @@ class _NovoAporteDialogState extends ConsumerState<NovoAporteDialog> {
                   Text(
                     _submitError!,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.error,
+                      color: sigo.danger,
                     ),
                   ),
                 ],
@@ -832,11 +840,18 @@ class _NovoAporteDialogState extends ConsumerState<NovoAporteDialog> {
           onPressed: (_isSubmitting || submitBlockedByBloqueado)
               ? null
               : () => _confirmarAporte(investidores),
+          style: FilledButton.styleFrom(
+            backgroundColor: sigo.actionBlue,
+            foregroundColor: sigo.onAccent,
+          ),
           child: _isSubmitting
-              ? const SizedBox(
+              ? SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: sigo.onAccent,
+                  ),
                 )
               : const Text('Confirmar Aporte'),
         ),
@@ -859,9 +874,11 @@ class _CalculoLinha extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     final valueStyle = theme.textTheme.bodyMedium?.copyWith(
       fontWeight: highlight ? FontWeight.bold : FontWeight.w600,
-      color: highlight ? theme.colorScheme.primary : null,
+      color: highlight ? sigo.actionBlue : sigo.inkPrimary,
+      fontFeatures: const [FontFeature.tabularFigures()],
     );
 
     return LayoutBuilder(

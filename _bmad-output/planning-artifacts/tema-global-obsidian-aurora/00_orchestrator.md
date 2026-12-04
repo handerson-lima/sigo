@@ -55,17 +55,17 @@ Para economizar contexto e evitar edições colaterais durante a execução futu
 
 | ID | Épico | Título | Onda | Status |
 |---|---|---|---|---|
-| `THEME-1.1` | 1 | Evoluir `SigoThemeExtension` e `SigoTheme` com `lightTheme` (Aurora) e `darkTheme` (Obsidian) | 1 | `pending` |
-| `THEME-1.2` | 1 | Criar `sigoThemeModeProvider` global, unificar com `investidorThemeModeProvider` e conectar em `main.dart` | 1 | `pending` |
-| `THEME-2.1` | 2 | Reestilizar `SigoLayout`, `SigoSidebar` e `SigoBreadcrumbs` para Obsidian/Aurora | 2 | `pending` |
-| `THEME-2.2` | 2 | Reestilizar `SigoTopBar` (com alternador de tema, `LoteamentoSwitcher` e `_ChangePasswordDialog`), `SyncIndicator` e `NotificationsButton` | 2 | `pending` |
-| `THEME-2.3` | 2 | Migrar `SigoModuleCard`, `SigoEmptyState` e `SigoErrorState` para tokens temáticos | 2 | `pending` |
-| `THEME-3.1` | 3 | Migrar `features/construtoras` (listas, membros, sheets, dialogs e `role_chip.dart`) | 3 | `pending` |
-| `THEME-3.2` | 3 | Migrar `features/obras` (incluindo `fl_chart`) e `features/diario` | 3 | `pending` |
-| `THEME-3.3` | 3 | Migrar `features/loteamentos` (incluindo contraste GeoJSON) e `features/almoxarifado` | 3 | `pending` |
-| `THEME-4.1` | 4 | Migrar `features/compras_parcelas`, `features/fornecedores` e `features/financeiro` | 4 | `pending` |
-| `THEME-4.2` | 4 | Migrar `features/despesas_adm` e `features/custos_360` | 4 | `pending` |
-| `THEME-4.3` | 4 | Migrar `features/rh` (chamadas, apontamento, funcionários, equipes, rateio e custos) | 4 | `pending` |
-| `THEME-4.4` | 4 | Migrar `features/epi` e `features/validacao` | 4 | `pending` |
-| `THEME-5.1` | 5 | Migrar `admin_investidores_screen.dart`, widgets admin do investidor e `features/developer` | 5 | `pending` |
-| `THEME-5.2` | 5 | Auditoria final de cores hardcoded, testes de fumaça Dark/Light globais e validação completa (`flutter analyze` + `flutter test`) | 5 | `pending` |
+| `THEME-1.1` | 1 | Evoluir `SigoThemeExtension` e `SigoTheme` com `lightTheme` (Aurora) e `darkTheme` (Obsidian) | 1 | `done` |
+| `THEME-1.2` | 1 | Criar `sigoThemeModeProvider` global, unificar com `investidorThemeModeProvider` e conectar em `main.dart` | 1 | `done` |
+| `THEME-2.1` | 2 | Reestilizar `SigoLayout`, `SigoSidebar` e `SigoBreadcrumbs` para Obsidian/Aurora | 2 | `done` |
+| `THEME-2.2` | 2 | Reestilizar `SigoTopBar` (com alternador de tema, `LoteamentoSwitcher` e `_ChangePasswordDialog`), `SyncIndicator` e `NotificationsButton` | 2 | `done` |
+| `THEME-2.3` | 2 | Migrar `SigoModuleCard`, `SigoEmptyState` e `SigoErrorState` para tokens temáticos | 2 | `done` |
+| `THEME-3.1` | 3 | Migrar `features/construtoras` (listas, membros, sheets, dialogs e `role_chip.dart`) | 3 | `done` |
+| `THEME-3.2` | 3 | Migrar `features/obras` (incluindo `fl_chart`) e `features/diario` | 3 | `done` |
+| `THEME-3.3` | 3 | Migrar `features/loteamentos` (incluindo contraste GeoJSON) e `features/almoxarifado` | 3 | `done` |
+| `THEME-4.1` | 4 | Migrar `features/compras_parcelas`, `features/fornecedores` e `features/financeiro` | 4 | `done` |
+| `THEME-4.2` | 4 | Migrar `features/despesas_adm` e `features/custos_360` | 4 | `done` |
+| `THEME-4.3` | 4 | Migrar `features/rh` (chamadas, apontamento, funcionários, equipes, rateio e custos) | 4 | `done` |
+| `THEME-4.4` | 4 | Migrar `features/epi` e `features/validacao` | 4 | `done` |
+| `THEME-5.1` | 5 | Migrar `admin_investidores_screen.dart`, widgets admin do investidor e `features/developer` | 5 | `done` |
+| `THEME-5.2` | 5 | Auditoria final de cores hardcoded, testes de fumaça Dark/Light globais e validação completa (`flutter analyze` + `flutter test`) | 5 | `done` |

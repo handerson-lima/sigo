@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../design_system/sigo_theme.dart';
+import '../../../../design_system/sigo_theme_mode_provider.dart';
 
 /// Tokens visuais exclusivos do Portal do Investidor e da tela de Login.
 ///
@@ -333,7 +334,7 @@ abstract final class InvestidorTheme {
       textTheme: textTheme,
       extensions: <ThemeExtension<dynamic>>[
         ext,
-        SigoTheme.extension,
+        ext.isDark ? SigoTheme.darkExtension : SigoTheme.lightExtension,
       ],
       appBarTheme: AppBarTheme(
         backgroundColor: ext.isDark ? ext.surfaceBase : ext.heroStart,
@@ -483,25 +484,10 @@ abstract final class InvestidorTheme {
   }
 }
 
-/// Estado global de tema exclusivo para Login e Portal do Investidor.
-/// Inicia em `ThemeMode.dark` (Obsidian Private) para máximo impacto inicial.
-final investidorThemeModeProvider =
-    NotifierProvider<InvestidorThemeModeNotifier, ThemeMode>(
-      InvestidorThemeModeNotifier.new,
-    );
-
-class InvestidorThemeModeNotifier extends Notifier<ThemeMode> {
-  @override
-  ThemeMode build() => ThemeMode.dark;
-
-  void toggle() {
-    state = state == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
-  }
-
-  void setMode(ThemeMode mode) {
-    state = mode;
-  }
-}
+/// Estado global de tema unificado para Login, Portal do Investidor e ERP.
+/// Alias para `sigoThemeModeProvider`, mantendo retrocompatibilidade.
+typedef InvestidorThemeModeNotifier = SigoThemeModeNotifier;
+final investidorThemeModeProvider = sigoThemeModeProvider;
 
 /// Aplica `InvestidorTheme.darkTheme` ou `InvestidorTheme.lightTheme` a toda a
 /// subárvore sem interferir no `SigoTheme` do ERP operacional.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../design_system/sigo_theme.dart';
 import '../data/loteamentos_import_repository.dart';
 
 final draftStreamProvider = StreamProvider.family<Map<String, dynamic>?, String>((ref, draftId) {
@@ -26,6 +27,7 @@ class LoteamentoProcessingScreen extends ConsumerStatefulWidget {
 class _LoteamentoProcessingScreenState extends ConsumerState<LoteamentoProcessingScreen> {
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final draftStream = ref.watch(draftStreamProvider(widget.draftId));
 
     return Scaffold(
@@ -34,17 +36,24 @@ class _LoteamentoProcessingScreenState extends ConsumerState<LoteamentoProcessin
           data: (data) {
             if (data == null) {
               // Ainda não existe (processando background)
-              return const Column(
+              return Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  CircularProgressIndicator(),
-                  SizedBox(height: 24),
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 24),
                   Text(
                     'Processando Importação...',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: sigo.inkPrimary,
+                    ),
                   ),
-                  SizedBox(height: 8),
-                  Text('Aguarde enquanto o servidor extrai os dados cadastrais dos arquivos. Não feche esta tela.'),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Aguarde enquanto o servidor extrai os dados cadastrais dos arquivos. Não feche esta tela.',
+                    style: TextStyle(color: sigo.inkSecondary),
+                  ),
                 ],
               );
             }
@@ -53,11 +62,22 @@ class _LoteamentoProcessingScreenState extends ConsumerState<LoteamentoProcessin
               return Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.error, color: Colors.red, size: 64),
+                  Icon(Icons.error, color: sigo.danger, size: 64),
                   const SizedBox(height: 16),
-                  Text('Não foi possível extrair os dados do arquivo:\n${data['processingError'] ?? 'erro desconhecido'}', textAlign: TextAlign.center),
+                  Text(
+                    'Não foi possível extrair os dados do arquivo:\n${data['processingError'] ?? 'erro desconhecido'}',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: sigo.inkPrimary),
+                  ),
                   const SizedBox(height: 16),
-                  ElevatedButton(onPressed: () => context.pop(), child: const Text('Voltar')),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: sigo.actionBlue,
+                      foregroundColor: sigo.onAccent,
+                    ),
+                    onPressed: () => context.pop(),
+                    child: const Text('Voltar'),
+                  ),
                 ],
               );
             }
@@ -70,12 +90,15 @@ class _LoteamentoProcessingScreenState extends ConsumerState<LoteamentoProcessin
               }
             });
 
-            return const Column(
+            return Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.check_circle, color: Colors.green, size: 64),
-                SizedBox(height: 16),
-                Text('Rascunho gerado com sucesso! Redirecionando...'),
+                Icon(Icons.check_circle, color: sigo.lotOnTimeInk, size: 64),
+                const SizedBox(height: 16),
+                Text(
+                  'Rascunho gerado com sucesso! Redirecionando...',
+                  style: TextStyle(color: sigo.inkPrimary),
+                ),
               ],
             );
           },
@@ -83,11 +106,19 @@ class _LoteamentoProcessingScreenState extends ConsumerState<LoteamentoProcessin
           error: (err, stack) => Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error, color: Colors.red, size: 64),
+              Icon(Icons.error, color: sigo.danger, size: 64),
               const SizedBox(height: 16),
-              Text('Erro ao escutar processamento:\n$err', textAlign: TextAlign.center),
+              Text(
+                'Erro ao escutar processamento:\n$err',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: sigo.inkPrimary),
+              ),
               const SizedBox(height: 16),
               ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: sigo.actionBlue,
+                  foregroundColor: sigo.onAccent,
+                ),
                 onPressed: () => context.pop(),
                 child: const Text('Voltar'),
               ),

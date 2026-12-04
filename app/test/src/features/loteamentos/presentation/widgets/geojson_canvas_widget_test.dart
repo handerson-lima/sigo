@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:app/src/design_system/sigo_theme.dart';
 import 'package:app/src/features/loteamentos/presentation/widgets/geojson_canvas_widget.dart';
 
 void main() {
@@ -231,24 +232,59 @@ void main() {
       ];
 
       final paths = [Path(), Path(), Path()];
-      final painter = GeojsonPainter(features: features, paths: paths, drawOrder: [0, 1, 2]);
+      for (final sigo in [SigoTheme.lightExtension, SigoTheme.darkExtension]) {
+        final painter = GeojsonPainter(
+          features: features,
+          paths: paths,
+          drawOrder: [0, 1, 2],
+          sigo: sigo,
+          selectedFeatureIndex: 0,
+        );
 
-      final recorder = FlutterTestCanvasRecorder();
-      painter.paint(recorder, const Size(100, 100));
+        final recorder = FlutterTestCanvasRecorder();
+        painter.paint(recorder, const Size(100, 100));
 
-      expect(recorder.paints.length, 6); // 3 preenchimentos + 3 bordas
+        expect(recorder.paints.length, 6); // 3 preenchimentos + 3 bordas
 
-      // Feature 0: resolvido -> verde
-      expect(recorder.paints[0].color.toARGB32(), Colors.green.withAlpha(128).toARGB32());
-      expect(recorder.paints[0].style, PaintingStyle.fill);
+        // Feature 0: resolvido + selecionado
+        expect(
+          recorder.paints[0].color.toARGB32(),
+          sigo.lotOnTimeInk.withValues(alpha: 0.45).toARGB32(),
+        );
+        expect(recorder.paints[0].style, PaintingStyle.fill);
+        expect(recorder.paints[1].color.toARGB32(), sigo.actionBlue.toARGB32());
+        expect(recorder.paints[1].style, PaintingStyle.stroke);
 
-      // Feature 1: ambiguo -> laranja
-      expect(recorder.paints[2].color.toARGB32(), Colors.orange.withAlpha(128).toARGB32());
-      expect(recorder.paints[2].style, PaintingStyle.fill);
+        // Feature 1: ambiguo + não selecionado
+        expect(
+          recorder.paints[2].color.toARGB32(),
+          sigo.lotPausedInk.withValues(alpha: 0.45).toARGB32(),
+        );
+        expect(recorder.paints[2].style, PaintingStyle.fill);
+        expect(recorder.paints[3].color.toARGB32(), sigo.inkPrimary.toARGB32());
+        expect(recorder.paints[3].style, PaintingStyle.stroke);
 
-      // Feature 2: desconhecido -> cinza
-      expect(recorder.paints[4].color.toARGB32(), Colors.grey.withAlpha(128).toARGB32());
-      expect(recorder.paints[4].style, PaintingStyle.fill);
+        // Feature 2: desconhecido
+        expect(
+          recorder.paints[4].color.toARGB32(),
+          sigo.inkDisabled.withValues(alpha: 0.45).toARGB32(),
+        );
+        expect(recorder.paints[4].style, PaintingStyle.fill);
+      }
+
+      final basePainter = GeojsonPainter(
+        features: features,
+        paths: paths,
+        drawOrder: [0, 1, 2],
+        sigo: SigoTheme.lightExtension,
+      );
+      final darkPainter = GeojsonPainter(
+        features: features,
+        paths: paths,
+        drawOrder: [0, 1, 2],
+        sigo: SigoTheme.darkExtension,
+      );
+      expect(basePainter.shouldRepaint(darkPainter), isTrue);
     });
   });
 }

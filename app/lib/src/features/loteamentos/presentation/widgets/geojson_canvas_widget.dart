@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../../../../design_system/sigo_theme.dart';
+
 class GeojsonCanvasWidget extends StatefulWidget {
   final Map<String, dynamic> geojsonData;
   final int? selectedFeatureIndex;
@@ -177,37 +179,50 @@ class _GeojsonCanvasWidgetState extends State<GeojsonCanvasWidget> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     if (_width == 0 && _height == 0) {
-      return const Center(child: Text('Canvas vazio (sem coordenadas válidas).'));
+      return ColoredBox(
+        color: sigo.surfaceBase,
+        child: Center(
+          child: Text(
+            'Canvas vazio (sem coordenadas válidas).',
+            style: TextStyle(color: sigo.inkSecondary),
+          ),
+        ),
+      );
     }
 
     final drawOrder = _getDrawOrder();
 
-    return InteractiveViewer(
-      boundaryMargin: const EdgeInsets.all(double.infinity),
-      minScale: 0.1,
-      maxScale: 10.0,
-      constrained: false, // permite mover livremente em tela infinita
-      child: GestureDetector(
-        onTapUp: (details) {
-          if (widget.onFeatureTap == null) return;
-          final localPosition = details.localPosition;
-          for (int i in drawOrder.reversed) {
-            if (_cachedPaths[i].contains(localPosition)) {
-              widget.onFeatureTap!(i);
-              return;
+    return ColoredBox(
+      color: sigo.surfaceBase,
+      child: InteractiveViewer(
+        boundaryMargin: const EdgeInsets.all(double.infinity),
+        minScale: 0.1,
+        maxScale: 10.0,
+        constrained: false, // permite mover livremente em tela infinita
+        child: GestureDetector(
+          onTapUp: (details) {
+            if (widget.onFeatureTap == null) return;
+            final localPosition = details.localPosition;
+            for (int i in drawOrder.reversed) {
+              if (_cachedPaths[i].contains(localPosition)) {
+                widget.onFeatureTap!(i);
+                return;
+              }
             }
-          }
-          // Tap fora
-          widget.onFeatureTap!(-1);
-        },
-        child: CustomPaint(
-          size: Size(_width, _height), // Tamanho original exato mapeado em 0..width, 0..height
-          painter: GeojsonPainter(
-            features: _features,
-            paths: _cachedPaths,
-            drawOrder: drawOrder,
-            selectedFeatureIndex: widget.selectedFeatureIndex,
+            // Tap fora
+            widget.onFeatureTap!(-1);
+          },
+          child: CustomPaint(
+            size: Size(_width, _height), // Tamanho original exato mapeado em 0..width, 0..height
+            painter: GeojsonPainter(
+              features: _features,
+              paths: _cachedPaths,
+              drawOrder: drawOrder,
+              sigo: sigo,
+              selectedFeatureIndex: widget.selectedFeatureIndex,
+            ),
           ),
         ),
       ),
@@ -220,11 +235,13 @@ class GeojsonPainter extends CustomPainter {
   final List<Path> paths;
   final List<int> drawOrder;
   final int? selectedFeatureIndex;
+  final SigoThemeExtension sigo;
 
   GeojsonPainter({
     required this.features,
     required this.paths,
     required this.drawOrder,
+    required this.sigo,
     this.selectedFeatureIndex,
   });
 
@@ -238,11 +255,11 @@ class GeojsonPainter extends CustomPainter {
       final status = properties['status'] as String?;
 
       // Cor de preenchimento baseada no status
-      Color fillColor = Colors.grey.withAlpha(128); // unknown
+      Color fillColor = sigo.inkDisabled.withValues(alpha: 0.45); // unknown
       if (status == 'resolvido') {
-        fillColor = Colors.green.withAlpha(128);
+        fillColor = sigo.lotOnTimeInk.withValues(alpha: 0.45);
       } else if (status == 'ambiguo') {
-        fillColor = Colors.orange.withAlpha(128);
+        fillColor = sigo.lotPausedInk.withValues(alpha: 0.45);
       }
 
       final paint = Paint()
@@ -254,7 +271,7 @@ class GeojsonPainter extends CustomPainter {
       // Borda
       final strokePaint = Paint()
         ..style = PaintingStyle.stroke
-        ..color = isSelected ? Colors.blue : Colors.black87
+        ..color = isSelected ? sigo.actionBlue : sigo.inkPrimary
         ..strokeWidth = isSelected ? 2.0 : 0.5; // Destaque visual
       
       canvas.drawPath(path, strokePaint);
@@ -264,7 +281,8 @@ class GeojsonPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant GeojsonPainter oldDelegate) {
     return oldDelegate.selectedFeatureIndex != selectedFeatureIndex ||
-           oldDelegate.features != features ||
-           oldDelegate.drawOrder != drawOrder;
+        oldDelegate.features != features ||
+        oldDelegate.drawOrder != drawOrder ||
+        oldDelegate.sigo != sigo;
   }
 }

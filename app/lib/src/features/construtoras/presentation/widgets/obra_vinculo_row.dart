@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../design_system/sigo_theme.dart';
 import '../../../obras/domain/obra.dart';
 import '../../../obras/domain/obra_member.dart';
 import '../membros_providers.dart';
@@ -17,13 +18,14 @@ class ObraVinculoVazio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     return Semantics(
       label: obrasVinculadasVazioLabel,
       excludeSemantics: true,
       child: Text(
         obrasVinculadasVazioLabel,
         style: theme.textTheme.bodyMedium?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
+          color: sigo.inkSecondary,
         ),
       ),
     );
@@ -54,14 +56,17 @@ class ObraVinculoRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     final papel = rotuloPapelObra(vinculo);
     final ativo = vinculo.isActive;
     final status = rotuloStatusVinculo(ativo);
     final nome = obra.name.trim().isEmpty ? 'Loteamento ${obra.id}' : obra.name;
 
-    final statusBg = ativo ? const Color(0xFFECFDF5) : Colors.grey.shade100;
-    final statusBorder = ativo ? const Color(0xFF10B981) : Colors.grey.shade400;
-    final statusInk = ativo ? const Color(0xFF065F46) : Colors.grey.shade700;
+    final statusBg = ativo ? sigo.lotOnTimeBg : sigo.surfaceElevated;
+    final statusBorder = ativo
+        ? sigo.lotOnTimeInk.withValues(alpha: 0.35)
+        : sigo.borderHairline;
+    final statusInk = ativo ? sigo.lotOnTimeInk : sigo.inkSecondary;
     final statusIcon = ativo
         ? Icons.check_circle_outline
         : Icons.remove_circle_outline;
@@ -76,7 +81,7 @@ class ObraVinculoRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.business, size: 20, color: theme.colorScheme.primary),
+              Icon(Icons.business, size: 20, color: sigo.actionBlue),
               const SizedBox(width: 8),
               Expanded(
                 child: Semantics(
@@ -86,7 +91,9 @@ class ObraVinculoRow extends StatelessWidget {
                     nome,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: sigo.inkPrimary,
+                    ),
                   ),
                 ),
               ),
@@ -98,7 +105,11 @@ class ObraVinculoRow extends StatelessWidget {
                     key: Key('overflow-${obra.id}'),
                     tooltip: 'Opções de vínculo de $nome',
                     padding: EdgeInsets.zero,
-                    icon: const Icon(Icons.more_vert, size: 24),
+                    icon: Icon(
+                      Icons.more_vert,
+                      size: 24,
+                      color: sigo.inkSecondary,
+                    ),
                     onSelected: (action) {
                       if (action == _ObraVinculoAction.trocarPapel) {
                         onTrocarPapel?.call();

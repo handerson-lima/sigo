@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../design_system/sigo_theme.dart';
 import '../../application/investidor_providers.dart';
 import '../../domain/investidor_models.dart';
 import '../utils/decimal_parser.dart';
@@ -187,6 +188,7 @@ class _RenovarAporteDialogState extends ConsumerState<RenovarAporteDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     final calculo = _calcularPreview();
     final aporte = widget.aporte;
 
@@ -194,6 +196,7 @@ class _RenovarAporteDialogState extends ConsumerState<RenovarAporteDialog> {
       key: const ValueKey('renovar_aporte_valor_field'),
       controller: _valorController,
       enabled: !_isSubmitting,
+      style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
       keyboardType: const TextInputType.numberWithOptions(
         decimal: true,
       ),
@@ -214,6 +217,7 @@ class _RenovarAporteDialogState extends ConsumerState<RenovarAporteDialog> {
       key: const ValueKey('renovar_aporte_taxa_field'),
       controller: _taxaController,
       enabled: !_isSubmitting,
+      style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
       keyboardType: const TextInputType.numberWithOptions(
         decimal: true,
       ),
@@ -242,6 +246,7 @@ class _RenovarAporteDialogState extends ConsumerState<RenovarAporteDialog> {
         child: Text(
           _dateFormat.format(_dataInicio),
           overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
         ),
       ),
     );
@@ -250,6 +255,7 @@ class _RenovarAporteDialogState extends ConsumerState<RenovarAporteDialog> {
       key: const ValueKey('renovar_aporte_prazo_field'),
       controller: _prazoController,
       enabled: !_isSubmitting,
+      style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
       keyboardType: TextInputType.number,
       decoration: const InputDecoration(
         labelText: 'Prazo (meses)',
@@ -265,6 +271,7 @@ class _RenovarAporteDialogState extends ConsumerState<RenovarAporteDialog> {
     );
 
     return AlertDialog(
+      backgroundColor: sigo.surfaceRaised,
       title: const Text('Renovar Aporte'),
       content: SizedBox(
         width: 500,
@@ -278,7 +285,11 @@ class _RenovarAporteDialogState extends ConsumerState<RenovarAporteDialog> {
                 Card(
                   margin: EdgeInsets.zero,
                   elevation: 0,
-                  color: theme.colorScheme.surfaceContainerLow,
+                  color: sigo.surfaceElevated,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(color: sigo.borderHairline),
+                  ),
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Column(
@@ -288,6 +299,7 @@ class _RenovarAporteDialogState extends ConsumerState<RenovarAporteDialog> {
                           '${aporte.investidorNome} • Lote ${aporte.loteIdentificacao}',
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w600,
+                            color: sigo.inkPrimary,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -295,7 +307,8 @@ class _RenovarAporteDialogState extends ConsumerState<RenovarAporteDialog> {
                           'Vencimento atual: ${_dateFormat.format(aporte.dataVencimento)} • '
                           'Total atual: ${_currencyFormat.format(aporte.valorTotalReceber)}',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                            color: sigo.inkSecondary,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ],
@@ -345,8 +358,10 @@ class _RenovarAporteDialogState extends ConsumerState<RenovarAporteDialog> {
                 const SizedBox(height: 16),
                 Card(
                   key: const ValueKey('renovar_aporte_calculo_card'),
-                  color: theme.colorScheme.surfaceContainerHighest.withValues(
-                    alpha: 0.45,
+                  color: sigo.surfaceElevated,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(color: sigo.borderHairline),
                   ),
                   margin: EdgeInsets.zero,
                   child: Padding(
@@ -358,6 +373,7 @@ class _RenovarAporteDialogState extends ConsumerState<RenovarAporteDialog> {
                           'Simulação Automática',
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w600,
+                            color: sigo.inkPrimary,
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -391,7 +407,7 @@ class _RenovarAporteDialogState extends ConsumerState<RenovarAporteDialog> {
                   Text(
                     _submitError!,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.error,
+                      color: sigo.danger,
                     ),
                   ),
                 ],
@@ -410,11 +426,18 @@ class _RenovarAporteDialogState extends ConsumerState<RenovarAporteDialog> {
         FilledButton(
           key: const ValueKey('renovar_aporte_confirmar_button'),
           onPressed: _isSubmitting ? null : _confirmarRenovacao,
+          style: FilledButton.styleFrom(
+            backgroundColor: sigo.actionBlue,
+            foregroundColor: sigo.onAccent,
+          ),
           child: _isSubmitting
-              ? const SizedBox(
+              ? SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: sigo.onAccent,
+                  ),
                 )
               : const Text('Confirmar Renovação'),
         ),
@@ -437,9 +460,11 @@ class _RenovacaoCalculoLinha extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     final valueStyle = theme.textTheme.bodyMedium?.copyWith(
       fontWeight: highlight ? FontWeight.bold : FontWeight.w600,
-      color: highlight ? theme.colorScheme.primary : null,
+      color: highlight ? sigo.actionBlue : sigo.inkPrimary,
+      fontFeatures: const [FontFeature.tabularFigures()],
     );
 
     return LayoutBuilder(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/contracts.dart';
+import '../../../../design_system/sigo_theme.dart';
 import '../../domain/chamada_diaria.dart';
 
 class ChamadaAuditTimelineDialog extends StatelessWidget {
@@ -12,12 +13,18 @@ class ChamadaAuditTimelineDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     final auditTrail = chamada.auditTrail;
 
     return AlertDialog(
+      backgroundColor: sigo.surfaceRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: sigo.borderHairline),
+      ),
       title: Row(
         children: [
-          Icon(Icons.history, color: theme.colorScheme.primary),
+          Icon(Icons.history, color: sigo.actionBlue),
           const SizedBox(width: 8),
           const Text('Trilha de Auditoria'),
         ],
@@ -33,7 +40,7 @@ class ChamadaAuditTimelineDialog extends StatelessWidget {
                     Icon(
                       Icons.verified_outlined,
                       size: 48,
-                      color: theme.colorScheme.primary.withValues(alpha: 0.5),
+                      color: sigo.actionBlue.withValues(alpha: 0.5),
                     ),
                     const SizedBox(height: 12),
                     Text(
@@ -69,13 +76,17 @@ class ChamadaAuditTimelineDialog extends StatelessWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: theme.colorScheme.secondaryContainer,
+                              color: sigo.surfaceElevated,
                               borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: sigo.borderHairline),
                             ),
                             child: Text(
                               'Revisão v${entry.versaoAnterior} ➔ v${entry.versaoAnterior + 1}',
                               style: theme.textTheme.labelSmall?.copyWith(
                                 fontWeight: FontWeight.bold,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                           ),
@@ -83,6 +94,9 @@ class ChamadaAuditTimelineDialog extends StatelessWidget {
                             dateStr,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ],
@@ -114,16 +128,22 @@ class ChamadaAuditTimelineDialog extends StatelessWidget {
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
                               color: diffCents > 0
-                                  ? Colors.orange.shade800
+                                  ? sigo.lotPausedInk
                                   : (diffCents < 0
-                                        ? Colors.green.shade800
-                                        : Colors.grey),
+                                        ? sigo.lotOnTimeInk
+                                        : sigo.inkDisabled),
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                           Text(
                             '(${formatCents(entry.totalCostCentsAnterior)} ➔ ${formatCents(entry.totalCostCentsNovo)})',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ],

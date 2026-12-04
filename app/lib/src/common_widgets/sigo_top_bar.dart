@@ -8,6 +8,7 @@ import '../features/loteamentos/data/loteamento_repository.dart';
 import '../features/obras/presentation/current_permissions_provider.dart';
 import '../sync/sync_indicator.dart';
 import '../design_system/sigo_theme.dart';
+import '../design_system/sigo_theme_mode_provider.dart';
 import 'sidebar_state.dart';
 
 enum _SigoAvatarMenuAction { changePassword }
@@ -113,33 +114,36 @@ class SigoTopBar extends ConsumerWidget implements PreferredSizeWidget {
       }
     }
 
-    final theme = Theme.of(context).extension<SigoThemeExtension>();
+    final sigo = context.sigoTheme;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isCompact = screenWidth < 900;
+    final isNarrow = screenWidth <= 600;
 
     return AppBar(
       backgroundColor: Colors.transparent,
       flexibleSpace: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [
-              theme?.headerStart ?? const Color(0xFF0D47A1),
-              theme?.headerEnd ?? const Color(0xFF1565C0),
-            ],
+            colors: [sigo.headerStart, sigo.headerEnd],
             begin: Alignment.centerLeft,
             end: Alignment.centerRight,
           ),
+          border: sigo.isDark
+              ? Border(bottom: BorderSide(color: sigo.borderHairline))
+              : null,
         ),
       ),
       elevation: 0,
       centerTitle: false,
-      titleSpacing: 8,
-      iconTheme: IconThemeData(color: theme?.focusHeader ?? Colors.white),
+      titleSpacing: isNarrow ? 4 : 8,
+      iconTheme: IconThemeData(color: sigo.focusHeader),
       leadingWidth: hasBack ? 96 : 56,
       leading: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
             key: const Key('sigo-hamburger-button'),
-            icon: Icon(Icons.menu, color: theme?.focusHeader ?? Colors.white),
+            icon: Icon(Icons.menu, color: sigo.focusHeader),
             tooltip: hasDrawer
                 ? 'Abrir menu'
                 : (isSidebarCollapsed ? 'Expandir menu' : 'Recolher menu'),
@@ -148,10 +152,7 @@ class SigoTopBar extends ConsumerWidget implements PreferredSizeWidget {
           if (hasBack)
             IconButton(
               key: const Key('sigo-back-button'),
-              icon: Icon(
-                Icons.arrow_back,
-                color: theme?.focusHeader ?? Colors.white70,
-              ),
+              icon: Icon(Icons.arrow_back, color: sigo.focusHeader),
               tooltip: 'Voltar',
               onPressed: () => _pop(context),
             ),
@@ -165,20 +166,18 @@ class SigoTopBar extends ConsumerWidget implements PreferredSizeWidget {
                   child: Text.rich(
                     TextSpan(
                       children: [
-                        if (hasBack)
+                        if (hasBack && !isNarrow)
                           TextSpan(
                             text: 'Voltar • ',
                             style: TextStyle(
-                              color:
-                                  theme?.focusHeader.withValues(alpha: 0.8) ??
-                                  Colors.white70,
+                              color: sigo.focusHeader.withValues(alpha: 0.8),
                               fontSize: 14,
                             ),
                           ),
                         TextSpan(
                           text: title,
                           style: TextStyle(
-                            color: theme?.focusHeader ?? Colors.white,
+                            color: sigo.focusHeader,
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
                           ),
@@ -207,16 +206,14 @@ class SigoTopBar extends ConsumerWidget implements PreferredSizeWidget {
                     TextSpan(
                       text: 'Voltar • ',
                       style: TextStyle(
-                        color:
-                            theme?.focusHeader.withValues(alpha: 0.8) ??
-                            Colors.white70,
+                        color: sigo.focusHeader.withValues(alpha: 0.8),
                         fontSize: 14,
                       ),
                     ),
                   TextSpan(
                     text: title,
                     style: TextStyle(
-                      color: theme?.focusHeader ?? Colors.white,
+                      color: sigo.focusHeader,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -228,10 +225,12 @@ class SigoTopBar extends ConsumerWidget implements PreferredSizeWidget {
             ),
       actions: [
         ...?actions,
-        SyncIndicator(construtoraId: cId, obraId: oId),
+        SyncIndicator(construtoraId: cId, obraId: oId, compact: isNarrow),
+        const SizedBox(width: 6),
+        SigoThemeToggleButton(onDarkHeader: true, compact: isCompact),
         const SizedBox(width: 6),
         const NotificationsButton(),
-        const SizedBox(width: 8),
+        SizedBox(width: isNarrow ? 4 : 8),
         PopupMenuButton<_SigoAvatarMenuAction>(
           key: const Key('sigo-avatar-menu'),
           tooltip: 'Conta',
@@ -271,17 +270,19 @@ class SigoTopBar extends ConsumerWidget implements PreferredSizeWidget {
             ),
           ],
           child: CircleAvatar(
-            backgroundColor: Colors.amber[100],
+            radius: isNarrow ? 16 : 20,
+            backgroundColor: sigo.focusSidebar.withValues(alpha: 0.22),
             child: Text(
               initial,
               style: TextStyle(
-                color: Colors.amber[900],
+                color: sigo.focusSidebar,
                 fontWeight: FontWeight.bold,
+                fontSize: isNarrow ? 13 : 14,
               ),
             ),
           ),
         ),
-        const SizedBox(width: 16),
+        SizedBox(width: isNarrow ? 8 : 16),
       ],
     );
   }
@@ -301,6 +302,7 @@ class LoteamentoSwitcher extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sigo = context.sigoTheme;
     final loteamentosAsync = ref.watch(
       watchLoteamentosProvider((construtoraId: construtoraId)),
     );
@@ -324,66 +326,87 @@ class LoteamentoSwitcher extends ConsumerWidget {
           height: 36,
           padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: sigo.isDark ? sigo.surfaceElevated : sigo.surfaceRaised,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: Colors.black12),
+            border: Border.all(color: sigo.borderHairline),
           ),
           child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              key: const Key('loteamento-switcher-dropdown'),
-              isExpanded: true,
-              value: selectedValue,
-              hint: const Text(
-                'Selecionar Loteamento',
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: Colors.black54),
-              ),
-              icon: const Icon(Icons.swap_horiz, size: 18, color: Colors.amber),
-              style: const TextStyle(
-                color: Colors.black87,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-              items: loteamentos.map((l) {
-                return DropdownMenuItem<String>(
-                  key: Key('loteamento-switcher-item-${l.id}'),
-                  value: l.id,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.business,
-                        size: 14,
-                        color: l.id == selectedValue
-                            ? Colors.amber[900]
-                            : Colors.black45,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(l.name, overflow: TextOverflow.ellipsis),
-                      ),
-                    ],
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final showSelectedIcon = constraints.maxWidth >= 90;
+                return DropdownButton<String>(
+                  key: const Key('loteamento-switcher-dropdown'),
+                  isExpanded: true,
+                  dropdownColor: sigo.surfaceRaised,
+                  value: selectedValue,
+                  hint: Text(
+                    'Selecionar Loteamento',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 12, color: sigo.inkDisabled),
                   ),
+                  icon: Icon(Icons.swap_horiz, size: 18, color: sigo.brandGold),
+                  style: TextStyle(
+                    color: sigo.inkPrimary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  selectedItemBuilder: showSelectedIcon
+                      ? null
+                      : (_) => loteamentos.map((l) {
+                          return Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              l.name,
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
+                          );
+                        }).toList(),
+                  items: loteamentos.map((l) {
+                    return DropdownMenuItem<String>(
+                      key: Key('loteamento-switcher-item-${l.id}'),
+                      value: l.id,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.business,
+                            size: 14,
+                            color: l.id == selectedValue
+                                ? sigo.actionBlue
+                                : sigo.inkDisabled,
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              l.name,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (newLoteamentoId) {
+                    if (newLoteamentoId != null &&
+                        newLoteamentoId != selectedValue) {
+                      if (isObraContext) {
+                        final target = loteamentos
+                            .where((l) => l.id == newLoteamentoId)
+                            .firstOrNull;
+                        final targetObraId =
+                            target?.effectiveObraId ?? newLoteamentoId;
+                        context.go(
+                          '/construtoras/$construtoraId/obra/$targetObraId',
+                        );
+                      } else {
+                        context.go(
+                          '/construtoras/$construtoraId/loteamentos/$newLoteamentoId',
+                        );
+                      }
+                    }
+                  },
                 );
-              }).toList(),
-              onChanged: (newLoteamentoId) {
-                if (newLoteamentoId != null &&
-                    newLoteamentoId != selectedValue) {
-                  if (isObraContext) {
-                    final target = loteamentos
-                        .where((l) => l.id == newLoteamentoId)
-                        .firstOrNull;
-                    final targetObraId =
-                        target?.effectiveObraId ?? newLoteamentoId;
-                    context.go(
-                      '/construtoras/$construtoraId/obra/$targetObraId',
-                    );
-                  } else {
-                    context.go(
-                      '/construtoras/$construtoraId/loteamentos/$newLoteamentoId',
-                    );
-                  }
-                }
               },
             ),
           ),
@@ -436,11 +459,18 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
             newPassword: _newPassCtrl.text,
           );
       if (mounted) {
+        final sigo = context.sigoTheme;
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: Colors.green.shade700,
-            content: const Text('Senha alterada com sucesso!'),
+            backgroundColor: sigo.lotOnTimeInk,
+            content: Text(
+              'Senha alterada com sucesso!',
+              style: TextStyle(
+                color: sigo.onAccent,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         );
       }
@@ -458,12 +488,13 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     return AlertDialog(
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.lock_reset, color: Colors.orange),
-          SizedBox(width: 8),
-          Text('Alterar Senha'),
+          Icon(Icons.lock_reset, color: sigo.actionBlue),
+          const SizedBox(width: 8),
+          const Text('Alterar Senha'),
         ],
       ),
       content: SizedBox(
@@ -555,7 +586,7 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
                   Text(
                     _errorMessage!,
                     style: TextStyle(
-                      color: Colors.red.shade700,
+                      color: sigo.danger,
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                     ),
@@ -575,16 +606,16 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
           key: const Key('change-password-submit'),
           onPressed: _isSaving ? null : _submit,
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.orange.shade700,
-            foregroundColor: Colors.white,
+            backgroundColor: sigo.actionBlue,
+            foregroundColor: sigo.onAccent,
           ),
           child: _isSaving
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: sigo.onAccent,
                   ),
                 )
               : const Text('Salvar Nova Senha'),

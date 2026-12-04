@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../../construtoras/domain/construtora.dart';
 
 class DevConstrutorasListScreen extends StatefulWidget {
@@ -30,6 +31,7 @@ class _DevConstrutorasListScreenState extends State<DevConstrutorasListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     return SigoLayout(
       activeRoute: '/dev',
       title: 'Gestão Global de Construtoras',
@@ -56,8 +58,8 @@ class _DevConstrutorasListScreenState extends State<DevConstrutorasListScreen> {
                   icon: const Icon(Icons.add),
                   label: const Text('Nova Construtora'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.orange,
-                    foregroundColor: Colors.white,
+                    backgroundColor: sigo.actionBlue,
+                    foregroundColor: sigo.onAccent,
                   ),
                 ),
               ],
@@ -182,8 +184,8 @@ class _DevConstrutorasListScreenState extends State<DevConstrutorasListScreen> {
                         child: ListTile(
                           leading: CircleAvatar(
                             backgroundColor: construtora.isActive
-                                ? Colors.orange.shade100
-                                : Colors.grey.shade200,
+                                ? sigo.infoBg
+                                : sigo.surfaceElevated,
                             backgroundImage: construtora.logoUrl != null
                                 ? NetworkImage(construtora.logoUrl!)
                                 : null,
@@ -191,8 +193,8 @@ class _DevConstrutorasListScreenState extends State<DevConstrutorasListScreen> {
                                 ? Icon(
                                     Icons.business,
                                     color: construtora.isActive
-                                        ? Colors.orange
-                                        : Colors.grey,
+                                        ? sigo.infoInk
+                                        : sigo.inkDisabled,
                                   )
                                 : null,
                           ),
@@ -203,8 +205,8 @@ class _DevConstrutorasListScreenState extends State<DevConstrutorasListScreen> {
                                 style: TextStyle(
                                   fontWeight: FontWeight.bold,
                                   color: construtora.isActive
-                                      ? null
-                                      : Colors.grey,
+                                      ? sigo.inkPrimary
+                                      : sigo.inkDisabled,
                                   decoration: construtora.isActive
                                       ? null
                                       : TextDecoration.lineThrough,
@@ -212,23 +214,39 @@ class _DevConstrutorasListScreenState extends State<DevConstrutorasListScreen> {
                               ),
                               const SizedBox(width: 8),
                               if (construtora.isActive)
-                                const Chip(
-                                  label: Text(
+                                Chip(
+                                  label: const Text(
                                     'Ativa',
                                     style: TextStyle(fontSize: 10),
                                   ),
-                                  backgroundColor: Colors.green,
-                                  labelStyle: TextStyle(color: Colors.white),
+                                  backgroundColor: sigo.lotOnTimeBg,
+                                  side: BorderSide(
+                                    color: sigo.lotOnTimeInk.withValues(
+                                      alpha: 0.35,
+                                    ),
+                                  ),
+                                  labelStyle: TextStyle(
+                                    color: sigo.lotOnTimeInk,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                   visualDensity: VisualDensity.compact,
                                 )
                               else
-                                const Chip(
-                                  label: Text(
+                                Chip(
+                                  label: const Text(
                                     'Inativa',
                                     style: TextStyle(fontSize: 10),
                                   ),
-                                  backgroundColor: Colors.red,
-                                  labelStyle: TextStyle(color: Colors.white),
+                                  backgroundColor: sigo.lotDelayedBg,
+                                  side: BorderSide(
+                                    color: sigo.lotDelayedInk.withValues(
+                                      alpha: 0.35,
+                                    ),
+                                  ),
+                                  labelStyle: TextStyle(
+                                    color: sigo.lotDelayedInk,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                   visualDensity: VisualDensity.compact,
                                 ),
                             ],
@@ -290,17 +308,19 @@ class _AddConstrutoraDialogState extends State<_AddConstrutoraDialog> {
   }
 
   Future<void> _pickLogo() async {
+    final sigo = context.sigoTheme;
     final picker = ImagePicker();
     final picked = await picker.pickImage(source: ImageSource.gallery);
     if (picked != null) {
+      if (!mounted) return;
       CroppedFile? croppedFile = await ImageCropper().cropImage(
         sourcePath: picked.path,
         aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
         uiSettings: [
           AndroidUiSettings(
             toolbarTitle: 'Recortar Logo',
-            toolbarColor: Colors.orange,
-            toolbarWidgetColor: Colors.white,
+            toolbarColor: sigo.headerStart,
+            toolbarWidgetColor: sigo.focusHeader,
             initAspectRatio: CropAspectRatioPreset.square,
             lockAspectRatio: true,
           ),
@@ -414,6 +434,7 @@ class _AddConstrutoraDialogState extends State<_AddConstrutoraDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     return AlertDialog(
       title: const Text('Nova Construtora'),
       content: SizedBox(
@@ -427,12 +448,12 @@ class _AddConstrutoraDialogState extends State<_AddConstrutoraDialog> {
                   onTap: _isSaving ? null : _pickLogo,
                   child: CircleAvatar(
                     radius: 30,
-                    backgroundColor: Colors.grey.shade200,
+                    backgroundColor: sigo.surfaceElevated,
                     backgroundImage: _logoUrl != null
                         ? NetworkImage(_logoUrl!)
                         : null,
                     child: _logoUrl == null
-                        ? const Icon(Icons.add_a_photo, color: Colors.grey)
+                        ? Icon(Icons.add_a_photo, color: sigo.inkDisabled)
                         : null,
                   ),
                 ),
@@ -535,17 +556,19 @@ class _EditConstrutoraDialogState extends State<_EditConstrutoraDialog> {
   }
 
   Future<void> _pickLogo() async {
+    final sigo = context.sigoTheme;
     final picker = ImagePicker();
     final picked = await picker.pickImage(source: ImageSource.gallery);
     if (picked != null) {
+      if (!mounted) return;
       CroppedFile? croppedFile = await ImageCropper().cropImage(
         sourcePath: picked.path,
         aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
         uiSettings: [
           AndroidUiSettings(
             toolbarTitle: 'Recortar Logo',
-            toolbarColor: Colors.orange,
-            toolbarWidgetColor: Colors.white,
+            toolbarColor: sigo.headerStart,
+            toolbarWidgetColor: sigo.focusHeader,
             initAspectRatio: CropAspectRatioPreset.square,
             lockAspectRatio: true,
           ),
@@ -657,6 +680,7 @@ class _EditConstrutoraDialogState extends State<_EditConstrutoraDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     return AlertDialog(
       title: const Text('Editar Construtora'),
       content: SizedBox(
@@ -670,12 +694,12 @@ class _EditConstrutoraDialogState extends State<_EditConstrutoraDialog> {
                   onTap: _isSaving ? null : _pickLogo,
                   child: CircleAvatar(
                     radius: 30,
-                    backgroundColor: Colors.grey.shade200,
+                    backgroundColor: sigo.surfaceElevated,
                     backgroundImage: _logoUrl != null
                         ? NetworkImage(_logoUrl!)
                         : null,
                     child: _logoUrl == null
-                        ? const Icon(Icons.add_a_photo, color: Colors.grey)
+                        ? Icon(Icons.add_a_photo, color: sigo.inkDisabled)
                         : null,
                   ),
                 ),

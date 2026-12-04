@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../design_system/sigo_theme.dart';
 import '../../domain/parcela_compra.dart';
 
 class LiquidarParcelaDialog extends StatefulWidget {
@@ -48,15 +49,20 @@ class _LiquidarParcelaDialogState extends State<LiquidarParcelaDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     return AlertDialog(
+      backgroundColor: sigo.surfaceRaised,
       title: Row(
         children: [
-          const Icon(Icons.check_circle_outline, color: Colors.green),
+          Icon(Icons.check_circle_outline, color: sigo.lotOnTimeInk),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'Liquidar Parcela ${widget.parcela.numero}',
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: sigo.inkPrimary,
+              ),
             ),
           ),
         ],
@@ -71,7 +77,7 @@ class _LiquidarParcelaDialogState extends State<LiquidarParcelaDialog> {
               Text(
                 'Fornecedor: ${widget.fornecedorNome}',
                 style: TextStyle(
-                  color: Colors.grey[700],
+                  color: sigo.inkSecondary,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -79,28 +85,30 @@ class _LiquidarParcelaDialogState extends State<LiquidarParcelaDialog> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.green.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
+                  color: sigo.lotOnTimeBg,
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: Colors.green.withValues(alpha: 0.3),
+                    color: sigo.lotOnTimeInk.withValues(alpha: 0.35),
                   ),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    Text(
                       'Valor a Pagar:',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
+                        color: sigo.inkPrimary,
                       ),
                     ),
                     Text(
                       'R\$ ${widget.parcela.valor.toStringAsFixed(2)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Colors.green,
+                        color: sigo.lotOnTimeInk,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -118,6 +126,9 @@ class _LiquidarParcelaDialogState extends State<LiquidarParcelaDialog> {
                   ),
                   child: Text(
                     '${_dataPagamento.day.toString().padLeft(2, '0')}/${_dataPagamento.month.toString().padLeft(2, '0')}/${_dataPagamento.year}',
+                    style: const TextStyle(
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
               ),
@@ -170,7 +181,10 @@ class _LiquidarParcelaDialogState extends State<LiquidarParcelaDialog> {
           },
           icon: const Icon(Icons.check),
           label: const Text('Confirmar Liquidação'),
-          style: FilledButton.styleFrom(backgroundColor: Colors.green),
+          style: FilledButton.styleFrom(
+            backgroundColor: sigo.actionBlue,
+            foregroundColor: sigo.onAccent,
+          ),
         ),
       ],
     );

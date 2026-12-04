@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../../almoxarifado/data/almoxarifado_repository.dart';
 import '../../authentication/data/auth_repository.dart';
 import '../../fornecedores/domain/fornecedor.dart';
@@ -324,12 +325,16 @@ class _CompraFormScreenState extends ConsumerState<CompraFormScreen> {
     }
 
     if (!_isInvarianteValida) {
+      final sigo = context.sigoTheme;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
             'A soma das parcelas deve ser estritamente igual ao total da compra.',
+            style: TextStyle(color: sigo.lotDelayedInk),
           ),
-          backgroundColor: Colors.red,
+          backgroundColor: sigo.isDark
+              ? sigo.surfaceElevated
+              : sigo.lotDelayedBg,
         ),
       );
       return;
@@ -387,20 +392,32 @@ class _CompraFormScreenState extends ConsumerState<CompraFormScreen> {
       }
 
       if (mounted) {
+        final sigo = context.sigoTheme;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Compra / NF salva com sucesso!'),
-            backgroundColor: Colors.green,
+          SnackBar(
+            content: Text(
+              'Compra / NF salva com sucesso!',
+              style: TextStyle(color: sigo.lotOnTimeInk),
+            ),
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotOnTimeBg,
           ),
         );
         context.pop();
       }
     } catch (e) {
       if (mounted) {
+        final sigo = context.sigoTheme;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erro ao salvar compra: $e'),
-            backgroundColor: Colors.red,
+            content: Text(
+              'Erro ao salvar compra: $e',
+              style: TextStyle(color: sigo.lotDelayedInk),
+            ),
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotDelayedBg,
           ),
         );
       }
@@ -411,6 +428,7 @@ class _CompraFormScreenState extends ConsumerState<CompraFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     if (widget.compraId != null && !_initialized) {
       final compraAsync = ref.watch(
         compraDetailsFutureProvider((
@@ -467,19 +485,19 @@ class _CompraFormScreenState extends ConsumerState<CompraFormScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Seção 1: Dados do Fornecedor e NF
-                    _buildDadosNfCard(),
+                    _buildDadosNfCard(sigo),
                     const SizedBox(height: 16),
 
                     // Seção 2: Itens Faturados
-                    _buildItensCard(),
+                    _buildItensCard(sigo),
                     const SizedBox(height: 16),
 
                     // Seção 3: Encargos e Total
-                    _buildEncargosCard(),
+                    _buildEncargosCard(sigo),
                     const SizedBox(height: 16),
 
                     // Seção 4: Desdobramento em Parcelas
-                    _buildParcelasCard(),
+                    _buildParcelasCard(sigo),
                     const SizedBox(height: 24),
 
                     // Botão Salvar
@@ -487,6 +505,10 @@ class _CompraFormScreenState extends ConsumerState<CompraFormScreen> {
                       width: double.infinity,
                       height: 50,
                       child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: sigo.actionBlue,
+                          foregroundColor: sigo.onAccent,
+                        ),
                         onPressed: (_isInvarianteValida && _itens.isNotEmpty)
                             ? _salvarCompra
                             : null,
@@ -507,19 +529,21 @@ class _CompraFormScreenState extends ConsumerState<CompraFormScreen> {
     );
   }
 
-  Widget _buildCard({required Widget child}) {
+  Widget _buildCard(SigoThemeExtension sigo, {required Widget child}) {
     return Card(
       elevation: 0,
+      color: sigo.surfaceRaised,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: sigo.borderHairline),
       ),
       child: Padding(padding: const EdgeInsets.all(16.0), child: child),
     );
   }
 
-  Widget _buildDadosNfCard() {
+  Widget _buildDadosNfCard(SigoThemeExtension sigo) {
     return _buildCard(
+      sigo,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -646,8 +670,9 @@ class _CompraFormScreenState extends ConsumerState<CompraFormScreen> {
     );
   }
 
-  Widget _buildItensCard() {
+  Widget _buildItensCard(SigoThemeExtension sigo) {
     return _buildCard(
+      sigo,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -656,9 +681,10 @@ class _CompraFormScreenState extends ConsumerState<CompraFormScreen> {
             children: [
               Text(
                 '2. Itens Faturados (${_itens.length})',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
+                  color: sigo.inkPrimary,
                 ),
               ),
               FilledButton.tonalIcon(
@@ -674,14 +700,16 @@ class _CompraFormScreenState extends ConsumerState<CompraFormScreen> {
               padding: const EdgeInsets.all(16),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: Colors.amber.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
+                color: sigo.lotPausedBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: sigo.lotPausedInk.withValues(alpha: 0.35),
+                ),
               ),
-              child: const Text(
+              child: Text(
                 'Nenhum item adicionado. Adicione os materiais desta nota fiscal.',
                 style: TextStyle(
-                  color: Colors.amber,
+                  color: sigo.lotPausedInk,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -696,29 +724,44 @@ class _CompraFormScreenState extends ConsumerState<CompraFormScreen> {
                 final item = _itens[idx];
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: CircleAvatar(child: Text('${idx + 1}')),
+                  leading: CircleAvatar(
+                    backgroundColor: sigo.surfaceElevated,
+                    foregroundColor: sigo.inkPrimary,
+                    child: Text(
+                      '${idx + 1}',
+                      style: const TextStyle(
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ),
                   title: Text(
                     item.materialNome,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: sigo.inkPrimary,
+                    ),
                   ),
                   subtitle: Text(
                     '${item.quantidade} ${item.unidadeMedida} × R\$ ${item.valorUnitario.toStringAsFixed(2)}',
+                    style: TextStyle(
+                      color: sigo.inkSecondary,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         'R\$ ${item.valorTotal.toStringAsFixed(2)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
+                          color: sigo.inkPrimary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(
-                          Icons.delete_outline,
-                          color: Colors.red,
-                        ),
+                        icon: Icon(Icons.delete_outline, color: sigo.danger),
                         onPressed: () {
                           setState(() => _itens.removeAt(idx));
                           _gerarParcelas();
@@ -734,8 +777,9 @@ class _CompraFormScreenState extends ConsumerState<CompraFormScreen> {
     );
   }
 
-  Widget _buildEncargosCard() {
+  Widget _buildEncargosCard(SigoThemeExtension sigo) {
     return _buildCard(
+      sigo,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -805,22 +849,30 @@ class _CompraFormScreenState extends ConsumerState<CompraFormScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.blue.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
+              color: sigo.lotCompleteBg,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: sigo.lotCompleteInk.withValues(alpha: 0.3),
+              ),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text(
+                Text(
                   'VALOR TOTAL DA COMPRA:',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                    color: sigo.inkPrimary,
+                  ),
                 ),
                 Text(
                   'R\$ ${(_totalCompraCents / 100.0).toStringAsFixed(2)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
-                    color: Colors.blue,
+                    color: sigo.lotCompleteInk,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ],
@@ -831,19 +883,24 @@ class _CompraFormScreenState extends ConsumerState<CompraFormScreen> {
     );
   }
 
-  Widget _buildParcelasCard() {
+  Widget _buildParcelasCard(SigoThemeExtension sigo) {
     final discrepancia = _discrepanciaCents;
 
     return _buildCard(
+      sigo,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
+              Text(
                 '4. Desdobramento em Parcelas',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: sigo.inkPrimary,
+                ),
               ),
               Row(
                 children: [
@@ -879,20 +936,21 @@ class _CompraFormScreenState extends ConsumerState<CompraFormScreen> {
               margin: const EdgeInsets.only(top: 8, bottom: 12),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.red.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.red),
+                color: sigo.lotDelayedBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: sigo.danger),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.warning_amber_rounded, color: Colors.red),
+                  Icon(Icons.warning_amber_rounded, color: sigo.danger),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       'Discrepância detectada: ${discrepancia > 0 ? "Faltam" : "Excesso de"} R\$ ${(discrepancia.abs() / 100.0).toStringAsFixed(2)}. A soma deve ser exata.',
-                      style: const TextStyle(
-                        color: Colors.red,
+                      style: TextStyle(
+                        color: sigo.lotDelayedInk,
                         fontWeight: FontWeight.bold,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
@@ -908,19 +966,24 @@ class _CompraFormScreenState extends ConsumerState<CompraFormScreen> {
               margin: const EdgeInsets.only(top: 8, bottom: 12),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                color: Colors.green.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
+                color: sigo.lotOnTimeBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: sigo.lotOnTimeInk.withValues(alpha: 0.35),
+                ),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(Icons.check_circle, color: Colors.green, size: 18),
-                  SizedBox(width: 8),
-                  Text(
-                    'Invariante algébrica validada: soma das parcelas = total.',
-                    style: TextStyle(
-                      color: Colors.green,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
+                  Icon(Icons.check_circle, color: sigo.lotOnTimeInk, size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Invariante algébrica validada: soma das parcelas = total.',
+                      style: TextStyle(
+                        color: sigo.lotOnTimeInk,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
                 ],
@@ -928,9 +991,14 @@ class _CompraFormScreenState extends ConsumerState<CompraFormScreen> {
             ),
 
           if (_parcelas.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Center(child: Text('Nenhuma parcela gerada ainda.')),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Center(
+                child: Text(
+                  'Nenhuma parcela gerada ainda.',
+                  style: TextStyle(color: sigo.inkSecondary),
+                ),
+              ),
             )
           else
             ListView.separated(
@@ -944,9 +1012,14 @@ class _CompraFormScreenState extends ConsumerState<CompraFormScreen> {
                   children: [
                     CircleAvatar(
                       radius: 14,
+                      backgroundColor: sigo.surfaceElevated,
+                      foregroundColor: sigo.inkPrimary,
                       child: Text(
                         '${p.numero}',
-                        style: const TextStyle(fontSize: 12),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -954,7 +1027,11 @@ class _CompraFormScreenState extends ConsumerState<CompraFormScreen> {
                       flex: 2,
                       child: Text(
                         'Vencimento: ${p.dataVencimento.day.toString().padLeft(2, '0')}/${p.dataVencimento.month.toString().padLeft(2, '0')}/${p.dataVencimento.year}',
-                        style: const TextStyle(fontSize: 13),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: sigo.inkPrimary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                     ),
                     Expanded(
@@ -962,6 +1039,9 @@ class _CompraFormScreenState extends ConsumerState<CompraFormScreen> {
                         initialValue: (p.valorCents / 100.0)
                             .toStringAsFixed(2)
                             .replaceAll('.', ','),
+                        style: const TextStyle(
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),

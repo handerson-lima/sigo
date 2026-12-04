@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/contracts.dart';
+import '../../../../design_system/sigo_theme.dart';
 import '../../../lotes/domain/lote.dart';
 import '../../domain/chamada_diaria.dart';
 import 'rateio_lotes_sheet.dart';
@@ -80,28 +81,34 @@ class ApontamentoWorkerCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     final colorScheme = theme.colorScheme;
     final isFalta = apontamento.status == PresencaStatus.falta;
     final isMeio = apontamento.status == PresencaStatus.meioPeriodo;
     final isPresente = apontamento.status == PresencaStatus.presente;
     final hasError = !apontamento.isValidAllocation;
 
-    Color statusColor;
+    final Color statusBg;
+    final Color statusColor;
     if (isFalta) {
-      statusColor = Colors.red;
+      statusBg = sigo.lotDelayedBg;
+      statusColor = sigo.lotDelayedInk;
     } else if (isMeio) {
-      statusColor = Colors.orange;
+      statusBg = sigo.lotPausedBg;
+      statusColor = sigo.lotPausedInk;
     } else {
-      statusColor = Colors.green;
+      statusBg = sigo.lotOnTimeBg;
+      statusColor = sigo.lotOnTimeInk;
     }
 
     return Card(
+      color: sigo.surfaceRaised,
       elevation: 0,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: hasError ? Colors.red : statusColor.withValues(alpha: 0.3),
+          color: hasError ? sigo.danger : statusColor.withValues(alpha: 0.35),
           width: hasError ? 2.0 : 1.0,
         ),
       ),
@@ -114,7 +121,7 @@ class ApontamentoWorkerCard extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor: statusColor.withValues(alpha: 0.15),
+                  backgroundColor: statusBg,
                   child: Text(
                     apontamento.workerName.isNotEmpty
                         ? apontamento.workerName[0].toUpperCase()
@@ -160,10 +167,10 @@ class ApontamentoWorkerCard extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: statusColor.withValues(alpha: 0.12),
+                          color: statusBg,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: statusColor.withValues(alpha: 0.3),
+                            color: statusColor.withValues(alpha: 0.35),
                           ),
                         ),
                         child: Text(
@@ -172,6 +179,7 @@ class ApontamentoWorkerCard extends StatelessWidget {
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
                             color: statusColor,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ),
@@ -180,7 +188,8 @@ class ApontamentoWorkerCard extends StatelessWidget {
                         '${formatCents(baseDailyRateCents!)}/dia',
                         style: TextStyle(
                           fontSize: 10,
-                          color: colorScheme.onSurfaceVariant,
+                          color: sigo.inkSecondary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -200,7 +209,8 @@ class ApontamentoWorkerCard extends StatelessWidget {
                         label: 'Presente',
                         shortLabel: 'P',
                         isSelected: isPresente,
-                        activeColor: Colors.green,
+                        activeBg: sigo.lotOnTimeBg,
+                        activeColor: sigo.lotOnTimeInk,
                         onTap: () => _setStatus(PresencaStatus.presente),
                       ),
                     ),
@@ -210,7 +220,8 @@ class ApontamentoWorkerCard extends StatelessWidget {
                         label: '1/2 Período',
                         shortLabel: '1/2',
                         isSelected: isMeio,
-                        activeColor: Colors.orange,
+                        activeBg: sigo.lotPausedBg,
+                        activeColor: sigo.lotPausedInk,
                         onTap: () => _setStatus(PresencaStatus.meioPeriodo),
                       ),
                     ),
@@ -220,7 +231,8 @@ class ApontamentoWorkerCard extends StatelessWidget {
                         label: 'Falta',
                         shortLabel: 'F',
                         isSelected: isFalta,
-                        activeColor: Colors.red,
+                        activeBg: sigo.lotDelayedBg,
+                        activeColor: sigo.lotDelayedInk,
                         onTap: () => _setStatus(PresencaStatus.falta),
                       ),
                     ),
@@ -242,12 +254,15 @@ class ApontamentoWorkerCard extends StatelessWidget {
                           ? [
                               Chip(
                                 label: const Text('Nenhum lote'),
-                                backgroundColor: Colors.red.withValues(
-                                  alpha: 0.1,
+                                backgroundColor: sigo.lotDelayedBg,
+                                side: BorderSide(
+                                  color: sigo.lotDelayedInk.withValues(
+                                    alpha: 0.35,
+                                  ),
                                 ),
-                                labelStyle: const TextStyle(
+                                labelStyle: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.red,
+                                  color: sigo.lotDelayedInk,
                                 ),
                                 visualDensity: VisualDensity.compact,
                               ),
@@ -262,11 +277,15 @@ class ApontamentoWorkerCard extends StatelessWidget {
                                   '${alloc.lotName.isEmpty ? "Lote" : alloc.lotName} (${alloc.percentage}%)',
                                 ),
                                 visualDensity: VisualDensity.compact,
-                                backgroundColor:
-                                    colorScheme.surfaceContainerHighest,
-                                labelStyle: const TextStyle(
+                                backgroundColor: sigo.surfaceElevated,
+                                side: BorderSide(color: sigo.borderHairline),
+                                labelStyle: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
+                                  color: sigo.inkPrimary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                               );
                             }).toList(),
@@ -291,14 +310,14 @@ class ApontamentoWorkerCard extends StatelessWidget {
               const SizedBox(height: 6),
               Row(
                 children: [
-                  const Icon(Icons.error_outline, size: 14, color: Colors.red),
+                  Icon(Icons.error_outline, size: 14, color: sigo.danger),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
                       apontamento.validationError ?? 'Alocação inválida',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
-                        color: Colors.red,
+                        color: sigo.danger,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -317,6 +336,7 @@ class _StatusOptionButton extends StatelessWidget {
   final String label;
   final String shortLabel;
   final bool isSelected;
+  final Color activeBg;
   final Color activeColor;
   final VoidCallback onTap;
 
@@ -324,12 +344,14 @@ class _StatusOptionButton extends StatelessWidget {
     required this.label,
     required this.shortLabel,
     required this.isSelected,
+    required this.activeBg,
     required this.activeColor,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
@@ -337,12 +359,12 @@ class _StatusOptionButton extends StatelessWidget {
         height: 44, // Generoso para toque em campo
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: isSelected
-              ? activeColor.withValues(alpha: 0.18)
-              : Colors.transparent,
+          color: isSelected ? activeBg : null,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? activeColor : Colors.grey.shade300,
+            color: isSelected
+                ? activeColor.withValues(alpha: 0.6)
+                : sigo.borderHairline,
             width: isSelected ? 1.8 : 1.0,
           ),
         ),
@@ -351,7 +373,7 @@ class _StatusOptionButton extends StatelessWidget {
           style: TextStyle(
             fontSize: 13,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            color: isSelected ? activeColor : Colors.grey.shade700,
+            color: isSelected ? activeColor : sigo.inkSecondary,
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,

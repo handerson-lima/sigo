@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import 'controllers/custos_360_controller.dart';
 import '../domain/custo_lote_consolidado.dart';
 import 'widgets/cubo_custo_card.dart';
@@ -30,6 +31,7 @@ class Visao360CustosScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sigo = context.sigoTheme;
     final resumoAsync = ref.watch(
       resumoCustosObraStreamProvider((
         construtoraId: construtoraId,
@@ -76,9 +78,13 @@ class Visao360CustosScreen extends ConsumerWidget {
                   const SizedBox(height: 20),
 
                   // Seção dos 4 Cubos de Custo
-                  const Text(
+                  Text(
                     'Composição pelos 4 Cubos de Custo',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: sigo.inkPrimary,
+                    ),
                   ),
                   const SizedBox(height: 12),
 
@@ -131,9 +137,10 @@ class Visao360CustosScreen extends ConsumerWidget {
                     children: [
                       Text(
                         'Matriz de Custos por Lote (${resumo.lotesCustos.length})',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
+                          color: sigo.inkPrimary,
                         ),
                       ),
                     ],
@@ -142,6 +149,12 @@ class Visao360CustosScreen extends ConsumerWidget {
 
                   if (resumo.lotesCustos.isEmpty)
                     Card(
+                      elevation: sigo.isDark ? 0 : 1,
+                      color: sigo.surfaceRaised,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: BorderSide(color: sigo.borderHairline),
+                      ),
                       child: Padding(
                         padding: const EdgeInsets.all(24.0),
                         child: Center(
@@ -150,19 +163,22 @@ class Visao360CustosScreen extends ConsumerWidget {
                               Icon(
                                 Icons.layers_clear_outlined,
                                 size: 48,
-                                color: Colors.grey.shade400,
+                                color: sigo.inkDisabled,
                               ),
                               const SizedBox(height: 8),
-                              const Text(
+                              Text(
                                 'Nenhum lote cadastrado neste loteamento.',
-                                style: TextStyle(fontWeight: FontWeight.w600),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: sigo.inkPrimary,
+                                ),
                               ),
                               const SizedBox(height: 4),
                               Text(
                                 'Cadastre lotes no módulo de Loteamentos/Lotes para apurar os 4 cubos.',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.grey.shade600,
+                                  color: sigo.inkSecondary,
                                 ),
                               ),
                             ],
@@ -207,11 +223,12 @@ class Visao360CustosScreen extends ConsumerWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.error_outline, color: Colors.red, size: 48),
+                Icon(Icons.error_outline, color: sigo.danger, size: 48),
                 const SizedBox(height: 12),
                 Text(
                   'Erro ao carregar Visão 360: $err',
                   textAlign: TextAlign.center,
+                  style: TextStyle(color: sigo.inkPrimary),
                 ),
                 const SizedBox(height: 12),
                 ElevatedButton.icon(
@@ -233,22 +250,26 @@ class Visao360CustosScreen extends ConsumerWidget {
   }
 
   Widget _buildCardTotalObra(BuildContext context, ResumoCustosObra resumo) {
+    final sigo = context.sigoTheme;
     final orcamentoTotal = resumo.orcamentoTotalPrevistoCents;
     final totalGeral = resumo.totalGeralCents;
     final variancia = totalGeral - orcamentoTotal;
     final desvioPositivo = orcamentoTotal > 0 && totalGeral > orcamentoTotal;
 
     return Card(
-      elevation: 3,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      elevation: sigo.isDark ? 0 : 2,
+      color: sigo.surfaceRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: sigo.borderHairline),
+      ),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           gradient: LinearGradient(
             colors: [
-              Theme.of(context).colorScheme.primaryContainer
-                  .withValues(alpha: 0.4),
-              Colors.white,
+              sigo.infoBg.withValues(alpha: sigo.isDark ? 0.25 : 0.5),
+              sigo.surfaceRaised,
             ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -262,13 +283,21 @@ class Visao360CustosScreen extends ConsumerWidget {
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Text(
+                Text(
                   'Custo Total Realizado do Loteamento',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: sigo.inkPrimary,
+                  ),
                 ),
                 Text(
                   'Atualizado em ${_formatarData(resumo.apuradoEm)}',
-                  style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: sigo.inkSecondary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ],
             ),
@@ -278,10 +307,11 @@ class Visao360CustosScreen extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.primary,
+                color: sigo.actionBlue,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
-            const Divider(height: 24),
+            Divider(height: 24, color: sigo.borderHairline),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -292,15 +322,17 @@ class Visao360CustosScreen extends ConsumerWidget {
                       'Orçamento Previsto',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey.shade600,
+                        color: sigo.inkSecondary,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       _formatarMoeda(orcamentoTotal),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
+                        color: sigo.inkPrimary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -312,7 +344,7 @@ class Visao360CustosScreen extends ConsumerWidget {
                       'Variação Orçamentária',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey.shade600,
+                        color: sigo.inkSecondary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -322,8 +354,9 @@ class Visao360CustosScreen extends ConsumerWidget {
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
                         color: desvioPositivo
-                            ? Colors.red.shade700
-                            : Colors.green.shade700,
+                            ? sigo.lotDelayedInk
+                            : sigo.lotOnTimeInk,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -340,6 +373,7 @@ class Visao360CustosScreen extends ConsumerWidget {
     BuildContext context,
     ResumoCustosObra resumo,
   ) {
+    final sigo = context.sigoTheme;
     final total = resumo.totalGeralCents.toDouble();
     final pMat = resumo.totalMateriaisCents / total;
     final pMo = resumo.totalMaoDeObraCents / total;
@@ -349,9 +383,13 @@ class Visao360CustosScreen extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Distribuição Relativa dos Gastos',
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: sigo.inkPrimary,
+          ),
         ),
         const SizedBox(height: 8),
         ClipRRect(
@@ -363,22 +401,42 @@ class Visao360CustosScreen extends ConsumerWidget {
                 if (pMat > 0)
                   Expanded(
                     flex: (pMat * 1000).toInt(),
-                    child: Container(color: Colors.orange.shade700),
+                    child: Container(
+                      color: CuboCustoCard.corParaCubo(
+                        CuboCusto.material,
+                        sigo,
+                      ),
+                    ),
                   ),
                 if (pMo > 0)
                   Expanded(
                     flex: (pMo * 1000).toInt(),
-                    child: Container(color: Colors.blue.shade700),
+                    child: Container(
+                      color: CuboCustoCard.corParaCubo(
+                        CuboCusto.maoDeObra,
+                        sigo,
+                      ),
+                    ),
                   ),
                 if (pDd > 0)
                   Expanded(
                     flex: (pDd * 1000).toInt(),
-                    child: Container(color: Colors.purple.shade700),
+                    child: Container(
+                      color: CuboCustoCard.corParaCubo(
+                        CuboCusto.despesaDireta,
+                        sigo,
+                      ),
+                    ),
                   ),
                 if (pRi > 0)
                   Expanded(
                     flex: (pRi * 1000).toInt(),
-                    child: Container(color: Colors.teal.shade700),
+                    child: Container(
+                      color: CuboCustoCard.corParaCubo(
+                        CuboCusto.rateioIndireto,
+                        sigo,
+                      ),
+                    ),
                   ),
               ],
             ),
@@ -393,31 +451,41 @@ class Visao360CustosScreen extends ConsumerWidget {
     CustoLoteConsolidado lote,
     int totalObraCents,
   ) {
+    final sigo = context.sigoTheme;
     final percObra = totalObraCents > 0
         ? (lote.totalCustoLoteCents / totalObraCents.toDouble()) * 100.0
         : 0.0;
 
-    Color corBadge;
-    String textoBadge;
+    final Color corBadge;
+    final Color bgBadge;
+    final String textoBadge;
     if (lote.estourado) {
-      corBadge = Colors.red.shade700;
+      corBadge = sigo.lotDelayedInk;
+      bgBadge = sigo.lotDelayedBg;
       textoBadge = 'Estourado';
     } else if (lote.emAlerta) {
-      corBadge = Colors.orange.shade800;
+      corBadge = sigo.lotPausedInk;
+      bgBadge = sigo.lotPausedBg;
       textoBadge = 'Alerta';
     } else if (lote.orcamentoPrevistoCents > 0) {
-      corBadge = Colors.green.shade700;
+      corBadge = sigo.lotOnTimeInk;
+      bgBadge = sigo.lotOnTimeBg;
       textoBadge = 'No Orçamento';
     } else {
-      corBadge = Colors.grey.shade600;
+      corBadge = sigo.inkSecondary;
+      bgBadge = sigo.surfaceElevated;
       textoBadge = 'Sem Meta';
     }
 
     return Card(
-      elevation: 1.5,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      elevation: sigo.isDark ? 0 : 1.5,
+      color: sigo.surfaceRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: sigo.borderHairline),
+      ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         onTap: () {
           context.go(
             '/construtoras/$construtoraId/obra/$obraId/custos-360/lotes/${lote.loteId}',
@@ -434,9 +502,10 @@ class Visao360CustosScreen extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       lote.loteNome,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
+                        color: sigo.inkPrimary,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -447,9 +516,12 @@ class Visao360CustosScreen extends ConsumerWidget {
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: corBadge.withValues(alpha: 0.12),
+                      color: bgBadge,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: corBadge, width: 0.5),
+                      border: Border.all(
+                        color: corBadge.withValues(alpha: 0.35),
+                        width: 0.5,
+                      ),
                     ),
                     child: Text(
                       textoBadge,
@@ -473,14 +545,16 @@ class Visao360CustosScreen extends ConsumerWidget {
                         'Total Realizado',
                         style: TextStyle(
                           fontSize: 11,
-                          color: Colors.grey.shade600,
+                          color: sigo.inkSecondary,
                         ),
                       ),
                       Text(
                         _formatarMoeda(lote.totalCustoLoteCents),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
+                          color: sigo.inkPrimary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -492,14 +566,16 @@ class Visao360CustosScreen extends ConsumerWidget {
                         'Participação no Loteamento',
                         style: TextStyle(
                           fontSize: 11,
-                          color: Colors.grey.shade600,
+                          color: sigo.inkSecondary,
                         ),
                       ),
                       Text(
                         '${percObra.toStringAsFixed(1)}%',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
+                          color: sigo.inkPrimary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -512,7 +588,7 @@ class Visao360CustosScreen extends ConsumerWidget {
                 LinearProgressIndicator(
                   value: lote.percentualConsumido.clamp(0.0, 1.0),
                   color: corBadge,
-                  backgroundColor: Colors.grey.shade200,
+                  backgroundColor: sigo.borderHairline,
                   minHeight: 6,
                   borderRadius: BorderRadius.circular(3),
                 ),
@@ -524,7 +600,8 @@ class Visao360CustosScreen extends ConsumerWidget {
                       'Meta: ${_formatarMoeda(lote.orcamentoPrevistoCents)}',
                       style: TextStyle(
                         fontSize: 11,
-                        color: Colors.grey.shade600,
+                        color: sigo.inkSecondary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                     Text(
@@ -533,44 +610,49 @@ class Visao360CustosScreen extends ConsumerWidget {
                         fontSize: 11,
                         color: corBadge,
                         fontWeight: FontWeight.w600,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
                 ),
               ],
-              const Divider(height: 18),
+              Divider(height: 18, color: sigo.borderHairline),
               // Mini indicadores dos 4 cubos
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: [
                     _miniCuboIndicator(
+                      sigo,
                       'Mat',
                       lote.materiaisCents,
-                      Colors.orange.shade700,
+                      CuboCustoCard.corParaCubo(CuboCusto.material, sigo),
                     ),
                     const SizedBox(width: 8),
                     _miniCuboIndicator(
+                      sigo,
                       'M.O.',
                       lote.maoDeObraCents,
-                      Colors.blue.shade700,
+                      CuboCustoCard.corParaCubo(CuboCusto.maoDeObra, sigo),
                     ),
                     const SizedBox(width: 8),
                     _miniCuboIndicator(
+                      sigo,
                       'Dir',
                       lote.despesasDiretasCents,
-                      Colors.purple.shade700,
+                      CuboCustoCard.corParaCubo(CuboCusto.despesaDireta, sigo),
                     ),
                     const SizedBox(width: 8),
                     _miniCuboIndicator(
+                      sigo,
                       'Ind',
                       lote.rateioIndiretoCents,
-                      Colors.teal.shade700,
+                      CuboCustoCard.corParaCubo(CuboCusto.rateioIndireto, sigo),
                     ),
                     const SizedBox(width: 8),
-                    const Icon(
+                    Icon(
                       Icons.chevron_right,
-                      color: Colors.grey,
+                      color: sigo.inkDisabled,
                       size: 18,
                     ),
                   ],
@@ -583,7 +665,12 @@ class Visao360CustosScreen extends ConsumerWidget {
     );
   }
 
-  Widget _miniCuboIndicator(String label, int cents, Color color) {
+  Widget _miniCuboIndicator(
+    SigoThemeExtension sigo,
+    String label,
+    int cents,
+    Color color,
+  ) {
     return Row(
       children: [
         Container(
@@ -594,7 +681,12 @@ class Visao360CustosScreen extends ConsumerWidget {
         const SizedBox(width: 4),
         Text(
           '$label: ${_formatarMoeda(cents)}',
-          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w500,
+            color: sigo.inkSecondary,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
         ),
       ],
     );

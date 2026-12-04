@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../data/compras_repository.dart';
 import '../domain/compra_nf.dart';
 
@@ -34,6 +35,7 @@ class _ComprasListScreenState extends ConsumerState<ComprasListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final comprasAsync = ref.watch(
       comprasObraStreamProvider((
         construtoraId: widget.construtoraId,
@@ -46,6 +48,8 @@ class _ComprasListScreenState extends ConsumerState<ComprasListScreen> {
       activeRoute:
           '/construtoras/${widget.construtoraId}/obra/${widget.obraId}/compras',
       floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: sigo.actionBlue,
+        foregroundColor: sigo.onAccent,
         onPressed: () {
           context.push(
             '/construtoras/${widget.construtoraId}/obra/${widget.obraId}/compras/nova',
@@ -104,7 +108,9 @@ class _ComprasListScreenState extends ConsumerState<ComprasListScreen> {
                       child: _buildMetricCard(
                         'Total Comprado',
                         'R\$ ${(totalCompradoCents / 100.0).toStringAsFixed(2)}',
-                        Colors.blue,
+                        sigo.lotCompleteBg,
+                        sigo.lotCompleteInk,
+                        sigo,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -112,7 +118,9 @@ class _ComprasListScreenState extends ConsumerState<ComprasListScreen> {
                       child: _buildMetricCard(
                         'Total Pago',
                         'R\$ ${(totalPagoCents / 100.0).toStringAsFixed(2)}',
-                        Colors.green,
+                        sigo.lotOnTimeBg,
+                        sigo.lotOnTimeInk,
+                        sigo,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -120,7 +128,13 @@ class _ComprasListScreenState extends ConsumerState<ComprasListScreen> {
                       child: _buildMetricCard(
                         'A Pagar',
                         'R\$ ${(saldoDevedorCents / 100.0).toStringAsFixed(2)}',
-                        saldoDevedorCents > 0 ? Colors.red : Colors.green,
+                        saldoDevedorCents > 0
+                            ? sigo.lotDelayedBg
+                            : sigo.lotOnTimeBg,
+                        saldoDevedorCents > 0
+                            ? sigo.lotDelayedInk
+                            : sigo.lotOnTimeInk,
+                        sigo,
                       ),
                     ),
                   ],
@@ -175,10 +189,13 @@ class _ComprasListScreenState extends ConsumerState<ComprasListScreen> {
               // Lista de Compras
               Expanded(
                 child: comprasFiltradas.isEmpty
-                    ? const Center(
+                    ? Center(
                         child: Text(
                           'Nenhuma compra ou nota fiscal encontrada.',
-                          style: TextStyle(color: Colors.grey, fontSize: 16),
+                          style: TextStyle(
+                            color: sigo.inkSecondary,
+                            fontSize: 16,
+                          ),
                         ),
                       )
                     : ListView.builder(
@@ -186,7 +203,7 @@ class _ComprasListScreenState extends ConsumerState<ComprasListScreen> {
                         itemCount: comprasFiltradas.length,
                         itemBuilder: (ctx, idx) {
                           final compra = comprasFiltradas[idx];
-                          return _buildCompraCard(compra);
+                          return _buildCompraCard(compra, sigo);
                         },
                       ),
               ),
@@ -197,13 +214,19 @@ class _ComprasListScreenState extends ConsumerState<ComprasListScreen> {
     );
   }
 
-  Widget _buildMetricCard(String title, String value, Color color) {
+  Widget _buildMetricCard(
+    String title,
+    String value,
+    Color backgroundColor,
+    Color foregroundColor,
+    SigoThemeExtension sigo,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: foregroundColor.withValues(alpha: 0.35)),
       ),
       child: Column(
         children: [
@@ -212,7 +235,7 @@ class _ComprasListScreenState extends ConsumerState<ComprasListScreen> {
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
-              color: Colors.grey[700],
+              color: sigo.inkSecondary,
             ),
           ),
           const SizedBox(height: 4),
@@ -223,7 +246,8 @@ class _ComprasListScreenState extends ConsumerState<ComprasListScreen> {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: color,
+                color: foregroundColor,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ),
@@ -241,27 +265,34 @@ class _ComprasListScreenState extends ConsumerState<ComprasListScreen> {
     );
   }
 
-  Widget _buildCompraCard(CompraNf compra) {
-    final statusColor = switch (compra.status) {
-      StatusCompra.pago => Colors.green,
-      StatusCompra.parcial => Colors.blue,
-      StatusCompra.aberto => Colors.orange,
-      StatusCompra.cancelado => Colors.red,
+  Widget _buildCompraCard(CompraNf compra, SigoThemeExtension sigo) {
+    final (statusBg, statusInk) = switch (compra.status) {
+      StatusCompra.pago => (sigo.lotOnTimeBg, sigo.lotOnTimeInk),
+      StatusCompra.parcial => (sigo.lotCompleteBg, sigo.lotCompleteInk),
+      StatusCompra.aberto => (sigo.lotPausedBg, sigo.lotPausedInk),
+      StatusCompra.cancelado => (sigo.lotDelayedBg, sigo.lotDelayedInk),
     };
 
-    final recColor = switch (compra.statusRecebimento) {
-      StatusRecebimentoCompra.recebido => Colors.green,
-      StatusRecebimentoCompra.parcial => Colors.amber,
-      StatusRecebimentoCompra.pendente => Colors.grey,
+    final (recBg, recInk) = switch (compra.statusRecebimento) {
+      StatusRecebimentoCompra.recebido => (sigo.lotOnTimeBg, sigo.lotOnTimeInk),
+      StatusRecebimentoCompra.parcial => (sigo.lotPausedBg, sigo.lotPausedInk),
+      StatusRecebimentoCompra.pendente => (
+        sigo.surfaceElevated,
+        sigo.inkSecondary,
+      ),
     };
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
       child: Card(
-        elevation: 1,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        elevation: 0,
+        color: sigo.surfaceRaised,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: sigo.borderHairline),
+        ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(16),
           onTap: () {
             context.push(
               '/construtoras/${widget.construtoraId}/obra/${widget.obraId}/compras/${compra.id}',
@@ -278,33 +309,31 @@ class _ComprasListScreenState extends ConsumerState<ComprasListScreen> {
                     Expanded(
                       child: Row(
                         children: [
-                          const Icon(
-                            Icons.receipt_long,
-                            color: Colors.blueGrey,
-                          ),
+                          Icon(Icons.receipt_long, color: sigo.inkSecondary),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               'NF ${compra.numeroNf} ${compra.serieNf != null ? "(Série ${compra.serieNf})" : ""}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
+                                color: sigo.inkPrimary,
                               ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    _buildBadge(compra.status.label, statusColor),
+                    _buildBadge(compra.status.label, statusBg, statusInk),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Text(
                   compra.fornecedorNome,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
-                    color: Colors.blueGrey,
+                    color: sigo.inkSecondary,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -313,9 +342,13 @@ class _ComprasListScreenState extends ConsumerState<ComprasListScreen> {
                   children: [
                     Text(
                       '${compra.itens.length} ite${compra.itens.length > 1 ? "ns" : "m"} | ${compra.parcelas.length} parcela${compra.parcelas.length > 1 ? "s" : ""}',
-                      style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: sigo.inkSecondary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
-                    _buildBadge(compra.statusRecebimento.label, recColor),
+                    _buildBadge(compra.statusRecebimento.label, recBg, recInk),
                   ],
                 ),
                 const Divider(height: 16),
@@ -329,7 +362,8 @@ class _ComprasListScreenState extends ConsumerState<ComprasListScreen> {
                           'Emissão: ${compra.dataEmissao.day.toString().padLeft(2, '0')}/${compra.dataEmissao.month.toString().padLeft(2, '0')}/${compra.dataEmissao.year}',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey[600],
+                            color: sigo.inkSecondary,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         if (compra.dataRecebimento != null)
@@ -337,7 +371,10 @@ class _ComprasListScreenState extends ConsumerState<ComprasListScreen> {
                             'Recebido: ${compra.dataRecebimento!.day.toString().padLeft(2, '0')}/${compra.dataRecebimento!.month.toString().padLeft(2, '0')}/${compra.dataRecebimento!.year}',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.green[700],
+                              color: sigo.lotOnTimeInk,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                       ],
@@ -347,20 +384,24 @@ class _ComprasListScreenState extends ConsumerState<ComprasListScreen> {
                       children: [
                         Text(
                           'R\$ ${compra.totalCompra.toStringAsFixed(2)}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Colors.blue,
+                            color: sigo.lotCompleteInk,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         if (compra.saldoDevedorCents > 0 &&
                             compra.status != StatusCompra.cancelado)
                           Text(
                             'Saldo: R\$ ${compra.saldoDevedor.toStringAsFixed(2)}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
-                              color: Colors.red,
+                              color: sigo.danger,
                               fontWeight: FontWeight.w500,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                       ],
@@ -375,18 +416,22 @@ class _ComprasListScreenState extends ConsumerState<ComprasListScreen> {
     );
   }
 
-  Widget _buildBadge(String label, Color color) {
+  Widget _buildBadge(
+    String label,
+    Color backgroundColor,
+    Color foregroundColor,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: foregroundColor.withValues(alpha: 0.35)),
       ),
       child: Text(
         label,
         style: TextStyle(
-          color: color,
+          color: foregroundColor,
           fontWeight: FontWeight.bold,
           fontSize: 11,
         ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:app/src/design_system/sigo_theme.dart';
 import 'package:app/src/features/custos_360/domain/custo_lote_consolidado.dart';
 import 'package:app/src/features/custos_360/presentation/controllers/custos_360_controller.dart';
 import 'package:app/src/features/custos_360/presentation/lote_custo_detalhe_screen.dart';
@@ -29,6 +30,35 @@ void main() {
       expect(find.text('Almoxarifado'), findsOneWidget);
       expect(find.text('25.0%'), findsOneWidget);
       expect(find.text('R\$ 2.500,00'), findsOneWidget);
+    });
+
+    testWidgets('renderiza no modo Obsidian Dark com surfaceRaised e tabularFigures', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SigoTheme.lightTheme,
+          darkTheme: SigoTheme.darkTheme,
+          themeMode: ThemeMode.dark,
+          home: const Scaffold(
+            body: CuboCustoCard(
+              cubo: CuboCusto.material,
+              valorCents: 250000,
+              totalReferenciaCents: 1000000,
+            ),
+          ),
+        ),
+      );
+
+      final card = tester.widget<Card>(find.byType(Card));
+      expect(card.color, SigoTheme.darkExtension.surfaceRaised);
+
+      final valorText = tester.widget<Text>(find.text('R\$ 2.500,00'));
+      expect(valorText.style?.color, SigoTheme.darkExtension.lotPausedInk);
+      expect(
+        valorText.style?.fontFeatures,
+        contains(const FontFeature.tabularFigures()),
+      );
     });
   });
 

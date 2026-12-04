@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../../authentication/data/auth_repository.dart';
 import '../data/despesas_adm_repository.dart';
 import '../domain/despesa_adm.dart';
@@ -44,10 +45,16 @@ class _DespesasAdmListScreenState extends ConsumerState<DespesasAdmListScreen> {
     );
 
     if (result == true && mounted) {
+      final sigo = context.sigoTheme;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: Colors.green,
-          content: Text('Despesa liquidada com sucesso!'),
+        SnackBar(
+          backgroundColor: sigo.isDark
+              ? sigo.surfaceElevated
+              : sigo.lotOnTimeBg,
+          content: Text(
+            'Despesa liquidada com sucesso!',
+            style: TextStyle(color: sigo.lotOnTimeInk),
+          ),
         ),
       );
     }
@@ -60,56 +67,61 @@ class _DespesasAdmListScreenState extends ConsumerState<DespesasAdmListScreen> {
 
     final confirmado = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Cancelar Despesa'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Atenção: O cancelamento é irreversível e exige justificativa com pelo menos 10 caracteres.',
-              style: TextStyle(color: Colors.red, fontSize: 13),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              decoration: const InputDecoration(
-                labelText: 'Motivo do Cancelamento *',
-                hintText:
-                    'Ex: Boleto emitido com valor incorreto pelo fornecedor',
-                border: OutlineInputBorder(),
+      builder: (ctx) {
+        final dialogSigo = ctx.sigoTheme;
+        return AlertDialog(
+          title: const Text('Cancelar Despesa'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Atenção: O cancelamento é irreversível e exige justificativa com pelo menos 10 caracteres.',
+                style: TextStyle(color: dialogSigo.danger, fontSize: 13),
               ),
-              maxLines: 3,
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                decoration: const InputDecoration(
+                  labelText: 'Motivo do Cancelamento *',
+                  hintText:
+                      'Ex: Boleto emitido com valor incorreto pelo fornecedor',
+                  border: OutlineInputBorder(),
+                ),
+                maxLines: 3,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Voltar'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: dialogSigo.danger,
+                foregroundColor: dialogSigo.isDark
+                    ? dialogSigo.surfaceBase
+                    : dialogSigo.surfaceRaised,
+              ),
+              onPressed: () {
+                if (controller.text.trim().length >= 10) {
+                  Navigator.of(ctx).pop(true);
+                } else {
+                  ScaffoldMessenger.of(ctx).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Justificativa deve ter no mínimo 10 caracteres.',
+                      ),
+                    ),
+                  );
+                }
+              },
+              child: const Text('Confirmar Cancelamento'),
             ),
           ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Voltar'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () {
-              if (controller.text.trim().length >= 10) {
-                Navigator.of(ctx).pop(true);
-              } else {
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Justificativa deve ter no mínimo 10 caracteres.',
-                    ),
-                  ),
-                );
-              }
-            },
-            child: const Text('Confirmar Cancelamento'),
-          ),
-        ],
-      ),
+        );
+      },
     );
 
     if (confirmado == true && mounted) {
@@ -130,10 +142,16 @@ class _DespesasAdmListScreenState extends ConsumerState<DespesasAdmListScreen> {
         }
       } catch (e) {
         if (mounted) {
+          final sigo = context.sigoTheme;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              backgroundColor: Colors.red,
-              content: Text('Erro ao cancelar despesa: $e'),
+              backgroundColor: sigo.isDark
+                  ? sigo.surfaceElevated
+                  : sigo.lotDelayedBg,
+              content: Text(
+                'Erro ao cancelar despesa: $e',
+                style: TextStyle(color: sigo.lotDelayedInk),
+              ),
             ),
           );
         }
@@ -143,6 +161,7 @@ class _DespesasAdmListScreenState extends ConsumerState<DespesasAdmListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final currency = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
     final despesasAsync = ref.watch(
       despesasObraStreamProvider((
@@ -217,10 +236,13 @@ class _DespesasAdmListScreenState extends ConsumerState<DespesasAdmListScreen> {
                   children: [
                     Expanded(
                       child: Card(
-                        color: Colors.orange.shade50,
+                        elevation: 0,
+                        color: sigo.lotPausedBg,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          side: BorderSide(color: Colors.orange.shade200),
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(
+                            color: sigo.lotPausedInk.withValues(alpha: 0.35),
+                          ),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.all(12.0),
@@ -231,7 +253,7 @@ class _DespesasAdmListScreenState extends ConsumerState<DespesasAdmListScreen> {
                                 'A Pagar',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.orange.shade900,
+                                  color: sigo.lotPausedInk,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -240,7 +262,10 @@ class _DespesasAdmListScreenState extends ConsumerState<DespesasAdmListScreen> {
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.orange.shade900,
+                                  color: sigo.lotPausedInk,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                               ),
                             ],
@@ -251,10 +276,13 @@ class _DespesasAdmListScreenState extends ConsumerState<DespesasAdmListScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Card(
-                        color: Colors.red.shade50,
+                        elevation: 0,
+                        color: sigo.lotDelayedBg,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          side: BorderSide(color: Colors.red.shade200),
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(
+                            color: sigo.lotDelayedInk.withValues(alpha: 0.35),
+                          ),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.all(12.0),
@@ -265,7 +293,7 @@ class _DespesasAdmListScreenState extends ConsumerState<DespesasAdmListScreen> {
                                 'Atrasadas',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.red.shade900,
+                                  color: sigo.lotDelayedInk,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -274,7 +302,10 @@ class _DespesasAdmListScreenState extends ConsumerState<DespesasAdmListScreen> {
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.red.shade900,
+                                  color: sigo.lotDelayedInk,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                               ),
                             ],
@@ -285,10 +316,13 @@ class _DespesasAdmListScreenState extends ConsumerState<DespesasAdmListScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Card(
-                        color: Colors.green.shade50,
+                        elevation: 0,
+                        color: sigo.lotOnTimeBg,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          side: BorderSide(color: Colors.green.shade200),
+                          borderRadius: BorderRadius.circular(12),
+                          side: BorderSide(
+                            color: sigo.lotOnTimeInk.withValues(alpha: 0.35),
+                          ),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.all(12.0),
@@ -299,7 +333,7 @@ class _DespesasAdmListScreenState extends ConsumerState<DespesasAdmListScreen> {
                                 'Total Pago',
                                 style: TextStyle(
                                   fontSize: 12,
-                                  color: Colors.green.shade900,
+                                  color: sigo.lotOnTimeInk,
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -308,7 +342,10 @@ class _DespesasAdmListScreenState extends ConsumerState<DespesasAdmListScreen> {
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.green.shade900,
+                                  color: sigo.lotOnTimeInk,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                               ),
                             ],
@@ -383,13 +420,13 @@ class _DespesasAdmListScreenState extends ConsumerState<DespesasAdmListScreen> {
                             Icon(
                               Icons.receipt_long_outlined,
                               size: 48,
-                              color: Colors.grey.shade400,
+                              color: sigo.inkDisabled,
                             ),
                             const SizedBox(height: 12),
                             Text(
                               'Nenhuma conta a pagar encontrada.',
                               style: TextStyle(
-                                color: Colors.grey.shade600,
+                                color: sigo.inkSecondary,
                                 fontSize: 16,
                               ),
                             ),

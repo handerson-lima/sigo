@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../design_system/sigo_theme.dart';
 import '../data/loteamento_repository.dart';
 import '../data/loteamentos_import_repository.dart';
 import '../domain/loteamento.dart';
@@ -381,6 +382,10 @@ class _LoteamentoDraftReviewScreenState
               child: const Text('Cancelar'),
             ),
             FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: dialogContext.sigoTheme.actionBlue,
+                foregroundColor: dialogContext.sigoTheme.onAccent,
+              ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: const Text('Aprovar'),
             ),
@@ -480,6 +485,7 @@ class _LoteamentoDraftReviewScreenState
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final draftStream = ref.watch(draftReviewStreamProvider(widget.draftId));
     final loteamentosAsync = ref.watch(
       watchLoteamentosProvider((construtoraId: widget.construtoraId)),
@@ -516,10 +522,25 @@ class _LoteamentoDraftReviewScreenState
               child: Padding(
                 padding: const EdgeInsets.only(right: 12),
                 child: Chip(
-                  label: Text('$pendingCount Pendências'),
+                  label: Text(
+                    '$pendingCount Pendências',
+                    style: TextStyle(
+                      color: pendingCount > 0
+                          ? sigo.lotPausedInk
+                          : sigo.lotOnTimeInk,
+                      fontWeight: FontWeight.w600,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
                   backgroundColor: pendingCount > 0
-                      ? Colors.orange.withValues(alpha: 0.25)
-                      : Colors.green.withValues(alpha: 0.25),
+                      ? sigo.lotPausedBg
+                      : sigo.lotOnTimeBg,
+                  side: BorderSide(
+                    color: (pendingCount > 0
+                            ? sigo.lotPausedInk
+                            : sigo.lotOnTimeInk)
+                        .withValues(alpha: 0.35),
+                  ),
                 ),
               ),
             ),
@@ -538,16 +559,20 @@ class _LoteamentoDraftReviewScreenState
             Padding(
               padding: const EdgeInsets.only(right: 16),
               child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: sigo.actionBlue,
+                  foregroundColor: sigo.onAccent,
+                ),
                 onPressed: (_items.isNotEmpty && !_isApproving && !_isSaving)
                     ? _approveDraft
                     : null,
                 icon: _isApproving
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: sigo.onAccent,
                         ),
                       )
                     : const Icon(Icons.check_circle_outline),
@@ -563,11 +588,12 @@ class _LoteamentoDraftReviewScreenState
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error, color: Colors.red, size: 64),
+              Icon(Icons.error, color: sigo.danger, size: 64),
               const SizedBox(height: 16),
               Text(
                 'Erro ao carregar o rascunho:\n$err',
                 textAlign: TextAlign.center,
+                style: TextStyle(color: sigo.inkPrimary),
               ),
             ],
           ),
@@ -817,7 +843,12 @@ class _LoteamentoDraftReviewScreenState
                           children: [
                             Text(
                               'Lotes Extraídos (${_items.length} lotes • $quadrasCount quadra(s))',
-                              style: Theme.of(context).textTheme.titleMedium,
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
                             ),
                             Wrap(
                               spacing: 8,
@@ -904,40 +935,80 @@ class _LoteamentoDraftReviewScreenState
                                 return DataRow(
                                   cells: [
                                     DataCell(Text(quadra)),
-                                    DataCell(
-                                      Text(
-                                        nome.isEmpty ? '(sem nome)' : nome,
-                                        style: nome.isEmpty
-                                            ? const TextStyle(
-                                                color: Colors.orange,
-                                                fontStyle: FontStyle.italic,
-                                              )
-                                            : null,
-                                      ),
-                                    ),
-                                    DataCell(Text(logradouro)),
-                                    DataCell(Text(formatDraftBrDouble(frente))),
-                                    DataCell(Text(formatDraftBrDouble(prof))),
-                                    DataCell(
-                                      Text(formatDraftBrDouble(areaTerreno)),
-                                    ),
-                                    DataCell(
-                                      Text(formatDraftBrDouble(areaConstruida)),
-                                    ),
-                                    DataCell(
-                                      Chip(
-                                        label: Text(
-                                          isAmbiguous ? 'Pendência' : 'Válido',
+                                      DataCell(
+                                        Text(
+                                          nome.isEmpty ? '(sem nome)' : nome,
+                                          style: nome.isEmpty
+                                              ? TextStyle(
+                                                  color: sigo.lotPausedInk,
+                                                  fontStyle: FontStyle.italic,
+                                                )
+                                              : null,
                                         ),
-                                        backgroundColor: isAmbiguous
-                                            ? Colors.orange.withValues(
-                                                alpha: 0.2,
-                                              )
-                                            : Colors.green.withValues(
-                                                alpha: 0.2,
-                                              ),
                                       ),
-                                    ),
+                                      DataCell(Text(logradouro)),
+                                      DataCell(
+                                        Text(
+                                          formatDraftBrDouble(frente),
+                                          style: const TextStyle(
+                                            fontFeatures: [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      DataCell(
+                                        Text(
+                                          formatDraftBrDouble(prof),
+                                          style: const TextStyle(
+                                            fontFeatures: [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      DataCell(
+                                        Text(
+                                          formatDraftBrDouble(areaTerreno),
+                                          style: const TextStyle(
+                                            fontFeatures: [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      DataCell(
+                                        Text(
+                                          formatDraftBrDouble(areaConstruida),
+                                          style: const TextStyle(
+                                            fontFeatures: [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      DataCell(
+                                        Chip(
+                                          label: Text(
+                                            isAmbiguous ? 'Pendência' : 'Válido',
+                                            style: TextStyle(
+                                              color: isAmbiguous
+                                                  ? sigo.lotPausedInk
+                                                  : sigo.lotOnTimeInk,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          backgroundColor: isAmbiguous
+                                              ? sigo.lotPausedBg
+                                              : sigo.lotOnTimeBg,
+                                          side: BorderSide(
+                                            color: (isAmbiguous
+                                                    ? sigo.lotPausedInk
+                                                    : sigo.lotOnTimeInk)
+                                                .withValues(alpha: 0.35),
+                                          ),
+                                        ),
+                                      ),
                                     DataCell(
                                       Row(
                                         mainAxisSize: MainAxisSize.min,
@@ -1393,7 +1464,14 @@ class _DraftItemEditorDialogState extends State<_DraftItemEditorDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancelar'),
         ),
-        FilledButton(onPressed: _save, child: const Text('Salvar Lote')),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: context.sigoTheme.actionBlue,
+            foregroundColor: context.sigoTheme.onAccent,
+          ),
+          onPressed: _save,
+          child: const Text('Salvar Lote'),
+        ),
       ],
     );
   }
@@ -1451,6 +1529,7 @@ class _CompleteQuadraFromModelDialogState
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final model = widget.items[_selectedIndex];
     final quadra = _nullIfBlank(model['quadra'] as String?) ?? 'Quadra 1';
     final frente = formatDraftBrDouble(_asDouble(model['frenteM']));
@@ -1537,12 +1616,14 @@ class _CompleteQuadraFromModelDialogState
                 Text(
                   'Serão gerados ${preview.createdCount} novo(s) lote(s) em $quadra '
                   '(${preview.skippedCount} já existente(s) serão mantidos sem duplicação).',
-                  style: Theme.of(context).textTheme.bodyMedium,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 )
               else
                 Text(
                   'Informe um intervalo válido (número inicial >= 1 e final >= inicial).',
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  style: TextStyle(color: sigo.danger),
                 ),
             ],
           ),
@@ -1554,6 +1635,10 @@ class _CompleteQuadraFromModelDialogState
           child: const Text('Cancelar'),
         ),
         FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: sigo.actionBlue,
+            foregroundColor: sigo.onAccent,
+          ),
           onPressed:
               preview != null && preview.createdCount > 0
                   ? () => Navigator.of(context).pop(preview)

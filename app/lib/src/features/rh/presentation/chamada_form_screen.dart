@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../design_system/sigo_theme.dart';
 import '../../authentication/data/auth_repository.dart';
 import '../../lotes/data/lote_repository.dart';
 import '../../lotes/domain/lote.dart';
@@ -107,16 +108,20 @@ class _ChamadaFormScreenState extends ConsumerState<ChamadaFormScreen> {
       dateStr,
     );
     if (existing != null && mounted) {
+      final sigo = context.sigoTheme;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: Colors.amber.shade900,
+          backgroundColor: sigo.isDark
+              ? sigo.surfaceElevated
+              : sigo.lotPausedBg,
           duration: const Duration(seconds: 5),
           content: Text(
             'Já existe uma chamada registrada em $dateStr para este loteamento.',
+            style: TextStyle(color: sigo.lotPausedInk),
           ),
           action: SnackBarAction(
             label: 'Ver Chamada',
-            textColor: Colors.white,
+            textColor: sigo.actionBlue,
             onPressed: () {
               context.pushReplacement(
                 '/construtoras/${widget.construtoraId}/obra/${widget.obraId}/rh/chamadas/${existing.id}',
@@ -259,12 +264,18 @@ class _ChamadaFormScreenState extends ConsumerState<ChamadaFormScreen> {
     List<Lote> lotes,
   ) async {
     if (_isSaving || !mounted) return;
+    final sigo = context.sigoTheme;
     final erros = _validarInvariantes(lotes);
     if (erros.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: Colors.red,
-          content: Text('Invariantes violadas: ${erros.first}'),
+          backgroundColor: sigo.isDark
+              ? sigo.surfaceElevated
+              : sigo.lotDelayedBg,
+          content: Text(
+            'Invariantes violadas: ${erros.first}',
+            style: TextStyle(color: sigo.lotDelayedInk),
+          ),
         ),
       );
       return;
@@ -316,8 +327,13 @@ class _ChamadaFormScreenState extends ConsumerState<ChamadaFormScreen> {
             if (mounted) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  backgroundColor: Colors.red.shade800,
-                  content: Text(conflito),
+                  backgroundColor: sigo.isDark
+                      ? sigo.surfaceElevated
+                      : sigo.lotDelayedBg,
+                  content: Text(
+                    conflito,
+                    style: TextStyle(color: sigo.lotDelayedInk),
+                  ),
                   duration: const Duration(seconds: 5),
                 ),
               );
@@ -395,11 +411,14 @@ class _ChamadaFormScreenState extends ConsumerState<ChamadaFormScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: Colors.green,
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotOnTimeBg,
             content: Text(
               existing != null
                   ? 'Chamada retificada e registrada na auditoria com sucesso!'
                   : 'Chamada diária salva e fechada com sucesso!',
+              style: TextStyle(color: sigo.lotOnTimeInk),
             ),
           ),
         );
@@ -409,8 +428,13 @@ class _ChamadaFormScreenState extends ConsumerState<ChamadaFormScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: Colors.red,
-            content: Text('Erro ao salvar chamada: $e'),
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotDelayedBg,
+            content: Text(
+              'Erro ao salvar chamada: $e',
+              style: TextStyle(color: sigo.lotDelayedInk),
+            ),
           ),
         );
       }
@@ -425,6 +449,7 @@ class _ChamadaFormScreenState extends ConsumerState<ChamadaFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final funcionariosAsync = ref.watch(
       funcionariosStreamProvider(widget.construtoraId),
     );
@@ -471,7 +496,7 @@ class _ChamadaFormScreenState extends ConsumerState<ChamadaFormScreen> {
             padding: const EdgeInsets.only(top: 8),
             child: Row(
               children: [
-                const Icon(Icons.error_outline, color: Colors.red),
+                Icon(Icons.error_outline, color: sigo.danger),
                 const SizedBox(width: 8),
                 const Expanded(
                   child: Text('Não foi possível carregar os lotes.'),

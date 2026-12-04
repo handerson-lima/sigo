@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../../authentication/data/auth_repository.dart';
 import '../../authentication/domain/app_user.dart';
 import '../../construtoras/data/membros_repository.dart';
@@ -92,29 +93,39 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
 
   void _showError(Object error) {
     if (!mounted) return;
+    final sigo = context.sigoTheme;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(formatarErroDevUsers(error)),
-        backgroundColor: Colors.red.shade700,
+        content: Text(
+          formatarErroDevUsers(error),
+          style: TextStyle(color: sigo.onAccent),
+        ),
+        backgroundColor: sigo.danger,
       ),
     );
   }
 
   void _showSuccess(String message) {
     if (!mounted) return;
+    final sigo = context.sigoTheme;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.green.shade700,
+        content: Text(
+          message,
+          style: TextStyle(color: sigo.onAccent),
+        ),
+        backgroundColor: sigo.lotOnTimeInk,
       ),
     );
   }
 
   List<Widget> _buildUserBadges(
+    BuildContext context,
     AppUser user,
     List<Map<String, dynamic>> memberships,
     Map<String, String> construtorasMap,
   ) {
+    final sigo = context.sigoTheme;
     final list = <Widget>[];
 
     if (!user.isActive) {
@@ -123,13 +134,16 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           margin: const EdgeInsets.only(right: 6),
           decoration: BoxDecoration(
-            color: Colors.red.shade100,
+            color: sigo.lotDelayedBg,
             borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: sigo.lotDelayedInk.withValues(alpha: 0.35),
+            ),
           ),
           child: Text(
             'INATIVO',
             style: TextStyle(
-              color: Colors.red.shade900,
+              color: sigo.lotDelayedInk,
               fontSize: 11,
               fontWeight: FontWeight.bold,
             ),
@@ -144,13 +158,16 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           margin: const EdgeInsets.only(right: 6),
           decoration: BoxDecoration(
-            color: Colors.blue.shade100,
+            color: sigo.lotCompleteBg,
             borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: sigo.lotCompleteInk.withValues(alpha: 0.35),
+            ),
           ),
-          child: const Text(
+          child: Text(
             'DEV',
             style: TextStyle(
-              color: Colors.blue,
+              color: sigo.lotCompleteInk,
               fontSize: 11,
               fontWeight: FontWeight.bold,
             ),
@@ -173,19 +190,19 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           margin: const EdgeInsets.only(right: 4),
           decoration: BoxDecoration(
-            color: Colors.grey.shade100,
+            color: sigo.surfaceElevated,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.grey.shade300),
+            border: Border.all(color: sigo.borderHairline),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.business, size: 12, color: Colors.black54),
+              Icon(Icons.business, size: 12, color: sigo.inkSecondary),
               const SizedBox(width: 4),
               Text(
                 cName,
-                style: const TextStyle(
-                  color: Colors.black87,
+                style: TextStyle(
+                  color: sigo.inkPrimary,
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
                 ),
@@ -197,14 +214,21 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
 
       // Tag com o Papel na Construtora
       if (isOwner) {
+        final ownerBg = sigo.isDark
+            ? sigo.actionBlue.withValues(alpha: 0.16)
+            : sigo.lotPausedBg;
+        final ownerBorder = sigo.isDark
+            ? sigo.actionBlue.withValues(alpha: 0.40)
+            : sigo.lotPausedInk.withValues(alpha: 0.35);
+        final ownerInk = sigo.isDark ? sigo.brandGold : sigo.lotPausedInk;
         list.add(
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             margin: const EdgeInsets.only(right: 6),
             decoration: BoxDecoration(
-              color: Colors.amber.shade100,
+              color: ownerBg,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.amber.shade300),
+              border: Border.all(color: ownerBorder),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -212,13 +236,13 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
                 Icon(
                   Icons.stars_rounded,
                   size: 13,
-                  color: Colors.amber.shade900,
+                  color: ownerInk,
                 ),
                 const SizedBox(width: 4),
                 Text(
                   'PROPRIETÁRIO',
                   style: TextStyle(
-                    color: Colors.amber.shade900,
+                    color: ownerInk,
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                   ),
@@ -233,13 +257,16 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             margin: const EdgeInsets.only(right: 6),
             decoration: BoxDecoration(
-              color: Colors.indigo.shade100,
+              color: sigo.lotCompleteBg,
               borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: sigo.lotCompleteInk.withValues(alpha: 0.35),
+              ),
             ),
             child: Text(
               'ADMIN',
               style: TextStyle(
-                color: Colors.indigo.shade900,
+                color: sigo.lotCompleteInk,
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
               ),
@@ -252,13 +279,16 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             margin: const EdgeInsets.only(right: 6),
             decoration: BoxDecoration(
-              color: Colors.teal.shade100,
+              color: sigo.lotOnTimeBg,
               borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: sigo.lotOnTimeInk.withValues(alpha: 0.35),
+              ),
             ),
             child: Text(
               'MEMBRO',
               style: TextStyle(
-                color: Colors.teal.shade900,
+                color: sigo.lotOnTimeInk,
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
               ),
@@ -274,13 +304,14 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           margin: const EdgeInsets.only(right: 6),
           decoration: BoxDecoration(
-            color: Colors.grey.shade100,
+            color: sigo.surfaceElevated,
             borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: sigo.borderHairline),
           ),
-          child: const Text(
+          child: Text(
             'Sem vínculo',
             style: TextStyle(
-              color: Colors.grey,
+              color: sigo.inkSecondary,
               fontSize: 11,
               fontStyle: FontStyle.italic,
             ),
@@ -389,6 +420,7 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final pendingRequests = ref.watch(allPendingRequestsProvider).value ?? [];
     final construtorasMap = ref.watch(allConstrutorasMapProvider).value ?? {};
     final currentUid = ref.watch(authStateChangesProvider).value?.uid;
@@ -424,8 +456,8 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
                   icon: const Icon(Icons.add),
                   label: const Text('Novo Usuário'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.orange,
-                    foregroundColor: Colors.white,
+                    backgroundColor: sigo.actionBlue,
+                    foregroundColor: sigo.onAccent,
                   ),
                 ),
               ],
@@ -471,8 +503,9 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey.shade300),
-                      borderRadius: BorderRadius.circular(8),
+                      color: sigo.surfaceRaised,
+                      border: Border.all(color: sigo.borderHairline),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: DropdownButton<String>(
                       value: _selectedConstrutoraId,
@@ -498,8 +531,9 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey.shade300),
-                      borderRadius: BorderRadius.circular(8),
+                      color: sigo.surfaceRaised,
+                      border: Border.all(color: sigo.borderHairline),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: DropdownButton<String>(
                       value: _selectedRole,
@@ -642,6 +676,7 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
                           final user = filteredUsers[index];
                           final memberships = userMembershipsMap[user.id] ?? [];
                           final badges = _buildUserBadges(
+                            context,
                             user,
                             memberships,
                             construtorasMap2,
@@ -654,16 +689,16 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
                             child: ListTile(
                               leading: CircleAvatar(
                                 backgroundColor: user.isActive
-                                    ? Colors.orange.shade100
-                                    : Colors.grey.shade200,
+                                    ? sigo.infoBg
+                                    : sigo.surfaceElevated,
                                 child: Text(
                                   user.displayName.isNotEmpty
                                       ? user.displayName[0].toUpperCase()
                                       : '?',
                                   style: TextStyle(
                                     color: user.isActive
-                                        ? Colors.orange
-                                        : Colors.grey.shade600,
+                                        ? sigo.infoInk
+                                        : sigo.inkDisabled,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
@@ -675,9 +710,9 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
                                 children: [
                                   ...badges,
                                   IconButton(
-                                    icon: const Icon(
+                                    icon: Icon(
                                       Icons.edit,
-                                      color: Colors.grey,
+                                      color: sigo.inkSecondary,
                                     ),
                                     tooltip: 'Editar detalhes',
                                     onPressed: () {
@@ -760,8 +795,8 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
                                               Icons.delete_forever,
                                               size: 18,
                                               color: isSelf
-                                                  ? Colors.grey
-                                                  : Colors.red.shade700,
+                                                  ? sigo.inkDisabled
+                                                  : sigo.danger,
                                             ),
                                             const SizedBox(width: 8),
                                             Flexible(
@@ -769,8 +804,8 @@ class _UsersListScreenState extends ConsumerState<UsersListScreen> {
                                                 'Excluir usuário',
                                                 style: TextStyle(
                                                   color: isSelf
-                                                      ? Colors.grey
-                                                      : Colors.red.shade700,
+                                                      ? sigo.inkDisabled
+                                                      : sigo.danger,
                                                 ),
                                               ),
                                             ),
@@ -925,13 +960,17 @@ class _PendingRequestsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sigo = context.sigoTheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.amber.shade50,
+        color: sigo.lotPausedBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.amber.shade400, width: 1.5),
+        border: Border.all(
+          color: sigo.lotPausedInk.withValues(alpha: 0.45),
+          width: 1.5,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -940,7 +979,7 @@ class _PendingRequestsCard extends ConsumerWidget {
             children: [
               Icon(
                 Icons.notification_important_rounded,
-                color: Colors.amber.shade900,
+                color: sigo.lotPausedInk,
                 size: 24,
               ),
               const SizedBox(width: 8),
@@ -949,7 +988,8 @@ class _PendingRequestsCard extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Colors.amber.shade900,
+                  color: sigo.lotPausedInk,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ],
@@ -957,7 +997,7 @@ class _PendingRequestsCard extends ConsumerWidget {
           const SizedBox(height: 4),
           Text(
             'Administradores de construtoras solicitaram a inclusão dos usuários abaixo, cujas contas ainda não existem no sistema:',
-            style: TextStyle(fontSize: 13, color: Colors.grey.shade800),
+            style: TextStyle(fontSize: 13, color: sigo.inkSecondary),
           ),
           const SizedBox(height: 12),
           ListView.separated(
@@ -981,10 +1021,10 @@ class _PendingRequestsCard extends ConsumerWidget {
                 children: [
                   CircleAvatar(
                     radius: 18,
-                    backgroundColor: Colors.amber.shade200,
+                    backgroundColor: sigo.lotPausedInk.withValues(alpha: 0.16),
                     child: Icon(
                       Icons.person,
-                      color: Colors.amber.shade900,
+                      color: sigo.lotPausedInk,
                       size: 20,
                     ),
                   ),
@@ -997,9 +1037,10 @@ class _PendingRequestsCard extends ConsumerWidget {
                           children: [
                             Text(
                               displayName,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14,
+                                color: sigo.inkPrimary,
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -1009,7 +1050,9 @@ class _PendingRequestsCard extends ConsumerWidget {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.amber.shade200,
+                                color: sigo.lotPausedInk.withValues(
+                                  alpha: 0.16,
+                                ),
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
@@ -1017,7 +1060,7 @@ class _PendingRequestsCard extends ConsumerWidget {
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.amber.shade900,
+                                  color: sigo.lotPausedInk,
                                 ),
                               ),
                             ),
@@ -1027,7 +1070,7 @@ class _PendingRequestsCard extends ConsumerWidget {
                           '$email • $construtoraNome',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey.shade700,
+                            color: sigo.inkSecondary,
                           ),
                         ),
                       ],
@@ -1048,8 +1091,8 @@ class _PendingRequestsCard extends ConsumerWidget {
                     icon: const Icon(Icons.check_circle_outline, size: 16),
                     label: const Text('Aprovar e Criar Acesso'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.teal.shade700,
-                      foregroundColor: Colors.white,
+                      backgroundColor: sigo.actionBlue,
+                      foregroundColor: sigo.onAccent,
                       textStyle: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -1135,22 +1178,28 @@ class _ApproveRequestDialogState extends ConsumerState<_ApproveRequestDialog> {
           .read(membrosRepositoryProvider)
           .approveAccessRequest(widget.requestId, pass);
       if (mounted) {
+        final sigo = context.sigoTheme;
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: Colors.green.shade700,
+            backgroundColor: sigo.lotOnTimeInk,
             content: Text(
               'Acesso criado com sucesso para ${widget.email}! O solicitante foi notificado.',
+              style: TextStyle(color: sigo.onAccent),
             ),
           ),
         );
       }
     } catch (e) {
       if (mounted) {
+        final sigo = context.sigoTheme;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erro ao aprovar: $e'),
-            backgroundColor: Colors.red,
+            content: Text(
+              'Erro ao aprovar: $e',
+              style: TextStyle(color: sigo.onAccent),
+            ),
+            backgroundColor: sigo.danger,
           ),
         );
       }
@@ -1161,12 +1210,13 @@ class _ApproveRequestDialogState extends ConsumerState<_ApproveRequestDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     return AlertDialog(
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.lock_person, color: Colors.teal),
-          SizedBox(width: 8),
-          Text('Definir Senha Inicial'),
+          Icon(Icons.lock_person, color: sigo.actionBlue),
+          const SizedBox(width: 8),
+          const Text('Definir Senha Inicial'),
         ],
       ),
       content: SizedBox(
@@ -1177,7 +1227,7 @@ class _ApproveRequestDialogState extends ConsumerState<_ApproveRequestDialog> {
           children: [
             Text(
               'Criar credencial de acesso para:',
-              style: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+              style: TextStyle(color: sigo.inkSecondary, fontSize: 13),
             ),
             const SizedBox(height: 4),
             Text(
@@ -1186,7 +1236,7 @@ class _ApproveRequestDialogState extends ConsumerState<_ApproveRequestDialog> {
             ),
             Text(
               'Construtora: ${widget.construtoraNome}',
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+              style: TextStyle(color: sigo.inkSecondary, fontSize: 12),
             ),
             const SizedBox(height: 16),
             TextField(
@@ -1215,16 +1265,16 @@ class _ApproveRequestDialogState extends ConsumerState<_ApproveRequestDialog> {
         ElevatedButton(
           onPressed: _loading ? null : _approve,
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.teal.shade700,
-            foregroundColor: Colors.white,
+            backgroundColor: sigo.actionBlue,
+            foregroundColor: sigo.onAccent,
           ),
           child: _loading
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: sigo.onAccent,
                   ),
                 )
               : const Text('Confirmar e Criar'),

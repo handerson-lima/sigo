@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../design_system/sigo_theme.dart';
 import '../../authentication/data/user_repository.dart';
 import '../data/membros_repository.dart';
 
@@ -43,16 +44,20 @@ class _AddMembroDialogState extends ConsumerState<AddMembroDialog> {
       );
 
       if (!mounted) return;
+      final sigo = context.sigoTheme;
       Navigator.of(context).pop();
 
       if (isPending) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
               'O e-mail não possui conta. Solicitação enviada ao suporte para criação de acesso.',
+              style: TextStyle(color: sigo.lotPausedInk),
             ),
-            backgroundColor: Colors.orange,
-            duration: Duration(seconds: 5),
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotPausedBg,
+            duration: const Duration(seconds: 5),
           ),
         );
       } else {
@@ -69,9 +74,15 @@ class _AddMembroDialogState extends ConsumerState<AddMembroDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final isDev = ref.watch(trustedDevProvider).value == true;
 
     return AlertDialog(
+      backgroundColor: sigo.surfaceRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: sigo.borderHairline),
+      ),
       title: const Text('Adicionar Membro'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -120,12 +131,19 @@ class _AddMembroDialogState extends ConsumerState<AddMembroDialog> {
           child: const Text('Cancelar'),
         ),
         ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: sigo.actionBlue,
+            foregroundColor: sigo.onAccent,
+          ),
           onPressed: _isLoading ? null : _salvar,
           child: _isLoading
-              ? const SizedBox(
+              ? SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: sigo.onAccent,
+                  ),
                 )
               : const Text('Conceder Acesso'),
         ),

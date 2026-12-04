@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../design_system/sigo_theme.dart';
 import '../data/rh_repository.dart';
 import '../domain/equipe.dart';
 import 'equipe_form_dialog.dart';
@@ -58,10 +59,15 @@ class _EquipesDialogState extends ConsumerState<EquipesDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final equipesAsync = ref.watch(equipesStreamProvider(widget.construtoraId));
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      backgroundColor: sigo.surfaceRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: sigo.borderHairline),
+      ),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 500, maxHeight: 600),
         child: Padding(
@@ -102,12 +108,19 @@ class _EquipesDialogState extends ConsumerState<EquipesDialog> {
                   const SizedBox(width: 8),
                   ElevatedButton(
                     key: const Key('btn_add_equipe'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: sigo.actionBlue,
+                      foregroundColor: sigo.onAccent,
+                    ),
                     onPressed: _isCreating ? null : _handleCreateEquipe,
                     child: _isCreating
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 16,
                             height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: sigo.onAccent,
+                            ),
                           )
                         : const Text('Adicionar'),
                   ),
@@ -122,10 +135,10 @@ class _EquipesDialogState extends ConsumerState<EquipesDialog> {
                   error: (e, _) => Center(child: Text('Erro: $e')),
                   data: (equipes) {
                     if (equipes.isEmpty) {
-                      return const Center(
+                      return Center(
                         child: Text(
                           'Nenhuma equipe cadastrada ainda.',
-                          style: TextStyle(color: Colors.grey),
+                          style: TextStyle(color: sigo.inkDisabled),
                         ),
                       );
                     }
@@ -139,11 +152,13 @@ class _EquipesDialogState extends ConsumerState<EquipesDialog> {
                           contentPadding: EdgeInsets.zero,
                           leading: CircleAvatar(
                             backgroundColor: eq.isActive
-                                ? Colors.indigo.shade100
-                                : Colors.grey.shade200,
+                                ? sigo.infoBg
+                                : sigo.surfaceElevated,
                             child: Icon(
                               Icons.groups,
-                              color: eq.isActive ? Colors.indigo : Colors.grey,
+                              color: eq.isActive
+                                  ? sigo.infoInk
+                                  : sigo.inkDisabled,
                             ),
                           ),
                           title: Text(
@@ -153,7 +168,9 @@ class _EquipesDialogState extends ConsumerState<EquipesDialog> {
                               decoration: eq.isActive
                                   ? null
                                   : TextDecoration.lineThrough,
-                              color: eq.isActive ? null : Colors.grey,
+                              color: eq.isActive
+                                  ? sigo.inkPrimary
+                                  : sigo.inkDisabled,
                             ),
                           ),
                           subtitle: eq.leaderName != null
@@ -177,8 +194,8 @@ class _EquipesDialogState extends ConsumerState<EquipesDialog> {
                                       ? Icons.toggle_on
                                       : Icons.toggle_off,
                                   color: eq.isActive
-                                      ? Colors.green
-                                      : Colors.grey,
+                                      ? sigo.lotOnTimeInk
+                                      : sigo.inkDisabled,
                                   size: 32,
                                 ),
                                 tooltip: eq.isActive

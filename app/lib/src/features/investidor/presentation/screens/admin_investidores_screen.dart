@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../common_widgets/sigo_layout.dart';
+import '../../../../design_system/sigo_theme.dart';
 import '../../application/investidor_providers.dart';
 import '../../domain/investidor_models.dart';
 import '../utils/invite_link_builder.dart';
@@ -44,9 +45,6 @@ class AdminInvestidoresScreen extends ConsumerStatefulWidget {
 class _AdminInvestidoresScreenState
     extends ConsumerState<AdminInvestidoresScreen>
     with SingleTickerProviderStateMixin {
-  static const Color _orangeAlert = Color(0xFFEA580C);
-  static const Color _amberAlert = Color(0xFFD97706);
-
   late final TabController _tabController;
   final TextEditingController _searchController = TextEditingController();
   final NumberFormat _currencyFormat = NumberFormat.currency(
@@ -106,10 +104,14 @@ class _AdminInvestidoresScreenState
       );
     } else {
       final error = ref.read(investidorActionControllerProvider).error;
+      final sigo = context.sigoTheme;
       messenger.showSnackBar(
         SnackBar(
-          content: Text('Erro ao atualizar investidor: $error'),
-          backgroundColor: Theme.of(context).colorScheme.error,
+          content: Text(
+            'Erro ao atualizar investidor: $error',
+            style: TextStyle(color: sigo.onAccent),
+          ),
+          backgroundColor: sigo.danger,
         ),
       );
     }
@@ -230,10 +232,14 @@ class _AdminInvestidoresScreenState
       );
     } else {
       final error = ref.read(investidorActionControllerProvider).error;
+      final sigo = context.sigoTheme;
       messenger.showSnackBar(
         SnackBar(
-          content: Text('Erro ao liquidar aporte: $error'),
-          backgroundColor: Theme.of(context).colorScheme.error,
+          content: Text(
+            'Erro ao liquidar aporte: $error',
+            style: TextStyle(color: sigo.onAccent),
+          ),
+          backgroundColor: sigo.danger,
         ),
       );
     }
@@ -241,6 +247,7 @@ class _AdminInvestidoresScreenState
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final cId = widget.construtoraId.trim();
     if (cId.isEmpty) {
       return SigoLayout(
@@ -258,7 +265,7 @@ class _AdminInvestidoresScreenState
                     Icon(
                       Icons.business_outlined,
                       size: 48,
-                      color: Theme.of(context).colorScheme.primary,
+                      color: sigo.actionBlue,
                     ),
                     const SizedBox(height: 16),
                     Text(
@@ -366,7 +373,8 @@ class _AdminInvestidoresScreenState
                               const SizedBox(width: 8),
                               _CountBadge(
                                 count: kpis.docsEmAnaliseCount,
-                                color: _orangeAlert,
+                                color: sigo.lotPausedInk,
+                                textColor: sigo.onAccent,
                               ),
                             ],
                           ],
@@ -460,6 +468,7 @@ class _KpiSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final hasDocsAlert = kpis.docsEmAnaliseCount > 0;
     final hasVencendoAlert = kpis.aportesVencendo30dCount > 0;
 
@@ -487,7 +496,7 @@ class _KpiSection extends StatelessWidget {
                 title: 'Total Captado',
                 value: currencyFormat.format(kpis.totalCaptado),
                 icon: Icons.savings_outlined,
-                iconColor: Theme.of(context).colorScheme.primary,
+                iconColor: sigo.actionBlue,
               ),
             ),
             SizedBox(
@@ -497,7 +506,7 @@ class _KpiSection extends StatelessWidget {
                 title: 'Total a Pagar',
                 value: currencyFormat.format(kpis.totalAPagar),
                 icon: Icons.account_balance_wallet_outlined,
-                iconColor: Colors.teal.shade700,
+                iconColor: sigo.lotOnTimeInk,
               ),
             ),
             SizedBox(
@@ -508,7 +517,7 @@ class _KpiSection extends StatelessWidget {
                 value: '${kpis.investidoresAtivosCount}',
                 subtitle: '${kpis.investidoresPendentesCount} pendente(s)',
                 icon: Icons.groups_outlined,
-                iconColor: Colors.indigo.shade700,
+                iconColor: sigo.lotCompleteInk,
               ),
             ),
             SizedBox(
@@ -522,13 +531,11 @@ class _KpiSection extends StatelessWidget {
                     : 'Sem pendências',
                 icon: Icons.description_outlined,
                 iconColor: hasDocsAlert
-                    ? _AdminInvestidoresScreenState._orangeAlert
-                    : Colors.grey.shade600,
+                    ? sigo.lotPausedInk
+                    : sigo.inkDisabled,
                 badgeText: hasDocsAlert ? '${kpis.docsEmAnaliseCount}' : null,
-                badgeColor: _AdminInvestidoresScreenState._orangeAlert,
-                highlightColor: hasDocsAlert
-                    ? _AdminInvestidoresScreenState._orangeAlert
-                    : null,
+                badgeColor: sigo.lotPausedInk,
+                highlightColor: hasDocsAlert ? sigo.lotPausedInk : null,
                 onTap: onDocsTap,
               ),
             ),
@@ -543,11 +550,11 @@ class _KpiSection extends StatelessWidget {
                     : 'Nenhum vencendo',
                 icon: Icons.schedule_outlined,
                 iconColor: hasVencendoAlert
-                    ? Colors.red.shade700
-                    : Colors.grey.shade600,
+                    ? sigo.danger
+                    : sigo.inkDisabled,
                 badgeText: hasVencendoAlert ? 'Alerta' : null,
-                badgeColor: _AdminInvestidoresScreenState._amberAlert,
-                highlightColor: hasVencendoAlert ? Colors.red.shade700 : null,
+                badgeColor: sigo.lotPausedInk,
+                highlightColor: hasVencendoAlert ? sigo.danger : null,
                 onTap: onVencendoTap,
               ),
             ),
@@ -584,10 +591,10 @@ class _KpiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final sigo = context.sigoTheme;
     final borderSide = highlightColor != null
         ? BorderSide(color: highlightColor!.withValues(alpha: 0.65), width: 1.5)
-        : BorderSide(color: colorScheme.outlineVariant);
+        : BorderSide(color: sigo.borderHairline);
 
     final content = Padding(
       padding: const EdgeInsets.all(16),
@@ -603,7 +610,7 @@ class _KpiCard extends StatelessWidget {
                 child: Text(
                   title,
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                    color: sigo.inkSecondary,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -620,10 +627,11 @@ class _KpiCard extends StatelessWidget {
                   ),
                   child: Text(
                     badgeText!,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: sigo.onAccent,
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ),
@@ -634,7 +642,8 @@ class _KpiCard extends StatelessWidget {
             value,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
               fontWeight: FontWeight.bold,
-              color: highlightColor ?? colorScheme.onSurface,
+              color: highlightColor ?? sigo.inkPrimary,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
             overflow: TextOverflow.ellipsis,
           ),
@@ -643,7 +652,7 @@ class _KpiCard extends StatelessWidget {
             Text(
               subtitle!,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: highlightColor ?? colorScheme.onSurfaceVariant,
+                color: highlightColor ?? sigo.inkSecondary,
               ),
               overflow: TextOverflow.ellipsis,
             ),
@@ -655,8 +664,8 @@ class _KpiCard extends StatelessWidget {
     return Card(
       elevation: 0,
       color: highlightColor != null
-          ? highlightColor!.withValues(alpha: 0.06)
-          : colorScheme.surfaceContainerLowest,
+          ? highlightColor!.withValues(alpha: sigo.isDark ? 0.14 : 0.08)
+          : sigo.surfaceRaised,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: borderSide,
@@ -834,15 +843,17 @@ class _InvestidorRowCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusStyle = _statusAprovacaoStyle(investidor.statusAprovacao);
+    final sigo = context.sigoTheme;
+    final statusStyle = _statusAprovacaoStyle(investidor.statusAprovacao, sigo);
     final lotesCount = investidor.lotesVinculados.length;
 
     return Card(
       key: ValueKey('investidor-card-${investidor.uid}'),
       elevation: 0,
+      color: sigo.surfaceRaised,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        side: BorderSide(color: sigo.borderHairline),
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -874,7 +885,8 @@ class _InvestidorRowCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       _StatusChip(
                         label: investidor.statusAprovacao.label,
-                        color: statusStyle,
+                        bg: statusStyle.bg,
+                        ink: statusStyle.ink,
                       ),
                     ],
                   ),
@@ -882,7 +894,7 @@ class _InvestidorRowCard extends StatelessWidget {
                   Text(
                     '${investidor.email} • CPF: ${investidor.cpf}',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      color: sigo.inkSecondary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -978,7 +990,9 @@ class _AportesTab extends StatelessWidget {
           itemCount: aportes.length,
           separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (context, index) {
+            final sigo = context.sigoTheme;
             final aporte = aportes[index];
+            final aporteStyle = _statusAporteStyle(aporte.status, sigo);
             final vencendo = aporte.isVencendoEm30Dias();
             final dias = aporte.diasRestantes();
             final canManage =
@@ -989,14 +1003,14 @@ class _AportesTab extends StatelessWidget {
               key: ValueKey('aporte-card-${aporte.id}'),
               elevation: 0,
               color: vencendo
-                  ? const Color(0xFFFFF7ED)
-                  : Theme.of(context).colorScheme.surfaceContainerLowest,
+                  ? sigo.lotPausedBg
+                  : sigo.surfaceRaised,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
                 side: BorderSide(
                   color: vencendo
-                      ? _AdminInvestidoresScreenState._orangeAlert
-                      : Theme.of(context).colorScheme.outlineVariant,
+                      ? sigo.lotPausedInk
+                      : sigo.borderHairline,
                   width: vencendo ? 1.5 : 1,
                 ),
               ),
@@ -1040,7 +1054,8 @@ class _AportesTab extends StatelessWidget {
                             children: [
                               _StatusChip(
                                 label: aporte.status.label,
-                                color: _statusAporteStyle(aporte.status),
+                                bg: aporteStyle.bg,
+                                ink: aporteStyle.ink,
                               ),
                               if (vencendo)
                                 _StatusChip(
@@ -1048,8 +1063,8 @@ class _AportesTab extends StatelessWidget {
                                   label: dias < 0
                                       ? 'Vencido há ${-dias}d'
                                       : 'Vence em ${dias}d (<= 30d)',
-                                  color:
-                                      _AdminInvestidoresScreenState._orangeAlert,
+                                  bg: sigo.lotPausedBg,
+                                  ink: sigo.lotPausedInk,
                                 ),
                             ],
                           ),
@@ -1081,9 +1096,7 @@ class _AportesTab extends StatelessWidget {
                         _MetricText(
                           label: 'Vencimento',
                           value: dateFormat.format(aporte.dataVencimento),
-                          highlight: vencendo
-                              ? _AdminInvestidoresScreenState._orangeAlert
-                              : null,
+                          highlight: vencendo ? sigo.lotPausedInk : null,
                         ),
                       ],
                     ),
@@ -1165,6 +1178,7 @@ class _DocumentosEmAnaliseTab extends StatelessWidget {
           itemCount: docs.length,
           separatorBuilder: (_, _) => const SizedBox(height: 10),
           itemBuilder: (context, index) {
+            final sigo = context.sigoTheme;
             final doc = docs[index];
             final investidorNome =
                 investidoresMap[doc.investidorId]?.nome ?? doc.investidorId;
@@ -1172,11 +1186,10 @@ class _DocumentosEmAnaliseTab extends StatelessWidget {
             return Card(
               key: ValueKey('doc-analise-card-${doc.id}'),
               elevation: 0,
+              color: sigo.surfaceRaised,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
-                side: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                ),
+                side: BorderSide(color: sigo.borderHairline),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -1205,9 +1218,10 @@ class _DocumentosEmAnaliseTab extends StatelessWidget {
                                 style: Theme.of(context).textTheme.titleSmall
                                     ?.copyWith(fontWeight: FontWeight.bold),
                               ),
-                              const _StatusChip(
+                              _StatusChip(
                                 label: 'Em análise',
-                                color: _AdminInvestidoresScreenState._orangeAlert,
+                                bg: sigo.lotPausedBg,
+                                ink: sigo.lotPausedInk,
                               ),
                             ],
                           ),
@@ -1217,9 +1231,10 @@ class _DocumentosEmAnaliseTab extends StatelessWidget {
                             'Enviado em ${dateFormat.format(doc.uploadedAt)}',
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                                  color: sigo.inkSecondary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                           ),
                         ],
@@ -1257,6 +1272,7 @@ class _MetricText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -1264,7 +1280,7 @@ class _MetricText extends StatelessWidget {
         Text(
           label,
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            color: sigo.inkSecondary,
           ),
         ),
         const SizedBox(height: 2),
@@ -1272,7 +1288,8 @@ class _MetricText extends StatelessWidget {
           value,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
             fontWeight: FontWeight.w600,
-            color: highlight,
+            color: highlight ?? sigo.inkPrimary,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],
@@ -1282,23 +1299,29 @@ class _MetricText extends StatelessWidget {
 
 class _StatusChip extends StatelessWidget {
   final String label;
-  final Color color;
+  final Color bg;
+  final Color ink;
 
-  const _StatusChip({super.key, required this.label, required this.color});
+  const _StatusChip({
+    super.key,
+    required this.label,
+    required this.bg,
+    required this.ink,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
+        color: bg,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
+        border: Border.all(color: ink.withValues(alpha: 0.35)),
       ),
       child: Text(
         label,
         style: TextStyle(
-          color: color,
+          color: ink,
           fontSize: 12,
           fontWeight: FontWeight.w600,
         ),
@@ -1310,8 +1333,13 @@ class _StatusChip extends StatelessWidget {
 class _CountBadge extends StatelessWidget {
   final int count;
   final Color color;
+  final Color textColor;
 
-  const _CountBadge({required this.count, required this.color});
+  const _CountBadge({
+    required this.count,
+    required this.color,
+    required this.textColor,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1323,29 +1351,36 @@ class _CountBadge extends StatelessWidget {
       ),
       child: Text(
         '$count',
-        style: const TextStyle(
-          color: Colors.white,
+        style: TextStyle(
+          color: textColor,
           fontSize: 11,
           fontWeight: FontWeight.bold,
+          fontFeatures: const [FontFeature.tabularFigures()],
         ),
       ),
     );
   }
 }
 
-Color _statusAprovacaoStyle(StatusAprovacao status) {
+({Color bg, Color ink}) _statusAprovacaoStyle(
+  StatusAprovacao status,
+  SigoThemeExtension sigo,
+) {
   return switch (status) {
-    StatusAprovacao.pendente => const Color(0xFFD97706),
-    StatusAprovacao.aprovado => const Color(0xFF15803D),
-    StatusAprovacao.bloqueado => const Color(0xFFB91C1C),
+    StatusAprovacao.pendente => (bg: sigo.lotPausedBg, ink: sigo.lotPausedInk),
+    StatusAprovacao.aprovado => (bg: sigo.lotOnTimeBg, ink: sigo.lotOnTimeInk),
+    StatusAprovacao.bloqueado => (bg: sigo.lotDelayedBg, ink: sigo.lotDelayedInk),
   };
 }
 
-Color _statusAporteStyle(StatusAporte status) {
+({Color bg, Color ink}) _statusAporteStyle(
+  StatusAporte status,
+  SigoThemeExtension sigo,
+) {
   return switch (status) {
-    StatusAporte.ativo => const Color(0xFF15803D),
-    StatusAporte.vencendo => const Color(0xFFEA580C),
-    StatusAporte.liquidado => const Color(0xFF475569),
-    StatusAporte.renovado => const Color(0xFF1D4ED8),
+    StatusAporte.ativo => (bg: sigo.lotOnTimeBg, ink: sigo.lotOnTimeInk),
+    StatusAporte.vencendo => (bg: sigo.lotPausedBg, ink: sigo.lotPausedInk),
+    StatusAporte.liquidado => (bg: sigo.surfaceElevated, ink: sigo.inkSecondary),
+    StatusAporte.renovado => (bg: sigo.lotCompleteBg, ink: sigo.lotCompleteInk),
   };
 }

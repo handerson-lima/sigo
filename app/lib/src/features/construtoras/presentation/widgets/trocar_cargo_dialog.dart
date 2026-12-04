@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../design_system/sigo_theme.dart';
 import '../../data/membros_repository.dart';
 import '../membros_providers.dart';
 
@@ -121,10 +122,15 @@ class _TrocarCargoDialogState extends ConsumerState<TrocarCargoDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     final rotuloSelecionado = _roleLabels[_selectedRole] ?? 'Operário';
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      backgroundColor: sigo.surfaceRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: sigo.borderHairline),
+      ),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: 420,
@@ -144,11 +150,12 @@ class _TrocarCargoDialogState extends ConsumerState<TrocarCargoDialog> {
                       'Trocar cargo',
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
+                        color: sigo.inkPrimary,
                       ),
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close),
+                    icon: Icon(Icons.close, color: sigo.inkSecondary),
                     tooltip: 'Fechar',
                     onPressed: _isSubmitting
                         ? null
@@ -160,7 +167,7 @@ class _TrocarCargoDialogState extends ConsumerState<TrocarCargoDialog> {
               Text(
                 'Membro: ${widget.membroIdentificador}',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: sigo.inkSecondary,
                 ),
               ),
               const SizedBox(height: 16),
@@ -170,6 +177,7 @@ class _TrocarCargoDialogState extends ConsumerState<TrocarCargoDialog> {
                 'Cargo na construtora',
                 style: theme.textTheme.labelLarge?.copyWith(
                   fontWeight: FontWeight.w600,
+                  color: sigo.inkPrimary,
                 ),
               ),
               const SizedBox(height: 6),
@@ -204,11 +212,9 @@ class _TrocarCargoDialogState extends ConsumerState<TrocarCargoDialog> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest.withValues(
-                    alpha: 0.5,
-                  ),
+                  color: sigo.surfaceElevated,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: theme.colorScheme.outlineVariant),
+                  border: Border.all(color: sigo.borderHairline),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,14 +223,16 @@ class _TrocarCargoDialogState extends ConsumerState<TrocarCargoDialog> {
                       'Resumo',
                       style: theme.textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.primary,
+                        color: sigo.isDark
+                            ? sigo.actionBlue
+                            : sigo.lotCompleteInk,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '${widget.membroIdentificador} será $rotuloSelecionado na construtora.',
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface,
+                        color: sigo.inkPrimary,
                       ),
                     ),
                   ],
@@ -237,7 +245,7 @@ class _TrocarCargoDialogState extends ConsumerState<TrocarCargoDialog> {
                 Text(
                   _errorMessage!,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.error,
+                    color: sigo.danger,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -258,14 +266,20 @@ class _TrocarCargoDialogState extends ConsumerState<TrocarCargoDialog> {
                     child: const Text('Cancelar'),
                   ),
                   FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: sigo.actionBlue,
+                      foregroundColor: sigo.onAccent,
+                      disabledBackgroundColor: sigo.borderHairline,
+                      disabledForegroundColor: sigo.inkDisabled,
+                    ),
                     onPressed: _isSubmitting ? null : _confirmar,
                     child: _isSubmitting
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: sigo.onAccent,
                             ),
                           )
                         : const Text('Confirmar'),

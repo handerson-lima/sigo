@@ -1,6 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'package:app/src/design_system/sigo_theme.dart';
 
 import 'package:app/src/features/compras_parcelas/data/compras_repository.dart';
 import 'package:app/src/features/compras_parcelas/domain/compra_nf.dart';
@@ -290,5 +294,119 @@ void main() {
       expect(find.byType(SigoLayout), findsOneWidget);
       expect(find.text('Compras e Notas Fiscais'), findsOneWidget);
     });
+
+    for (final entry in {
+      'Aurora Light': SigoTheme.lightTheme,
+      'Obsidian Dark': SigoTheme.darkTheme,
+    }.entries) {
+      final modeName = entry.key;
+      final theme = entry.value;
+      final ext = theme.extension<SigoThemeExtension>()!;
+
+      testWidgets(
+        'ComprasListScreen aplica tokens, tabularFigures e contraste AA ($modeName)',
+        (tester) async {
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                comprasObraStreamProvider.overrideWith((ref, arg) {
+                  return Stream.value(mockCompras);
+                }),
+              ],
+              child: MaterialApp(
+                theme: theme,
+                home: const ComprasListScreen(
+                  construtoraId: 'c1',
+                  obraId: 'o1',
+                ),
+              ),
+            ),
+          );
+
+          await tester.pumpAndSettle();
+
+          final fab = tester.widget<FloatingActionButton>(
+            find.byType(FloatingActionButton),
+          );
+          expect(fab.backgroundColor, ext.actionBlue);
+          expect(fab.foregroundColor, ext.onAccent);
+
+          final totalText = tester.widget<Text>(find.text('R\$ 8650.00'));
+          expect(
+            totalText.style?.fontFeatures,
+            contains(const FontFeature.tabularFigures()),
+          );
+
+          for (final badgeLabel in ['Parcialmente Pago', 'Recebido Parcial']) {
+            final textWidget = tester.widget<Text>(find.text(badgeLabel).first);
+            final container = tester.widget<Container>(
+              find
+                  .ancestor(
+                    of: find.text(badgeLabel).first,
+                    matching: find.byType(Container),
+                  )
+                  .first,
+            );
+            final box = container.decoration! as BoxDecoration;
+            final compositedBg = Color.alphaBlend(
+              box.color!,
+              ext.surfaceRaised,
+            );
+            final ratio = _contrastRatio(
+              textWidget.style!.color!,
+              compositedBg,
+            );
+            expect(
+              ratio,
+              greaterThanOrEqualTo(4.5),
+              reason: 'Contraste insuficiente para $badgeLabel em $modeName',
+            );
+          }
+        },
+      );
+
+      testWidgets(
+        'CompraDetalhesScreen aplica tokens e tabularFigures ($modeName)',
+        (tester) async {
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                compraDetailsFutureProvider.overrideWith((ref, arg) {
+                  return Future.value(mockCompras[0]);
+                }),
+              ],
+              child: MaterialApp(
+                theme: theme,
+                home: const CompraDetalhesScreen(
+                  construtoraId: 'c1',
+                  obraId: 'o1',
+                  compraId: 'compra-1',
+                ),
+              ),
+            ),
+          );
+
+          await tester.pumpAndSettle();
+
+          final totalCompraText = tester.widget<Text>(
+            find.text('R\$ 3650.00'),
+          );
+          expect(
+            totalCompraText.style?.fontFeatures,
+            contains(const FontFeature.tabularFigures()),
+          );
+          expect(totalCompraText.style?.color, ext.lotCompleteInk);
+        },
+      );
+    }
   });
+}
+
+double _contrastRatio(Color foreground, Color background) {
+  final effectiveBg = Color.alphaBlend(background, const Color(0xFF000000));
+  final l1 = foreground.computeLuminance();
+  final l2 = effectiveBg.computeLuminance();
+  final lighter = math.max(l1, l2);
+  final darker = math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
 }

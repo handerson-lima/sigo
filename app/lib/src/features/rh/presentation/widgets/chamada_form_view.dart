@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../common_widgets/sigo_layout.dart';
+import '../../../../design_system/sigo_theme.dart';
 import '../../../lotes/domain/lote.dart';
 import '../../domain/chamada_diaria.dart';
 import '../../domain/equipe.dart';
@@ -60,6 +61,7 @@ class ChamadaFormView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
 
     return SigoLayout(
       title: existingChamada != null
@@ -69,11 +71,11 @@ class ChamadaFormView extends StatelessWidget {
       actions: [
         if (lotes.isNotEmpty && workers.isNotEmpty)
           TextButton.icon(
-            icon: const Icon(Icons.done_all, color: Colors.green),
-            label: const Text(
+            icon: Icon(Icons.done_all, color: sigo.lotOnTimeInk),
+            label: Text(
               'Todos Presentes',
               style: TextStyle(
-                color: Colors.green,
+                color: sigo.lotOnTimeInk,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -103,10 +105,10 @@ class ChamadaFormView extends StatelessWidget {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.person_off_outlined,
                             size: 48,
-                            color: Colors.grey,
+                            color: sigo.inkDisabled,
                           ),
                           const SizedBox(height: 12),
                           Text(

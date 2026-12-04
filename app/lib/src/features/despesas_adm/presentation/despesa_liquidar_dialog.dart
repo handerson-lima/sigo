@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
+import '../../../design_system/sigo_theme.dart';
 import '../data/despesas_adm_repository.dart';
 import '../domain/despesa_adm.dart';
 
@@ -132,6 +133,7 @@ class _DespesaLiquidarDialogState extends ConsumerState<DespesaLiquidarDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final currency = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
     final dateFormat = DateFormat('dd/MM/yyyy');
 
@@ -144,9 +146,12 @@ class _DespesaLiquidarDialogState extends ConsumerState<DespesaLiquidarDialog> {
     return AlertDialog(
       title: Row(
         children: [
-          Icon(Icons.check_circle_outline, color: Colors.green.shade700),
+          Icon(Icons.check_circle_outline, color: sigo.lotOnTimeInk),
           const SizedBox(width: 8),
-          const Text('Confirmar Liquidação'),
+          Text(
+            'Confirmar Liquidação',
+            style: TextStyle(color: sigo.inkPrimary),
+          ),
         ],
       ),
       content: SingleChildScrollView(
@@ -156,7 +161,11 @@ class _DespesaLiquidarDialogState extends ConsumerState<DespesaLiquidarDialog> {
           children: [
             Text(
               widget.despesa.descricao,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+                color: sigo.inkPrimary,
+              ),
             ),
             if (widget.numeroParcela != null)
               Padding(
@@ -165,7 +174,8 @@ class _DespesaLiquidarDialogState extends ConsumerState<DespesaLiquidarDialog> {
                   'Parcela ${widget.numeroParcela} de ${widget.despesa.parcelas.length}',
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: Colors.purple.shade700,
+                    color: sigo.infoInk,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
@@ -176,9 +186,11 @@ class _DespesaLiquidarDialogState extends ConsumerState<DespesaLiquidarDialog> {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.green.shade50,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.green.shade200),
+                color: sigo.lotOnTimeBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: sigo.lotOnTimeInk.withValues(alpha: 0.35),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -187,7 +199,7 @@ class _DespesaLiquidarDialogState extends ConsumerState<DespesaLiquidarDialog> {
                     'Valor da Liquidação:',
                     style: TextStyle(
                       fontSize: 12,
-                      color: Colors.green.shade900,
+                      color: sigo.lotOnTimeInk,
                     ),
                   ),
                   Text(
@@ -195,7 +207,8 @@ class _DespesaLiquidarDialogState extends ConsumerState<DespesaLiquidarDialog> {
                     style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      color: Colors.green.shade900,
+                      color: sigo.lotOnTimeInk,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -204,9 +217,13 @@ class _DespesaLiquidarDialogState extends ConsumerState<DespesaLiquidarDialog> {
             const SizedBox(height: 16),
 
             // Forma de pagamento
-            const Text(
+            Text(
               'Método de Pagamento:',
-              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+                color: sigo.inkPrimary,
+              ),
             ),
             const SizedBox(height: 6),
             DropdownButtonFormField<MetodoPagamento>(
@@ -231,9 +248,13 @@ class _DespesaLiquidarDialogState extends ConsumerState<DespesaLiquidarDialog> {
             const SizedBox(height: 16),
 
             // Data de quitação
-            const Text(
+            Text(
               'Data do Pagamento:',
-              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+                color: sigo.inkPrimary,
+              ),
             ),
             const SizedBox(height: 6),
             InkWell(
@@ -256,14 +277,25 @@ class _DespesaLiquidarDialogState extends ConsumerState<DespesaLiquidarDialog> {
                   vertical: 12,
                 ),
                 decoration: BoxDecoration(
-                  border: Border.all(color: Colors.grey.shade400),
-                  borderRadius: BorderRadius.circular(4),
+                  color: sigo.surfaceElevated,
+                  border: Border.all(color: sigo.borderControl),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(dateFormat.format(_dataPagamento)),
-                    const Icon(Icons.calendar_today, size: 16),
+                    Text(
+                      dateFormat.format(_dataPagamento),
+                      style: TextStyle(
+                        color: sigo.inkPrimary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    Icon(
+                      Icons.calendar_today,
+                      size: 16,
+                      color: sigo.inkSecondary,
+                    ),
                   ],
                 ),
               ),
@@ -271,9 +303,13 @@ class _DespesaLiquidarDialogState extends ConsumerState<DespesaLiquidarDialog> {
             const SizedBox(height: 16),
 
             // Anexo de comprovante
-            const Text(
+            Text(
               'Comprovante Bancário / Recibo (opcional):',
-              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+                color: sigo.inkPrimary,
+              ),
             ),
             const SizedBox(height: 6),
             OutlinedButton.icon(
@@ -291,7 +327,7 @@ class _DespesaLiquidarDialogState extends ConsumerState<DespesaLiquidarDialog> {
               Text(
                 _errorMessage!,
                 style: TextStyle(
-                  color: Colors.red.shade700,
+                  color: sigo.danger,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                 ),
@@ -308,16 +344,16 @@ class _DespesaLiquidarDialogState extends ConsumerState<DespesaLiquidarDialog> {
         ElevatedButton(
           onPressed: _isLoading ? null : _confirmarLiquidacao,
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.green.shade700,
-            foregroundColor: Colors.white,
+            backgroundColor: sigo.actionBlue,
+            foregroundColor: sigo.onAccent,
           ),
           child: _isLoading
-              ? const SizedBox(
+              ? SizedBox(
                   width: 20,
                   height: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: sigo.onAccent,
                   ),
                 )
               : const Text('Confirmar Pagamento'),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../design_system/sigo_theme.dart';
 import '../../../obras/data/obra_members_repository.dart';
 import '../../../obras/domain/obra.dart';
 import '../../domain/membro.dart';
@@ -158,6 +159,7 @@ class _AtribuirObraDialogState extends ConsumerState<AtribuirObraDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     final obrasAsync = ref.watch(
       obrasELoteamentosAtivosProvider(widget.construtoraId),
     );
@@ -167,7 +169,11 @@ class _AtribuirObraDialogState extends ConsumerState<AtribuirObraDialog> {
     final idsJaVinculados = obrasVinculadas.map((e) => e.obra.id).toSet();
 
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      backgroundColor: sigo.surfaceRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: sigo.borderHairline),
+      ),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: 480,
@@ -235,11 +241,12 @@ class _AtribuirObraDialogState extends ConsumerState<AtribuirObraDialog> {
                           'Atribuir ao loteamento',
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
+                            color: sigo.inkPrimary,
                           ),
                         ),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.close),
+                        icon: Icon(Icons.close, color: sigo.inkSecondary),
                         tooltip: 'Fechar',
                         onPressed: () => Navigator.of(context).pop(),
                       ),
@@ -249,7 +256,7 @@ class _AtribuirObraDialogState extends ConsumerState<AtribuirObraDialog> {
                   Text(
                     'Membro: $_identificadorMembro',
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                      color: sigo.inkSecondary,
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -257,6 +264,7 @@ class _AtribuirObraDialogState extends ConsumerState<AtribuirObraDialog> {
                     'Loteamento',
                     style: theme.textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.w600,
+                      color: sigo.inkPrimary,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -272,7 +280,7 @@ class _AtribuirObraDialogState extends ConsumerState<AtribuirObraDialog> {
                       child: Text(
                         'Nenhum loteamento ativo',
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                          color: sigo.inkSecondary,
                         ),
                       ),
                     )
@@ -371,11 +379,10 @@ class _AtribuirObraDialogState extends ConsumerState<AtribuirObraDialog> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: theme.colorScheme.surfaceContainerHighest
-                          .withValues(alpha: 0.5),
+                      color: sigo.surfaceElevated,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: theme.colorScheme.outlineVariant,
+                        color: sigo.borderHairline,
                       ),
                     ),
                     child: Column(
@@ -385,14 +392,16 @@ class _AtribuirObraDialogState extends ConsumerState<AtribuirObraDialog> {
                           'Resumo da atribuição',
                           style: theme.textTheme.labelMedium?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.primary,
+                            color: sigo.isDark
+                                ? sigo.actionBlue
+                                : sigo.lotCompleteInk,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           _gerarResumo(todasObrasAtivas),
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurface,
+                            color: sigo.inkPrimary,
                           ),
                         ),
                       ],
@@ -403,7 +412,7 @@ class _AtribuirObraDialogState extends ConsumerState<AtribuirObraDialog> {
                     Text(
                       _errorMessage!,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.error,
+                        color: sigo.danger,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -422,6 +431,12 @@ class _AtribuirObraDialogState extends ConsumerState<AtribuirObraDialog> {
                         child: const Text('Cancelar'),
                       ),
                       FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: sigo.actionBlue,
+                          foregroundColor: sigo.onAccent,
+                          disabledBackgroundColor: sigo.borderHairline,
+                          disabledForegroundColor: sigo.inkDisabled,
+                        ),
                         onPressed:
                             (_selectedObraId != null &&
                                 temObras &&
@@ -429,12 +444,12 @@ class _AtribuirObraDialogState extends ConsumerState<AtribuirObraDialog> {
                             ? () => _confirmar(obraSelecionadaNome)
                             : null,
                         child: _isSubmitting
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 18,
                                 height: 18,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: Colors.white,
+                                  color: sigo.onAccent,
                                 ),
                               )
                             : const Text('Confirmar atribuição'),

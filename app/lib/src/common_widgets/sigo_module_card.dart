@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../design_system/sigo_theme.dart';
+
 class SigoModuleCard extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -14,6 +16,8 @@ class SigoModuleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
@@ -22,15 +26,18 @@ class SigoModuleCard extends StatelessWidget {
         height: 180,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: sigo.surfaceRaised,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          border: Border.all(color: sigo.borderHairline),
+          boxShadow: sigo.isDark
+              ? null
+              : [
+                  BoxShadow(
+                    color: sigo.inkPrimary.withValues(alpha: 0.05),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -38,10 +45,12 @@ class SigoModuleCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.amber[100]?.withValues(alpha: 0.5),
+                color: sigo.actionBlue.withValues(
+                  alpha: sigo.isDark ? 0.16 : 0.12,
+                ),
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 30, color: Colors.amber[900]),
+              child: Icon(icon, size: 30, color: sigo.actionBlue),
             ),
             const SizedBox(height: 12),
             Flexible(
@@ -50,10 +59,10 @@ class SigoModuleCard extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 14,
-                  color: Colors.black87,
+                  color: sigo.inkPrimary,
                 ),
               ),
             ),

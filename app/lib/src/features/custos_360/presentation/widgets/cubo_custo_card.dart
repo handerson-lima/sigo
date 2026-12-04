@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../design_system/sigo_theme.dart';
 import '../../domain/custo_lote_consolidado.dart';
 
 class CuboCustoCard extends StatelessWidget {
@@ -27,51 +28,51 @@ class CuboCustoCard extends StatelessWidget {
     return 'R\$ $inteira,${partes[1]}';
   }
 
-  (Color, IconData, String) _configCubo(BuildContext context) {
-    switch (cubo) {
-      case CuboCusto.material:
-        return (
-          Colors.orange.shade700,
-          Icons.inventory_2_outlined,
-          'Almoxarifado',
-        );
-      case CuboCusto.maoDeObra:
-        return (
-          Colors.blue.shade700,
-          Icons.groups_outlined,
-          'Equipes e Diárias',
-        );
-      case CuboCusto.despesaDireta:
-        return (
-          Colors.purple.shade700,
-          Icons.receipt_long_outlined,
-          'Lançamentos Diretos',
-        );
-      case CuboCusto.rateioIndireto:
-        return (
-          Colors.teal.shade700,
-          Icons.pie_chart_outline_rounded,
-          'Despesas Comuns',
-        );
-    }
+  static Color corParaCubo(CuboCusto cubo, SigoThemeExtension sigo) =>
+      switch (cubo) {
+        CuboCusto.material => sigo.lotPausedInk,
+        CuboCusto.maoDeObra => sigo.lotCompleteInk,
+        CuboCusto.despesaDireta => sigo.actionBlue,
+        CuboCusto.rateioIndireto => sigo.lotOnTimeInk,
+      };
+
+  static IconData iconeParaCubo(CuboCusto cubo) => switch (cubo) {
+    CuboCusto.material => Icons.inventory_2_outlined,
+    CuboCusto.maoDeObra => Icons.groups_outlined,
+    CuboCusto.despesaDireta => Icons.receipt_long_outlined,
+    CuboCusto.rateioIndireto => Icons.pie_chart_outline_rounded,
+  };
+
+  (Color, IconData, String) _configCubo(SigoThemeExtension sigo) {
+    final cor = corParaCubo(cubo, sigo);
+    final icone = iconeParaCubo(cubo);
+    final subtitulo = switch (cubo) {
+      CuboCusto.material => 'Almoxarifado',
+      CuboCusto.maoDeObra => 'Equipes e Diárias',
+      CuboCusto.despesaDireta => 'Lançamentos Diretos',
+      CuboCusto.rateioIndireto => 'Despesas Comuns',
+    };
+    return (cor, icone, subtitulo);
   }
 
   @override
   Widget build(BuildContext context) {
-    final (cor, icone, subtitulo) = _configCubo(context);
+    final sigo = context.sigoTheme;
+    final (cor, icone, subtitulo) = _configCubo(sigo);
     final percentual = totalReferenciaCents > 0
         ? (valorCents / totalReferenciaCents.toDouble()) * 100.0
         : 0.0;
 
     return Card(
-      elevation: 1.5,
+      elevation: sigo.isDark ? 0 : 1.5,
+      color: sigo.surfaceRaised,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: cor.withValues(alpha: 0.25), width: 1),
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: sigo.borderHairline),
       ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 8.0),
           child: FittedBox(
@@ -89,7 +90,7 @@ class CuboCustoCard extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: cor.withValues(alpha: 0.12),
+                          color: cor.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Icon(icone, color: cor, size: 20),
@@ -100,7 +101,7 @@ class CuboCustoCard extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: cor.withValues(alpha: 0.1),
+                          color: cor.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
@@ -109,6 +110,9 @@ class CuboCustoCard extends StatelessWidget {
                             color: cor,
                             fontWeight: FontWeight.bold,
                             fontSize: 11,
+                            fontFeatures: const [
+                              FontFeature.tabularFigures(),
+                            ],
                           ),
                         ),
                       ),
@@ -117,16 +121,17 @@ class CuboCustoCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     cubo.label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
+                      color: sigo.inkPrimary,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
                     subtitulo,
-                    style: TextStyle(fontSize: 10, color: Colors.grey.shade600),
+                    style: TextStyle(fontSize: 10, color: sigo.inkSecondary),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -137,6 +142,7 @@ class CuboCustoCard extends StatelessWidget {
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                       color: cor,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

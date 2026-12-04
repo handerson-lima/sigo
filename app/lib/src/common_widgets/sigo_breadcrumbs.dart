@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../design_system/sigo_theme.dart';
+
 class BreadcrumbSegment {
   final String label;
   final String? url;
@@ -80,6 +82,8 @@ class SigoBreadcrumbs extends StatelessWidget {
       );
     }
 
+    final sigo = context.sigoTheme;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       child: Wrap(
@@ -88,7 +92,6 @@ class SigoBreadcrumbs extends StatelessWidget {
           final index = entry.key;
           final segment = entry.value;
           final isLast = index == segments.length - 1;
-          final theme = Theme.of(context);
 
           return Row(
             mainAxisSize: MainAxisSize.min,
@@ -108,10 +111,10 @@ class SigoBreadcrumbs extends StatelessWidget {
                       segment.label,
                       style: TextStyle(
                         color: isLast
-                            ? theme.textTheme.bodyLarge?.color
+                            ? sigo.inkPrimary
                             : (segment.url != null
-                                  ? theme.primaryColor
-                                  : theme.disabledColor),
+                                  ? sigo.actionBlue
+                                  : sigo.inkDisabled),
                         fontWeight: isLast
                             ? FontWeight.bold
                             : FontWeight.normal,
@@ -121,9 +124,12 @@ class SigoBreadcrumbs extends StatelessWidget {
                 ),
               ),
               if (!isLast)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 4.0),
-                  child: Text('/'),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                  child: Text(
+                    '/',
+                    style: TextStyle(color: sigo.inkDisabled),
+                  ),
                 ),
             ],
           );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../design_system/sigo_theme.dart';
 import '../../data/fornecedores_repository.dart';
 import '../../domain/fornecedor.dart';
 
@@ -31,6 +32,7 @@ class FornecedorAutocompleteField extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sigo = context.sigoTheme;
     final fornecedoresAsync = ref.watch(
       fornecedoresStreamProvider((
         construtoraId: construtoraId,
@@ -59,7 +61,7 @@ class FornecedorAutocompleteField extends ConsumerWidget {
           labelText: labelText,
           hintText: 'Erro ao carregar lista de fornecedores',
           border: const OutlineInputBorder(),
-          prefixIcon: const Icon(Icons.error_outline, color: Colors.red),
+          prefixIcon: Icon(Icons.error_outline, color: sigo.danger),
         ),
       ),
       data: (fornecedores) {
@@ -94,9 +96,9 @@ class FornecedorAutocompleteField extends ConsumerWidget {
                     border: const OutlineInputBorder(),
                     prefixIcon: const Icon(Icons.business),
                     suffixIcon: IconButton(
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.add_circle_outline,
-                        color: Colors.blue,
+                        color: sigo.actionBlue,
                       ),
                       tooltip: 'Cadastrar Novo Fornecedor',
                       onPressed: () {
@@ -117,11 +119,16 @@ class FornecedorAutocompleteField extends ConsumerWidget {
                 );
               },
           optionsViewBuilder: (context, onAutoCompleteSelect, options) {
+            final optionSigo = context.sigoTheme;
             return Align(
               alignment: Alignment.topLeft,
               child: Material(
                 elevation: 4,
-                borderRadius: BorderRadius.circular(8),
+                color: optionSigo.surfaceRaised,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(color: optionSigo.borderHairline),
+                ),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(
                     maxHeight: 250,
@@ -141,23 +148,32 @@ class FornecedorAutocompleteField extends ConsumerWidget {
                               ? Icons.business
                               : Icons.person_outline,
                           size: 20,
-                          color: f.isAtivo ? Colors.blue : Colors.grey,
+                          color: f.isAtivo
+                              ? optionSigo.actionBlue
+                              : optionSigo.inkDisabled,
                         ),
                         title: Text(
                           f.nomeExibicao,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: optionSigo.inkPrimary,
+                          ),
                         ),
                         subtitle: Text(
                           '${f.isPessoaJuridica ? "CNPJ" : "CPF"}: ${f.documentoFormatado}',
-                          style: const TextStyle(fontSize: 12),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: optionSigo.inkSecondary,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                         trailing:
                             f.dadosBancarios?.chavePix != null &&
                                 f.dadosBancarios!.chavePix!.isNotEmpty
-                            ? const Icon(
+                            ? Icon(
                                 Icons.pix,
                                 size: 14,
-                                color: Colors.teal,
+                                color: optionSigo.lotOnTimeInk,
                               )
                             : null,
                         onTap: () {

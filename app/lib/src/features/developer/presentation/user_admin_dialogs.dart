@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../design_system/sigo_theme.dart';
 import '../../authentication/domain/app_user.dart';
 
 /// Senha padrão sugerida em diálogos de senha provisória para o perfil Dev.
@@ -26,28 +27,32 @@ Future<bool?> showConfirmToggleUserActiveDialog(
   final deactivating = user.isActive;
   return showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(deactivating ? 'Desativar usuário?' : 'Ativar usuário?'),
-      content: Text(
-        deactivating
-            ? 'O usuário ${user.displayName} (${user.email}) será bloqueado no Auth e no Firestore, com sessões ativas revogadas. Os vínculos em construtoras e obras serão preservados.'
-            : 'O usuário ${user.displayName} (${user.email}) terá o acesso reativado no Auth e no Firestore com seus vínculos preservados.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancelar'),
+    builder: (ctx) {
+      final sigo = ctx.sigoTheme;
+      return AlertDialog(
+        title: Text(deactivating ? 'Desativar usuário?' : 'Ativar usuário?'),
+        content: Text(
+          deactivating
+              ? 'O usuário ${user.displayName} (${user.email}) será bloqueado no Auth e no Firestore, com sessões ativas revogadas. Os vínculos em construtoras e obras serão preservados.'
+              : 'O usuário ${user.displayName} (${user.email}) terá o acesso reativado no Auth e no Firestore com seus vínculos preservados.',
         ),
-        ElevatedButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: deactivating ? Colors.orange.shade700 : Colors.teal,
-            foregroundColor: Colors.white,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
           ),
-          child: Text(deactivating ? 'Desativar' : 'Ativar'),
-        ),
-      ],
-    ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor:
+                  deactivating ? sigo.lotPausedInk : sigo.lotOnTimeInk,
+              foregroundColor: sigo.onAccent,
+            ),
+            child: Text(deactivating ? 'Desativar' : 'Ativar'),
+          ),
+        ],
+      );
+    },
   );
 }
 
@@ -58,26 +63,29 @@ Future<bool?> showConfirmDeleteUserDialog(
 }) {
   return showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('Excluir usuário permanentemente?'),
-      content: Text(
-        'A conta de ${user.displayName} (${user.email}) será removida do Auth, além do perfil, notificações e vínculos em construtoras e obras, liberando o e-mail para novo cadastro.\n\nRegistros históricos (auditoria, despesas, diários, movimentações e funcionários) serão preservados.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Cancelar'),
+    builder: (ctx) {
+      final sigo = ctx.sigoTheme;
+      return AlertDialog(
+        title: const Text('Excluir usuário permanentemente?'),
+        content: Text(
+          'A conta de ${user.displayName} (${user.email}) será removida do Auth, além do perfil, notificações e vínculos em construtoras e obras, liberando o e-mail para novo cadastro.\n\nRegistros históricos (auditoria, despesas, diários, movimentações e funcionários) serão preservados.',
         ),
-        ElevatedButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.red.shade700,
-            foregroundColor: Colors.white,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
           ),
-          child: const Text('Excluir'),
-        ),
-      ],
-    ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: sigo.danger,
+              foregroundColor: sigo.onAccent,
+            ),
+            child: const Text('Excluir'),
+          ),
+        ],
+      );
+    },
   );
 }
 
@@ -115,12 +123,13 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     return AlertDialog(
-      title: const Row(
+      title: Row(
         children: [
-          Icon(Icons.lock_reset, color: Colors.orange),
-          SizedBox(width: 8),
-          Flexible(child: Text('Redefinir Senha Provisória')),
+          Icon(Icons.lock_reset, color: sigo.lotPausedInk),
+          const SizedBox(width: 8),
+          const Flexible(child: Text('Redefinir Senha Provisória')),
         ],
       ),
       content: SizedBox(
@@ -174,8 +183,8 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
             }
           },
           style: ElevatedButton.styleFrom(
-            backgroundColor: Colors.orange.shade700,
-            foregroundColor: Colors.white,
+            backgroundColor: sigo.actionBlue,
+            foregroundColor: sigo.onAccent,
           ),
           child: const Text('Confirmar Redefinição'),
         ),

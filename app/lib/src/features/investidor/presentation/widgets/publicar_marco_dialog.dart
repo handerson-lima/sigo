@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../design_system/sigo_theme.dart';
 import '../../../authentication/data/auth_repository.dart';
 import '../../../lotes/domain/lote.dart';
 import '../../application/investidor_providers.dart';
@@ -171,12 +172,16 @@ class _PublicarMarcoDialogState extends ConsumerState<PublicarMarcoDialog> {
 
     final autorId = ref.read(authStateChangesProvider).value?.uid.trim() ?? '';
     if (autorId.isEmpty) {
+      final sigo = context.sigoTheme;
       ScaffoldMessenger.maybeOf(context)
         ?..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: const Text('Sessão expirada. Faça login novamente.'),
-            backgroundColor: Theme.of(context).colorScheme.error,
+            content: Text(
+              'Sessão expirada. Faça login novamente.',
+              style: TextStyle(color: sigo.onAccent),
+            ),
+            backgroundColor: sigo.danger,
           ),
         );
       return;
@@ -225,6 +230,7 @@ class _PublicarMarcoDialogState extends ConsumerState<PublicarMarcoDialog> {
   Widget build(BuildContext context) {
     ref.watch(authStateChangesProvider);
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
 
     final categoriaField = DropdownButtonFormField<String>(
       key: const ValueKey('publicar_marco_categoria_dropdown'),
@@ -265,11 +271,13 @@ class _PublicarMarcoDialogState extends ConsumerState<PublicarMarcoDialog> {
         child: Text(
           _dateFormat.format(_dataEvento),
           overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
         ),
       ),
     );
 
     return AlertDialog(
+      backgroundColor: sigo.surfaceRaised,
       title: const Text('Publicar Marco'),
       content: SizedBox(
         width: 500,
@@ -293,7 +301,7 @@ class _PublicarMarcoDialogState extends ConsumerState<PublicarMarcoDialog> {
                         Expanded(
                           child: Text(
                             _lotesError!,
-                            style: TextStyle(color: theme.colorScheme.error),
+                            style: TextStyle(color: sigo.danger),
                           ),
                         ),
                         TextButton(
@@ -416,7 +424,7 @@ class _PublicarMarcoDialogState extends ConsumerState<PublicarMarcoDialog> {
                   Text(
                     _submitError!,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.error,
+                      color: sigo.danger,
                     ),
                   ),
                 ],
@@ -435,11 +443,18 @@ class _PublicarMarcoDialogState extends ConsumerState<PublicarMarcoDialog> {
         FilledButton(
           key: const ValueKey('publicar_marco_confirmar_button'),
           onPressed: _isSubmitting ? null : _publicarMarco,
+          style: FilledButton.styleFrom(
+            backgroundColor: sigo.actionBlue,
+            foregroundColor: sigo.onAccent,
+          ),
           child: _isSubmitting
-              ? const SizedBox(
+              ? SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: sigo.onAccent,
+                  ),
                 )
               : const Text('Publicar Marco'),
         ),

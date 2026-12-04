@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../data/chamada_repository.dart';
 import '../domain/chamada_diaria.dart';
 import 'widgets/chamada_audit_timeline_dialog.dart';
@@ -175,6 +176,7 @@ class _ChamadaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     final colorScheme = theme.colorScheme;
 
     DateTime? parsedDate = DateTime.tryParse(chamada.date);
@@ -185,11 +187,12 @@ class _ChamadaCard extends StatelessWidget {
     final isRetificada = chamada.status == 'retificada';
 
     return Card(
+      color: sigo.surfaceRaised,
       elevation: 0,
       margin: const EdgeInsets.only(bottom: 12),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: colorScheme.outlineVariant),
+        side: BorderSide(color: sigo.borderHairline),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -207,13 +210,14 @@ class _ChamadaCard extends StatelessWidget {
                       Icon(
                         Icons.calendar_today,
                         size: 18,
-                        color: colorScheme.primary,
+                        color: sigo.actionBlue,
                       ),
                       const SizedBox(width: 8),
                       Text(
                         dateDisplay,
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -227,9 +231,11 @@ class _ChamadaCard extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.amber.shade100,
+                            color: sigo.lotPausedBg,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: Colors.amber.shade800),
+                            border: Border.all(
+                              color: sigo.lotPausedInk.withValues(alpha: 0.35),
+                            ),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -237,7 +243,7 @@ class _ChamadaCard extends StatelessWidget {
                               Icon(
                                 Icons.history_edu,
                                 size: 13,
-                                color: Colors.amber.shade900,
+                                color: sigo.lotPausedInk,
                               ),
                               const SizedBox(width: 4),
                               Text(
@@ -245,7 +251,10 @@ class _ChamadaCard extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.amber.shade900,
+                                  color: sigo.lotPausedInk,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                               ),
                             ],
@@ -259,24 +268,27 @@ class _ChamadaCard extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.green.withValues(alpha: 0.12),
+                            color: sigo.lotOnTimeBg,
                             borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: sigo.lotOnTimeInk.withValues(alpha: 0.35),
+                            ),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
                                 Icons.verified_outlined,
                                 size: 13,
-                                color: Colors.green,
+                                color: sigo.lotOnTimeInk,
                               ),
-                              SizedBox(width: 4),
+                              const SizedBox(width: 4),
                               Text(
                                 'Fechada',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.green,
+                                  color: sigo.lotOnTimeInk,
                                 ),
                               ),
                             ],
@@ -316,7 +328,7 @@ class _ChamadaCard extends StatelessWidget {
                   '(${chamada.motivoRetificacao ?? "sem motivo"})',
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontStyle: FontStyle.italic,
-                    color: Colors.amber.shade900,
+                    color: sigo.lotPausedInk,
                   ),
                 ),
               ],
@@ -329,24 +341,28 @@ class _ChamadaCard extends StatelessWidget {
                 children: [
                   _Badge(
                     label: '${chamada.presentCount} presentes',
-                    color: Colors.green,
+                    bgColor: sigo.lotOnTimeBg,
+                    inkColor: sigo.lotOnTimeInk,
                     icon: Icons.check,
                   ),
                   if (chamada.meioPeriodoCount > 0)
                     _Badge(
                       label: '${chamada.meioPeriodoCount} meio-período',
-                      color: Colors.orange,
+                      bgColor: sigo.lotPausedBg,
+                      inkColor: sigo.lotPausedInk,
                       icon: Icons.schedule,
                     ),
                   if (chamada.faltaCount > 0)
                     _Badge(
                       label: '${chamada.faltaCount} faltas',
-                      color: Colors.red,
+                      bgColor: sigo.lotDelayedBg,
+                      inkColor: sigo.lotDelayedInk,
                       icon: Icons.close,
                     ),
                   _Badge(
                     label: '${chamada.totalWorkers} total',
-                    color: Colors.blueGrey,
+                    bgColor: sigo.surfaceElevated,
+                    inkColor: sigo.inkSecondary,
                     icon: Icons.groups,
                   ),
                 ],
@@ -358,7 +374,7 @@ class _ChamadaCard extends StatelessWidget {
                     Icon(
                       Icons.payments_outlined,
                       size: 16,
-                      color: Colors.indigo.shade700,
+                      color: sigo.infoInk,
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -366,7 +382,8 @@ class _ChamadaCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.bold,
-                        color: Colors.indigo.shade700,
+                        color: sigo.infoInk,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                     if (chamada.lotCostSummaries.isNotEmpty) ...[
@@ -375,6 +392,7 @@ class _ChamadaCard extends StatelessWidget {
                         '• ${chamada.lotCostSummaries.length} lote(s)',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],
@@ -391,30 +409,38 @@ class _ChamadaCard extends StatelessWidget {
 
 class _Badge extends StatelessWidget {
   final String label;
-  final Color color;
+  final Color bgColor;
+  final Color inkColor;
   final IconData icon;
 
-  const _Badge({required this.label, required this.color, required this.icon});
+  const _Badge({
+    required this.label,
+    required this.bgColor,
+    required this.inkColor,
+    required this.icon,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: bgColor,
         borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: inkColor.withValues(alpha: 0.35)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: color),
+          Icon(icon, size: 13, color: inkColor),
           const SizedBox(width: 4),
           Text(
             label,
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: color,
+              color: inkColor,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],

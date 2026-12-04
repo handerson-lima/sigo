@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import 'user_construtoras_provider.dart';
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../../obras/presentation/current_permissions_provider.dart';
 
 class ConstrutorasListScreen extends ConsumerWidget {
@@ -13,6 +14,7 @@ class ConstrutorasListScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sigo = context.sigoTheme;
     final isDev = ref.watch(trustedDevProvider).value == true;
     final construtorasAsync = ref.watch(userConstrutorasProvider);
 
@@ -94,25 +96,26 @@ class ConstrutorasListScreen extends ConsumerWidget {
                             )
                           else
                             Container(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .surfaceContainerHighest,
-                              child: const Center(
+                              color: sigo.surfaceElevated,
+                              child: Center(
                                 child: Icon(
                                   Icons.business,
                                   size: 48,
-                                  color: Colors.black12,
+                                  color: sigo.inkDisabled.withValues(alpha: 0.45),
                                 ),
                               ),
                             ),
                           // Overlay escuro para garantir leitura do texto
                           Container(
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 begin: Alignment.topCenter,
                                 end: Alignment.bottomCenter,
-                                colors: [Colors.transparent, Colors.black87],
-                                stops: [0.6, 1.0],
+                                colors: [
+                                  sigo.sidebar.withValues(alpha: 0.0),
+                                  sigo.sidebar.withValues(alpha: 0.9),
+                                ],
+                                stops: const [0.45, 1.0],
                               ),
                             ),
                           ),
@@ -124,7 +127,7 @@ class ConstrutorasListScreen extends ConsumerWidget {
                               construtora.name,
                               style: Theme.of(context).textTheme.titleLarge
                                   ?.copyWith(
-                                    color: Colors.white,
+                                    color: sigo.sidebarInk,
                                     fontWeight: FontWeight.bold,
                                   ),
                               maxLines: 2,

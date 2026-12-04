@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import 'almoxarifado_provider.dart';
 import '../domain/material.dart' as mat;
 
@@ -19,6 +20,7 @@ class AlmoxarifadoListScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sigo = context.sigoTheme;
     final cm = ref.watch(construtoraPermissionProvider(construtoraId)).value;
     final admin =
         ref.watch(trustedDevProvider).value == true ||
@@ -32,6 +34,8 @@ class AlmoxarifadoListScreen extends ConsumerWidget {
       title: 'Almoxarifado Central',
       activeRoute: '/construtoras/$construtoraId/almoxarifado',
       floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: sigo.actionBlue,
+        foregroundColor: sigo.onAccent,
         onPressed: () => context.go(
           '/construtoras/$construtoraId/almoxarifado/novo_material',
         ),
@@ -55,7 +59,10 @@ class AlmoxarifadoListScreen extends ConsumerWidget {
               return ListTile(
                 title: Text(
                   material.name,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: sigo.inkPrimary,
+                  ),
                 ),
                 subtitle: StreamBuilder<List<Map<String, dynamic>>>(
                   stream: OperationQueue.instance.watch(),
@@ -89,14 +96,18 @@ class AlmoxarifadoListScreen extends ConsumerWidget {
                     final estStr = formatQuantityWithScale(est);
                     return Text(
                       'Confirmado: $confirmedStr ${material.unit}${rows.isEmpty ? '' : '\nEstimativa com pendências: $estStr ${material.unit}'}',
+                      style: TextStyle(
+                        color: sigo.inkSecondary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     );
                   },
                 ),
                 leading: CircleAvatar(
-                  backgroundColor: Colors.amber.shade100,
+                  backgroundColor: sigo.lotPausedBg,
                   child: Icon(
                     Icons.inventory_2_outlined,
-                    color: Colors.amber.shade900,
+                    color: sigo.lotPausedInk,
                   ),
                 ),
                 onTap: () => Navigator.of(context).push(
@@ -112,7 +123,7 @@ class AlmoxarifadoListScreen extends ConsumerWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.arrow_upward, color: Colors.green),
+                      icon: Icon(Icons.arrow_upward, color: sigo.lotOnTimeInk),
                       tooltip: 'Registrar Entrada',
                       onPressed: () => context.go(
                         '/construtoras/$construtoraId/almoxarifado/movimentacao',
@@ -120,7 +131,7 @@ class AlmoxarifadoListScreen extends ConsumerWidget {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.arrow_downward, color: Colors.red),
+                      icon: Icon(Icons.arrow_downward, color: sigo.danger),
                       tooltip: 'Registrar Saída',
                       onPressed: () => context.go(
                         '/construtoras/$construtoraId/almoxarifado/movimentacao',
@@ -128,7 +139,7 @@ class AlmoxarifadoListScreen extends ConsumerWidget {
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.history, color: Colors.blueGrey),
+                      icon: Icon(Icons.history, color: sigo.inkSecondary),
                       tooltip: 'Histórico, Ajustes e Estorno',
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(

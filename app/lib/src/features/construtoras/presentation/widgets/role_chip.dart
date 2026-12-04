@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// Papel exibido no chip (tokens do DESIGN.md).
+import '../../../../design_system/sigo_theme.dart';
+
+/// Papel exibido no chip (tokens temáticos SIGO).
 enum PapelChip { proprietario, administrador, operario, pendente }
 
 /// Chip de papel com ícone + texto, `r=12`, borda 1px, padding 8h/4v.
-///
-/// Tokens (DESIGN.md):
-/// - Proprietário: âmbar `#FEF3C7`/`#F59E0B`/`#92400E`, `stars_rounded`.
-/// - Administrador: azul `#EFF6FF`/`#BFDBFE`/`#1E40AF`, `admin_panel_settings`.
-/// - Operário: neutro, `person`.
-/// - Pendente: laranja `#FFF7ED`/`#FDBA74`/`#9A3412`, `hourglass_top_rounded`.
 class RoleChip extends StatelessWidget {
   final PapelChip papel;
   final String label;
@@ -37,33 +33,38 @@ class RoleChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     late final Color bg;
     late final Color border;
     late final Color ink;
     late final IconData icon;
     switch (papel) {
       case PapelChip.proprietario:
-        bg = const Color(0xFFFEF3C7);
-        border = const Color(0xFFF59E0B);
-        ink = const Color(0xFF92400E);
+        bg = sigo.isDark
+            ? sigo.actionBlue.withValues(alpha: 0.16)
+            : sigo.lotPausedBg;
+        border = sigo.isDark
+            ? sigo.actionBlue.withValues(alpha: 0.40)
+            : sigo.lotPausedInk.withValues(alpha: 0.35);
+        ink = sigo.isDark ? sigo.brandGold : sigo.lotPausedInk;
         icon = Icons.stars_rounded;
         break;
       case PapelChip.administrador:
-        bg = const Color(0xFFEFF6FF);
-        border = const Color(0xFFBFDBFE);
-        ink = const Color(0xFF1E40AF);
+        bg = sigo.lotCompleteBg;
+        border = sigo.lotCompleteInk.withValues(alpha: 0.35);
+        ink = sigo.lotCompleteInk;
         icon = Icons.admin_panel_settings;
         break;
       case PapelChip.pendente:
-        bg = const Color(0xFFFFF7ED);
-        border = const Color(0xFFFDBA74);
-        ink = const Color(0xFF9A3412);
+        bg = sigo.lotPausedBg;
+        border = sigo.lotPausedInk.withValues(alpha: 0.35);
+        ink = sigo.lotPausedInk;
         icon = Icons.hourglass_top_rounded;
         break;
       case PapelChip.operario:
-        bg = Colors.grey.shade100;
-        border = Colors.grey.shade300;
-        ink = Colors.grey.shade800;
+        bg = sigo.surfaceElevated;
+        border = sigo.borderHairline;
+        ink = sigo.inkSecondary;
         icon = Icons.person;
         break;
     }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../design_system/sigo_theme.dart';
 import '../data/loteamentos_import_repository.dart';
 import 'widgets/geojson_canvas_widget.dart';
 import 'widgets/lote_correcao_panel.dart';
@@ -47,6 +48,10 @@ class _LoteamentoCanvasScreenState extends ConsumerState<LoteamentoCanvasScreen>
               child: const Text('Cancelar'),
             ),
             FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: dialogContext.sigoTheme.actionBlue,
+                foregroundColor: dialogContext.sigoTheme.onAccent,
+              ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: const Text('Aprovar'),
             ),
@@ -80,6 +85,7 @@ class _LoteamentoCanvasScreenState extends ConsumerState<LoteamentoCanvasScreen>
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final draftStream = ref.watch(canvasDraftStreamProvider(widget.draftId));
 
     return Scaffold(
@@ -122,26 +128,45 @@ class _LoteamentoCanvasScreenState extends ConsumerState<LoteamentoCanvasScreen>
                     child: Padding(
                       padding: const EdgeInsets.only(right: 16.0),
                       child: Chip(
-                        label: Text('$ambiguos Pendências'),
+                        label: Text(
+                          '$ambiguos Pendências',
+                          style: TextStyle(
+                            color: ambiguos > 0
+                                ? sigo.lotPausedInk
+                                : sigo.lotOnTimeInk,
+                            fontWeight: FontWeight.w600,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
                         backgroundColor: ambiguos > 0
-                            ? Colors.orange.withAlpha(153)
-                            : Colors.green.withAlpha(153),
+                            ? sigo.lotPausedBg
+                            : sigo.lotOnTimeBg,
+                        side: BorderSide(
+                          color: (ambiguos > 0
+                                  ? sigo.lotPausedInk
+                                  : sigo.lotOnTimeInk)
+                              .withValues(alpha: 0.35),
+                        ),
                       ),
                     ),
                   ),
                   Padding(
                     padding: const EdgeInsets.only(right: 16.0),
                     child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: sigo.actionBlue,
+                        foregroundColor: sigo.onAccent,
+                      ),
                       onPressed: (possuiLote && !_isApproving)
                           ? () => _approve(lotesSemNome, ambiguos)
                           : null,
                       child: _isApproving
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: sigo.onAccent,
                               ),
                             )
                           : const Text('Aprovar Definitivamente'),
@@ -215,9 +240,13 @@ class _LoteamentoCanvasScreenState extends ConsumerState<LoteamentoCanvasScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error, color: Colors.red, size: 64),
+              Icon(Icons.error, color: sigo.danger, size: 64),
               const SizedBox(height: 16),
-              Text('Erro ao carregar o rascunho:\n$err', textAlign: TextAlign.center),
+              Text(
+                'Erro ao carregar o rascunho:\n$err',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: sigo.inkPrimary),
+              ),
             ],
           ),
         ),

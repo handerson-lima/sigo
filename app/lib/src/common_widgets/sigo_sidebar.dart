@@ -167,6 +167,7 @@ class SigoSidebar extends ConsumerWidget {
             construtoraMember['isActive'] == true &&
             construtoraMember['role'] == 'gestor');
 
+    final sigo = context.sigoTheme;
     final bool collapsed = isCollapsed ?? ref.watch(sidebarCollapsedProvider);
 
     return _SidebarScope(
@@ -176,9 +177,12 @@ class SigoSidebar extends ConsumerWidget {
         curve: Curves.easeInOut,
         width: collapsed ? 72 : 250,
         clipBehavior: Clip.hardEdge,
-        color:
-            Theme.of(context).extension<SigoThemeExtension>()?.sidebar ??
-            const Color(0xFF0F172A),
+        decoration: BoxDecoration(
+          color: sigo.sidebar,
+          border: sigo.isDark
+              ? Border(right: BorderSide(color: sigo.borderHairline))
+              : null,
+        ),
         child: OverflowBox(
           minWidth: 0,
           maxWidth: 250,
@@ -224,11 +228,7 @@ class SigoSidebar extends ConsumerWidget {
                                   Text(
                                     'SIGO',
                                     style: TextStyle(
-                                      color:
-                                          Theme.of(context)
-                                              .extension<SigoThemeExtension>()
-                                              ?.sidebarInk ??
-                                          Colors.white,
+                                      color: sigo.sidebarInk,
                                       fontSize: 18,
                                       fontWeight: FontWeight.bold,
                                       letterSpacing: 1.5,
@@ -237,11 +237,7 @@ class SigoSidebar extends ConsumerWidget {
                                   Text(
                                     'Sistema Inteligente de Gestão de Obras',
                                     style: TextStyle(
-                                      color:
-                                          Theme.of(context)
-                                              .extension<SigoThemeExtension>()
-                                              ?.sidebarMuted ??
-                                          Colors.white70,
+                                      color: sigo.sidebarMuted,
                                       fontSize: 9,
                                       height: 1.1,
                                     ),
@@ -256,12 +252,7 @@ class SigoSidebar extends ConsumerWidget {
                 ),
                 const SizedBox(height: 32),
                 Divider(
-                  color:
-                      Theme.of(context)
-                          .extension<SigoThemeExtension>()
-                          ?.sidebarMuted
-                          .withValues(alpha: 0.2) ??
-                      Colors.white24,
+                  color: sigo.sidebarMuted.withValues(alpha: 0.2),
                   height: 1,
                 ),
                 const SizedBox(height: 16),
@@ -398,12 +389,7 @@ class SigoSidebar extends ConsumerWidget {
                             child: Text(
                               'NAVEGAÇÃO GLOBAL',
                               style: TextStyle(
-                                color:
-                                    Theme.of(context)
-                                        .extension<SigoThemeExtension>()
-                                        ?.sidebarMuted
-                                        .withValues(alpha: 0.6) ??
-                                    Colors.white38,
+                                color: sigo.sidebarMuted.withValues(alpha: 0.6),
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -416,12 +402,7 @@ class SigoSidebar extends ConsumerWidget {
                               horizontal: 8.0,
                             ),
                             child: Divider(
-                              color:
-                                  Theme.of(context)
-                                      .extension<SigoThemeExtension>()
-                                      ?.sidebarMuted
-                                      .withValues(alpha: 0.2) ??
-                                  Colors.white12,
+                              color: sigo.sidebarMuted.withValues(alpha: 0.2),
                               height: 1,
                             ),
                           ),
@@ -558,12 +539,7 @@ class SigoSidebar extends ConsumerWidget {
                   ),
                 ),
                 Divider(
-                  color:
-                      Theme.of(context)
-                          .extension<SigoThemeExtension>()
-                          ?.sidebarMuted
-                          .withValues(alpha: 0.2) ??
-                      Colors.white24,
+                  color: sigo.sidebarMuted.withValues(alpha: 0.2),
                   height: 1,
                 ),
                 Padding(
@@ -592,11 +568,7 @@ class SigoSidebar extends ConsumerWidget {
                               child: Center(
                                 child: Icon(
                                   Icons.logout,
-                                  color:
-                                      Theme.of(context)
-                                          .extension<SigoThemeExtension>()
-                                          ?.sidebarMuted ??
-                                      Colors.white70,
+                                  color: sigo.sidebarMuted,
                                 ),
                               ),
                             )
@@ -604,21 +576,13 @@ class SigoSidebar extends ConsumerWidget {
                               children: [
                                 Icon(
                                   Icons.logout,
-                                  color:
-                                      Theme.of(context)
-                                          .extension<SigoThemeExtension>()
-                                          ?.sidebarMuted ??
-                                      Colors.white70,
+                                  color: sigo.sidebarMuted,
                                 ),
                                 const SizedBox(width: 12),
                                 Text(
                                   'Sair',
                                   style: TextStyle(
-                                    color:
-                                        Theme.of(context)
-                                            .extension<SigoThemeExtension>()
-                                            ?.sidebarMuted ??
-                                        Colors.white70,
+                                    color: sigo.sidebarMuted,
                                   ),
                                 ),
                               ],
@@ -669,7 +633,8 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isCollapsed = _SidebarScope.of(context);
-    final theme = Theme.of(context).extension<SigoThemeExtension>();
+    final sigo = context.sigoTheme;
+    final itemColor = isActive ? sigo.focusSidebar : sigo.sidebarMuted;
 
     final content = Container(
       padding: EdgeInsets.symmetric(
@@ -679,36 +644,32 @@ class _NavItem extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
         color: isActive
-            ? (theme?.focusSidebar.withValues(alpha: 0.2) ??
-                  Colors.amber[900]?.withValues(alpha: 0.2))
-            : Colors.transparent,
+            ? sigo.focusSidebar.withValues(alpha: sigo.isDark ? 0.16 : 0.20)
+            : null,
+        border: isActive
+            ? Border.all(color: sigo.focusSidebar.withValues(alpha: 0.35))
+            : null,
         borderRadius: BorderRadius.circular(8),
       ),
       child: isCollapsed
           ? Center(
               child: Icon(
                 icon,
-                color: isActive
-                    ? (theme?.focusSidebar ?? Colors.amber[700])
-                    : (theme?.sidebarMuted ?? Colors.white70),
+                color: itemColor,
               ),
             )
           : Row(
               children: [
                 Icon(
                   icon,
-                  color: isActive
-                      ? (theme?.focusSidebar ?? Colors.amber[700])
-                      : (theme?.sidebarMuted ?? Colors.white70),
+                  color: itemColor,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     title,
                     style: TextStyle(
-                      color: isActive
-                          ? (theme?.focusSidebar ?? Colors.amber[700])
-                          : (theme?.sidebarMuted ?? Colors.white70),
+                      color: itemColor,
                       fontWeight: isActive
                           ? FontWeight.bold
                           : FontWeight.normal,

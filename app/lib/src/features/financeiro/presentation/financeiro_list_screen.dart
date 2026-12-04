@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import 'financeiro_provider.dart';
 import '../domain/despesa.dart';
 import '../data/financeiro_repository.dart';
@@ -14,12 +15,15 @@ class FinanceiroListScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sigo = context.sigoTheme;
     final despesasAsync = ref.watch(despesasConstrutoraProvider(construtoraId));
 
     return SigoLayout(
       title: 'Contas a Pagar / Financeiro',
       activeRoute: '/construtoras/$construtoraId/financeiro',
       floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: sigo.actionBlue,
+        foregroundColor: sigo.onAccent,
         onPressed: () =>
             context.go('/construtoras/$construtoraId/financeiro/novo'),
         icon: const Icon(Icons.add),
@@ -48,18 +52,34 @@ class FinanceiroListScreen extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: Card(
-                        color: Colors.red.shade100,
+                        color: sigo.lotDelayedBg,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(
+                            color: sigo.lotDelayedInk.withValues(alpha: 0.35),
+                          ),
+                        ),
                         child: Padding(
                           padding: const EdgeInsets.all(16.0),
                           child: Column(
                             children: [
-                              const Text('A Pagar / Atrasado'),
+                              Text(
+                                'A Pagar / Atrasado',
+                                style: TextStyle(
+                                  color: sigo.inkSecondary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
                               Text(
                                 'R\$ ${(totalPendente / 100).toStringAsFixed(2)}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.red,
+                                  color: sigo.lotDelayedInk,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                               ),
                             ],
@@ -67,20 +87,37 @@ class FinanceiroListScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Card(
-                        color: Colors.green.shade100,
+                        color: sigo.lotOnTimeBg,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: BorderSide(
+                            color: sigo.lotOnTimeInk.withValues(alpha: 0.35),
+                          ),
+                        ),
                         child: Padding(
                           padding: const EdgeInsets.all(16.0),
                           child: Column(
                             children: [
-                              const Text('Total Pago'),
+                              Text(
+                                'Total Pago',
+                                style: TextStyle(
+                                  color: sigo.inkSecondary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
                               Text(
                                 'R\$ ${(totalPago / 100).toStringAsFixed(2)}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 20,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.green,
+                                  color: sigo.lotOnTimeInk,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                               ),
                             ],
@@ -100,14 +137,11 @@ class FinanceiroListScreen extends ConsumerWidget {
                     final isAtrasado =
                         !isPago && d.dataVencimento.isBefore(DateTime.now());
 
-                    Color statusColor = Colors.grey;
-                    if (isPago) {
-                      statusColor = Colors.green;
-                    } else if (isAtrasado) {
-                      statusColor = Colors.red;
-                    } else {
-                      statusColor = Colors.orange;
-                    }
+                    final (statusBg, statusInk) = isPago
+                        ? (sigo.lotOnTimeBg, sigo.lotOnTimeInk)
+                        : isAtrasado
+                        ? (sigo.lotDelayedBg, sigo.lotDelayedInk)
+                        : (sigo.lotPausedBg, sigo.lotPausedInk);
 
                     return Card(
                       margin: const EdgeInsets.symmetric(
@@ -116,23 +150,33 @@ class FinanceiroListScreen extends ConsumerWidget {
                       ),
                       child: ListTile(
                         leading: CircleAvatar(
-                          backgroundColor: statusColor,
+                          backgroundColor: statusBg,
                           child: Icon(
                             isPago ? Icons.check : Icons.money_off,
-                            color: Colors.white,
+                            color: statusInk,
                           ),
                         ),
-                        title: Text(d.descricao),
+                        title: Text(
+                          d.descricao,
+                          style: TextStyle(
+                            color: sigo.inkPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                         subtitle: Text(
                           'Valor: R\$ ${d.valor.toStringAsFixed(2)}\nVencimento: ${d.dataVencimento.day.toString().padLeft(2, '0')}/${d.dataVencimento.month.toString().padLeft(2, '0')}/${d.dataVencimento.year}\nCategoria: ${d.categoria}',
+                          style: TextStyle(
+                            color: sigo.inkSecondary,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                         isThreeLine: true,
                         trailing: isPago
                             ? null
                             : IconButton(
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.check_circle_outline,
-                                  color: Colors.green,
+                                  color: sigo.lotOnTimeInk,
                                 ),
                                 onPressed: () async {
                                   try {

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../data/fornecedores_repository.dart';
 import '../domain/fornecedor.dart';
 import '../domain/fornecedor_validator.dart';
@@ -138,12 +139,16 @@ class _FornecedorFormScreenState extends ConsumerState<FornecedorFormScreen> {
   }
 
   Future<void> _submeter() async {
+    final sigo = context.sigoTheme;
     if (!_formKey.currentState!.validate()) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          backgroundColor: Colors.orange,
+        SnackBar(
+          backgroundColor: sigo.isDark
+              ? sigo.surfaceElevated
+              : sigo.lotPausedBg,
           content: Text(
             'Por favor, corrija os erros no formulário antes de salvar.',
+            style: TextStyle(color: sigo.lotPausedInk),
           ),
         ),
       );
@@ -161,9 +166,12 @@ class _FornecedorFormScreenState extends ConsumerState<FornecedorFormScreen> {
     if (!isValido) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          backgroundColor: Colors.red,
+          backgroundColor: sigo.isDark
+              ? sigo.surfaceElevated
+              : sigo.lotDelayedBg,
           content: Text(
             '${_tipoPessoa == TipoPessoa.juridica ? "CNPJ" : "CPF"} inválido de acordo com a Receita Federal.',
+            style: TextStyle(color: sigo.lotDelayedInk),
           ),
         ),
       );
@@ -235,11 +243,14 @@ class _FornecedorFormScreenState extends ConsumerState<FornecedorFormScreen> {
       if (sucesso && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: Colors.green,
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotOnTimeBg,
             content: Text(
               widget.fornecedorId != null
                   ? 'Fornecedor atualizado com sucesso!'
                   : 'Fornecedor cadastrado com sucesso!',
+              style: TextStyle(color: sigo.lotOnTimeInk),
             ),
           ),
         );
@@ -249,8 +260,13 @@ class _FornecedorFormScreenState extends ConsumerState<FornecedorFormScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: Colors.red,
-            content: Text('Erro ao salvar fornecedor: $e'),
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotDelayedBg,
+            content: Text(
+              'Erro ao salvar fornecedor: $e',
+              style: TextStyle(color: sigo.lotDelayedInk),
+            ),
           ),
         );
       }
@@ -287,6 +303,7 @@ class _FornecedorFormScreenState extends ConsumerState<FornecedorFormScreen> {
   }
 
   Widget _buildScaffold(BuildContext context, bool isEdicao) {
+    final sigo = context.sigoTheme;
     final isPJ = _tipoPessoa == TipoPessoa.juridica;
 
     return SigoLayout(
@@ -352,7 +369,7 @@ class _FornecedorFormScreenState extends ConsumerState<FornecedorFormScreen> {
                               : '000.000.000-00',
                           border: const OutlineInputBorder(),
                           prefixIcon: const Icon(Icons.badge_outlined),
-                          suffixIcon: _buildDocValidationIcon(),
+                          suffixIcon: _buildDocValidationIcon(sigo),
                         ),
                         keyboardType: TextInputType.number,
                         onChanged: (val) {
@@ -586,9 +603,9 @@ class _FornecedorFormScreenState extends ConsumerState<FornecedorFormScreen> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      const Text(
+                      Text(
                         'Selecione as categorias de produtos e serviços atendidas por este fornecedor:',
-                        style: TextStyle(fontSize: 13, color: Colors.grey),
+                        style: TextStyle(fontSize: 13, color: sigo.inkSecondary),
                       ),
                       const SizedBox(height: 12),
                       Wrap(
@@ -892,6 +909,8 @@ class _FornecedorFormScreenState extends ConsumerState<FornecedorFormScreen> {
                   const SizedBox(width: 12),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
+                      backgroundColor: sigo.actionBlue,
+                      foregroundColor: sigo.onAccent,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 24,
                         vertical: 14,
@@ -899,12 +918,12 @@ class _FornecedorFormScreenState extends ConsumerState<FornecedorFormScreen> {
                     ),
                     onPressed: _salvando ? null : _submeter,
                     icon: _salvando
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: sigo.onAccent,
                             ),
                           )
                         : const Icon(Icons.save),
@@ -926,7 +945,7 @@ class _FornecedorFormScreenState extends ConsumerState<FornecedorFormScreen> {
     );
   }
 
-  Widget? _buildDocValidationIcon() {
+  Widget? _buildDocValidationIcon(SigoThemeExtension sigo) {
     final digitos = FornecedorValidator.apenasDigitos(
       _documentoController.text,
     );
@@ -940,9 +959,9 @@ class _FornecedorFormScreenState extends ConsumerState<FornecedorFormScreen> {
     );
 
     if (valido) {
-      return const Icon(Icons.check_circle, color: Colors.green);
+      return Icon(Icons.check_circle, color: sigo.lotOnTimeInk);
     } else {
-      return const Icon(Icons.error, color: Colors.red);
+      return Icon(Icons.error, color: sigo.danger);
     }
   }
 }

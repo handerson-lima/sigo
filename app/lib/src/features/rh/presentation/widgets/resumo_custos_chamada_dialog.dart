@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/contracts.dart';
+import '../../../../design_system/sigo_theme.dart';
 import '../../domain/custo_mao_de_obra.dart';
 
 class ResumoCustosChamadaDialog extends StatelessWidget {
@@ -38,12 +39,18 @@ class ResumoCustosChamadaDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     final colorScheme = theme.colorScheme;
 
     return AlertDialog(
+      backgroundColor: sigo.surfaceRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: sigo.borderHairline),
+      ),
       title: Row(
         children: [
-          const Icon(Icons.analytics_outlined, color: Colors.indigo),
+          Icon(Icons.analytics_outlined, color: sigo.actionBlue),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -75,10 +82,10 @@ class ResumoCustosChamadaDialog extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.indigo.withValues(alpha: 0.08),
+                  color: sigo.infoBg,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: Colors.indigo.withValues(alpha: 0.3),
+                    color: sigo.infoInk.withValues(alpha: 0.35),
                   ),
                 ),
                 child: Row(
@@ -93,10 +100,11 @@ class ResumoCustosChamadaDialog extends StatelessWidget {
                     ),
                     Text(
                       formatCents(totalDayCostCents),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 18,
-                        color: Colors.indigo,
+                        color: sigo.infoInk,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -126,11 +134,10 @@ class ResumoCustosChamadaDialog extends StatelessWidget {
                   return Card(
                     elevation: 0,
                     margin: const EdgeInsets.only(bottom: 6),
-                    color: colorScheme.surfaceContainerHighest.withValues(
-                      alpha: 0.5,
-                    ),
+                    color: sigo.surfaceElevated,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(color: sigo.borderHairline),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -155,6 +162,9 @@ class ResumoCustosChamadaDialog extends StatelessWidget {
                                   '${lot.workerCount} colaborador(es)',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: colorScheme.onSurfaceVariant,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                               ],
@@ -162,9 +172,13 @@ class ResumoCustosChamadaDialog extends StatelessWidget {
                           ),
                           Text(
                             formatCents(lot.totalCostCents),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 14,
+                              color: sigo.inkPrimary,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ],
@@ -187,13 +201,13 @@ class ResumoCustosChamadaDialog extends StatelessWidget {
                 final isFalta = worker.status == 'falta';
                 final isMeio = worker.status == 'meio-periodo';
 
-                Color statusColor = Colors.green;
+                Color statusColor = sigo.lotOnTimeInk;
                 String statusLabel = 'Integral';
                 if (isFalta) {
-                  statusColor = Colors.red;
+                  statusColor = sigo.lotDelayedInk;
                   statusLabel = 'Falta';
                 } else if (isMeio) {
-                  statusColor = Colors.orange;
+                  statusColor = sigo.lotPausedInk;
                   statusLabel = '1/2 Período';
                 }
 
@@ -228,7 +242,8 @@ class ResumoCustosChamadaDialog extends StatelessWidget {
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
-                          color: isFalta ? Colors.grey : Colors.black87,
+                          color: isFalta ? sigo.inkDisabled : sigo.inkPrimary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ],

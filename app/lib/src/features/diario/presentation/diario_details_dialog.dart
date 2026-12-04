@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../design_system/sigo_theme.dart';
 import '../data/diario_repository.dart';
 import '../domain/diario.dart';
 
@@ -14,6 +15,7 @@ class DiarioDetailsDialog extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sigo = context.sigoTheme;
     final dateFormat = DateFormat('dd/MM/yyyy');
     final formattedDate = dateFormat.format(diario.date);
 
@@ -32,12 +34,14 @@ class DiarioDetailsDialog extends ConsumerWidget {
                   Expanded(
                     child: Text(
                       'RDO — $formattedDate',
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.bold),
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: sigo.inkPrimary,
+                      ),
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close),
+                    icon: Icon(Icons.close, color: sigo.inkSecondary),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
@@ -48,19 +52,29 @@ class DiarioDetailsDialog extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.wb_sunny_outlined, size: 20),
+                        Icon(
+                          Icons.wb_sunny_outlined,
+                          size: 20,
+                          color: sigo.inkSecondary,
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           'Condição do tempo: ${diario.weather.name}',
-                          style: const TextStyle(fontWeight: FontWeight.w500),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w500,
+                            color: sigo.inkPrimary,
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
                     if (diario.efetivo.isNotEmpty) ...[
-                      const Text(
+                      Text(
                         'Efetivo no canteiro:',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: sigo.inkPrimary,
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Wrap(
@@ -68,54 +82,70 @@ class DiarioDetailsDialog extends ConsumerWidget {
                         runSpacing: 4,
                         children: diario.efetivo.map((e) {
                           return Chip(
-                            label: Text('${e.role}: ${e.count}'),
-                            backgroundColor: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest,
+                            label: Text(
+                              '${e.role}: ${e.count}',
+                              style: TextStyle(
+                                color: sigo.inkPrimary,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            backgroundColor: sigo.surfaceElevated,
+                            side: BorderSide(color: sigo.borderHairline),
                           );
                         }).toList(),
                       ),
                       const SizedBox(height: 12),
                     ],
                     if (diario.observacoes.isNotEmpty) ...[
-                      const Text(
+                      Text(
                         'Observações:',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: sigo.inkPrimary,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerLow,
+                          color: sigo.surfaceElevated,
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: Theme.of(context).colorScheme.outlineVariant,
-                          ),
+                          border: Border.all(color: sigo.borderHairline),
                         ),
-                        child: Text(diario.observacoes),
+                        child: Text(
+                          diario.observacoes,
+                          style: TextStyle(color: sigo.inkPrimary),
+                        ),
                       ),
                       const SizedBox(height: 16),
                     ],
                     Row(
                       children: [
-                        const Icon(Icons.photo_library_outlined, size: 20),
+                        Icon(
+                          Icons.photo_library_outlined,
+                          size: 20,
+                          color: sigo.inkSecondary,
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           'Fotos e Evidências (${diario.photoUrls.length}):',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: sigo.inkPrimary,
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 8),
                     if (diario.photoUrls.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8.0),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8.0),
                         child: Text(
                           'Nenhuma foto anexada a este diário.',
-                          style: TextStyle(color: Colors.grey),
+                          style: TextStyle(color: sigo.inkSecondary),
                         ),
                       )
                     else
@@ -157,6 +187,7 @@ class _PhotoThumbnailCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final sigo = context.sigoTheme;
     final repo = ref.watch(diarioRepositoryProvider);
 
     return FutureBuilder<Uint8List?>(
@@ -165,8 +196,9 @@ class _PhotoThumbnailCard extends ConsumerWidget {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return Container(
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
+              color: sigo.surfaceElevated,
               borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: sigo.borderHairline),
             ),
             child: const Center(
               child: SizedBox(
@@ -181,8 +213,9 @@ class _PhotoThumbnailCard extends ConsumerWidget {
         if (snapshot.hasError || !snapshot.hasData || snapshot.data == null) {
           return Container(
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.errorContainer,
+              color: sigo.lotDelayedBg,
               borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: sigo.danger.withValues(alpha: 0.35)),
             ),
             padding: const EdgeInsets.all(4),
             child: Column(
@@ -190,7 +223,7 @@ class _PhotoThumbnailCard extends ConsumerWidget {
               children: [
                 Icon(
                   Icons.broken_image_outlined,
-                  color: Theme.of(context).colorScheme.onErrorContainer,
+                  color: sigo.lotDelayedInk,
                   size: 24,
                 ),
                 const SizedBox(height: 2),
@@ -198,7 +231,7 @@ class _PhotoThumbnailCard extends ConsumerWidget {
                   'Erro ao carregar',
                   style: TextStyle(
                     fontSize: 10,
-                    color: Theme.of(context).colorScheme.onErrorContainer,
+                    color: sigo.lotDelayedInk,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -228,15 +261,16 @@ class _PhotoThumbnailCard extends ConsumerWidget {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.black54,
+                      color: sigo.sidebar.withValues(alpha: 0.78),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: Text(
                       '#$index',
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: sigo.sidebarInk,
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
@@ -254,10 +288,13 @@ class _PhotoThumbnailCard extends ConsumerWidget {
     Uint8List bytes,
     int photoIndex,
   ) {
+    final sigo = context.sigoTheme;
     showDialog(
       context: context,
       builder: (dialogCtx) => Dialog(
-        backgroundColor: Colors.transparent,
+        backgroundColor: sigo.surfaceBase.withValues(alpha: 0),
+        elevation: 0,
+        shape: const RoundedRectangleBorder(),
         insetPadding: const EdgeInsets.all(12),
         child: Stack(
           alignment: Alignment.center,
@@ -273,9 +310,9 @@ class _PhotoThumbnailCard extends ConsumerWidget {
               top: 8,
               right: 8,
               child: CircleAvatar(
-                backgroundColor: Colors.black54,
+                backgroundColor: sigo.sidebar.withValues(alpha: 0.78),
                 child: IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white),
+                  icon: Icon(Icons.close, color: sigo.sidebarInk),
                   onPressed: () => Navigator.of(dialogCtx).pop(),
                 ),
               ),

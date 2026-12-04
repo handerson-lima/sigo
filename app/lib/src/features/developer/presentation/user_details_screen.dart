@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../../authentication/data/auth_repository.dart';
 import '../../authentication/domain/app_user.dart';
 import '../data/dev_users_repository.dart';
@@ -30,20 +31,28 @@ class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
 
   void _showError(Object error) {
     if (!mounted) return;
+    final sigo = context.sigoTheme;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(formatarErroDevUsers(error)),
-        backgroundColor: Colors.red.shade700,
+        content: Text(
+          formatarErroDevUsers(error),
+          style: TextStyle(color: sigo.onAccent),
+        ),
+        backgroundColor: sigo.danger,
       ),
     );
   }
 
   void _showSuccess(String message) {
     if (!mounted) return;
+    final sigo = context.sigoTheme;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.green.shade700,
+        content: Text(
+          message,
+          style: TextStyle(color: sigo.onAccent),
+        ),
+        backgroundColor: sigo.lotOnTimeInk,
       ),
     );
   }
@@ -231,6 +240,7 @@ class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
           }
           final user = AppUser.fromJson(data);
           final isDev = user.globalRole == 'dev';
+          final sigo = context.sigoTheme;
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(24.0),
@@ -258,7 +268,7 @@ class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
                         ),
                         Text(
                           user.email,
-                          style: TextStyle(color: Colors.grey.shade700),
+                          style: TextStyle(color: sigo.inkSecondary),
                         ),
                       ],
                     ),
@@ -269,16 +279,22 @@ class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: user.isActive
-                            ? Colors.green.shade100
-                            : Colors.red.shade100,
+                            ? sigo.lotOnTimeBg
+                            : sigo.lotDelayedBg,
                         borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: (user.isActive
+                                  ? sigo.lotOnTimeInk
+                                  : sigo.lotDelayedInk)
+                              .withValues(alpha: 0.35),
+                        ),
                       ),
                       child: Text(
                         user.isActive ? 'ATIVO' : 'INATIVO',
                         style: TextStyle(
                           color: user.isActive
-                              ? Colors.green.shade900
-                              : Colors.red.shade900,
+                              ? sigo.lotOnTimeInk
+                              : sigo.lotDelayedInk,
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
                         ),
@@ -334,8 +350,14 @@ class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
                               ),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: user.isActive
-                                    ? Colors.orange.shade800
-                                    : Colors.teal.shade700,
+                                    ? sigo.lotPausedInk
+                                    : sigo.lotOnTimeInk,
+                                side: BorderSide(
+                                  color: (user.isActive
+                                          ? sigo.lotPausedInk
+                                          : sigo.lotOnTimeInk)
+                                      .withValues(alpha: 0.5),
+                                ),
                               ),
                             ),
                             OutlinedButton.icon(
@@ -353,8 +375,8 @@ class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
                               icon: const Icon(Icons.delete_forever),
                               label: const Text('Excluir Usuário'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.red.shade700,
-                                foregroundColor: Colors.white,
+                                backgroundColor: sigo.danger,
+                                foregroundColor: sigo.onAccent,
                               ),
                             ),
                           ],
@@ -365,7 +387,7 @@ class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
                             'Auto-desativação e auto-exclusão são bloqueadas para o desenvolvedor logado.',
                             style: TextStyle(
                               fontSize: 12,
-                              color: Colors.grey.shade600,
+                              color: sigo.inkSecondary,
                             ),
                           ),
                         ],
@@ -455,25 +477,33 @@ class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
                                     final isAdmin = !isOwner &&
                                         (memberData['isAdmin'] == true ||
                                             role == 'admin');
+                                    final avatarBg = isOwner
+                                        ? (sigo.isDark
+                                            ? sigo.actionBlue.withValues(
+                                                alpha: 0.16,
+                                              )
+                                            : sigo.lotPausedBg)
+                                        : (isAdmin
+                                            ? sigo.lotCompleteBg
+                                            : sigo.lotOnTimeBg);
+                                    final avatarInk = isOwner
+                                        ? (sigo.isDark
+                                            ? sigo.brandGold
+                                            : sigo.lotPausedInk)
+                                        : (isAdmin
+                                            ? sigo.lotCompleteInk
+                                            : sigo.lotOnTimeInk);
 
                                     return ListTile(
                                       leading: CircleAvatar(
-                                        backgroundColor: isOwner
-                                            ? Colors.amber.shade100
-                                            : (isAdmin
-                                                ? Colors.red.shade100
-                                                : Colors.green.shade100),
+                                        backgroundColor: avatarBg,
                                         child: Icon(
                                           isOwner
                                               ? Icons.stars_rounded
                                               : (isAdmin
                                                   ? Icons.admin_panel_settings
                                                   : Icons.person),
-                                          color: isOwner
-                                              ? Colors.amber.shade900
-                                              : (isAdmin
-                                                  ? Colors.red
-                                                  : Colors.green),
+                                          color: avatarInk,
                                         ),
                                       ),
                                       title: Text(cName ?? '...'),
@@ -483,9 +513,9 @@ class _UserDetailsScreenState extends ConsumerState<UserDetailsScreen> {
                                       isThreeLine: true,
                                       trailing: IconButton(
                                         key: Key('remove-membership-$cId'),
-                                        icon: const Icon(
+                                        icon: Icon(
                                           Icons.delete,
-                                          color: Colors.red,
+                                          color: sigo.danger,
                                         ),
                                         onPressed: _isLoading
                                             ? null
@@ -576,10 +606,14 @@ class _LinkConstrutoraDialogState
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) {
+        final sigo = context.sigoTheme;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(formatarErroDevUsers(e)),
-            backgroundColor: Colors.red.shade700,
+            content: Text(
+              formatarErroDevUsers(e),
+              style: TextStyle(color: sigo.onAccent),
+            ),
+            backgroundColor: sigo.danger,
           ),
         );
       }

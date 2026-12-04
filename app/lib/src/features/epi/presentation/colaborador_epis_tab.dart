@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../design_system/sigo_theme.dart';
 import '../../obras/presentation/construtora_obras_provider.dart';
 import '../../obras/domain/obra.dart';
 import '../../authentication/data/auth_repository.dart';
@@ -58,61 +59,72 @@ class _ColaboradorEpisTabState extends ConsumerState<ColaboradorEpisTab> {
     final motivoController = TextEditingController();
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(
-          tipo == 'devolucao'
-              ? 'Registrar Devolução'
-              : 'Registrar Baixa / Descarte',
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Confirmar ${tipo == 'devolucao' ? 'a devolução' : 'a baixa'} de: ${evento.epiNome} (C.A.: ${evento.caNumero})?',
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: motivoController,
-              decoration: const InputDecoration(
-                labelText: 'Motivo (opcional)',
-                hintText: 'Ex: Troca periódica, danificado, rescisão...',
-                border: OutlineInputBorder(),
+      builder: (ctx) {
+        final dialogSigo = ctx.sigoTheme;
+        return AlertDialog(
+          title: Text(
+            tipo == 'devolucao'
+                ? 'Registrar Devolução'
+                : 'Registrar Baixa / Descarte',
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Confirmar ${tipo == 'devolucao' ? 'a devolução' : 'a baixa'} de: ${evento.epiNome} (C.A.: ${evento.caNumero})?',
+                style: const TextStyle(
+                  fontFeatures: [FontFeature.tabularFigures()],
+                ),
               ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: motivoController,
+                decoration: const InputDecoration(
+                  labelText: 'Motivo (opcional)',
+                  hintText: 'Ex: Troca periódica, danificado, rescisão...',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: dialogSigo.actionBlue,
+                foregroundColor: dialogSigo.onAccent,
+              ),
+              onPressed: () async {
+                final user = ref.read(authRepositoryProvider).currentUser;
+                await ref
+                    .read(epiRepositoryProvider)
+                    .registrarDevolucaoOuBaixa(
+                      construtoraId: widget.construtoraId,
+                      obraId: obraIdAtiva,
+                      eventoOriginalId: evento.id,
+                      tipoEvento: tipo,
+                      responsavelUid: user?.uid ?? 'sistema',
+                      responsavelNome: user?.displayName ?? 'Responsável',
+                      motivo: motivoController.text.trim().isEmpty
+                          ? null
+                          : motivoController.text.trim(),
+                    );
+                if (ctx.mounted) Navigator.of(ctx).pop();
+              },
+              child: const Text('Confirmar'),
             ),
           ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancelar'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final user = ref.read(authRepositoryProvider).currentUser;
-              await ref
-                  .read(epiRepositoryProvider)
-                  .registrarDevolucaoOuBaixa(
-                    construtoraId: widget.construtoraId,
-                    obraId: obraIdAtiva,
-                    eventoOriginalId: evento.id,
-                    tipoEvento: tipo,
-                    responsavelUid: user?.uid ?? 'sistema',
-                    responsavelNome: user?.displayName ?? 'Responsável',
-                    motivo: motivoController.text.trim().isEmpty
-                        ? null
-                        : motivoController.text.trim(),
-                  );
-              if (ctx.mounted) Navigator.of(ctx).pop();
-            },
-            child: const Text('Confirmar'),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final obrasAsync = ref.watch(
       construtoraObrasProvider(widget.construtoraId),
     );
@@ -191,14 +203,22 @@ class _ColaboradorEpisTabState extends ConsumerState<ColaboradorEpisTab> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'EPIs de ${widget.funcionarioNome}',
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
+              Expanded(
+                child: Text(
+                  'EPIs de ${widget.funcionarioNome}',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: sigo.inkPrimary,
+                  ),
                 ),
               ),
+              const SizedBox(width: 12),
               ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: sigo.actionBlue,
+                  foregroundColor: sigo.onAccent,
+                ),
                 icon: const Icon(Icons.add_moderator),
                 label: const Text('Nova Entrega de EPI'),
                 onPressed: () => _abrirNovaEntrega(context, effectiveObraId),
@@ -206,9 +226,13 @@ class _ColaboradorEpisTabState extends ConsumerState<ColaboradorEpisTab> {
             ],
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Equipamentos Atualmente em Uso',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: sigo.inkPrimary,
+            ),
           ),
           const SizedBox(height: 8),
           eventsAsync.when(
@@ -217,12 +241,17 @@ class _ColaboradorEpisTabState extends ConsumerState<ColaboradorEpisTab> {
               if (ativos.isEmpty) {
                 return Card(
                   elevation: 0,
-                  color: Colors.grey.shade100,
-                  child: const Padding(
-                    padding: EdgeInsets.all(24.0),
+                  color: sigo.surfaceElevated,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: sigo.borderHairline),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
                     child: Center(
                       child: Text(
                         'Nenhum EPI ativo registrado para este colaborador no momento.',
+                        style: TextStyle(color: sigo.inkSecondary),
                       ),
                     ),
                   ),
@@ -242,17 +271,27 @@ class _ColaboradorEpisTabState extends ConsumerState<ColaboradorEpisTab> {
                       : 'Não informada';
 
                   return Card(
+                    elevation: sigo.isDark ? 0 : 1,
+                    color: sigo.surfaceRaised,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(
+                        color: ev.isTrocaVencida
+                            ? sigo.danger.withValues(alpha: 0.5)
+                            : sigo.borderHairline,
+                      ),
+                    ),
                     margin: const EdgeInsets.only(bottom: 8),
                     child: ListTile(
                       leading: CircleAvatar(
                         backgroundColor: ev.isTrocaVencida
-                            ? Colors.red.shade100
-                            : Colors.green.shade100,
+                            ? sigo.lotDelayedBg
+                            : sigo.lotOnTimeBg,
                         child: Icon(
                           Icons.security,
                           color: ev.isTrocaVencida
-                              ? Colors.red.shade900
-                              : Colors.green.shade900,
+                              ? sigo.lotDelayedInk
+                              : sigo.lotOnTimeInk,
                         ),
                       ),
                       title: Row(
@@ -260,8 +299,12 @@ class _ColaboradorEpisTabState extends ConsumerState<ColaboradorEpisTab> {
                           Expanded(
                             child: Text(
                               '${ev.epiNome} (Qtd: ${ev.quantidade})',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.bold,
+                                color: sigo.inkPrimary,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
                               ),
                             ),
                           ),
@@ -272,24 +315,43 @@ class _ColaboradorEpisTabState extends ConsumerState<ColaboradorEpisTab> {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.red.shade100,
+                                color: sigo.lotDelayedBg,
                                 borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: Colors.red),
-                              ),
-                              child: const Text(
-                                'SUBSTITUIÇÃO VENCIDA',
-                                style: TextStyle(
-                                  color: Colors.red,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
+                                border: Border.all(
+                                  color: sigo.lotDelayedInk.withValues(
+                                    alpha: 0.35,
+                                  ),
                                 ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.warning_amber,
+                                    size: 12,
+                                    color: sigo.lotDelayedInk,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'SUBSTITUIÇÃO VENCIDA',
+                                    style: TextStyle(
+                                      color: sigo.lotDelayedInk,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                         ],
                       ),
                       subtitle: Text(
                         'C.A.: ${ev.caNumero} • Entregue em: $dataEntregaStr • Troca prevista: $dataTrocaStr\nMotivo: ${ev.motivo ?? 'Não informado'}',
-                        style: const TextStyle(fontSize: 12),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: sigo.inkSecondary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
                       trailing: PopupMenuButton<String>(
                         onSelected: (val) {
@@ -329,20 +391,31 @@ class _ColaboradorEpisTabState extends ConsumerState<ColaboradorEpisTab> {
             error: (err, _) => Text('Erro ao carregar EPIs: $err'),
           ),
           const SizedBox(height: 24),
-          const Text(
+          Text(
             'Termos de Responsabilidade Assinados',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: sigo.inkPrimary,
+            ),
           ),
           const SizedBox(height: 8),
           termosAsync.when(
             data: (termos) {
               if (termos.isEmpty) {
-                return const Card(
+                return Card(
                   elevation: 0,
-                  color: Colors.white,
+                  color: sigo.surfaceElevated,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: sigo.borderHairline),
+                  ),
                   child: Padding(
-                    padding: EdgeInsets.all(16.0),
-                    child: Text('Nenhum termo digital assinado arquivado.'),
+                    padding: const EdgeInsets.all(16.0),
+                    child: Text(
+                      'Nenhum termo digital assinado arquivado.',
+                      style: TextStyle(color: sigo.inkSecondary),
+                    ),
                   ),
                 );
               }
@@ -357,26 +430,46 @@ class _ColaboradorEpisTabState extends ConsumerState<ColaboradorEpisTab> {
                       '${termo.dataAssinatura.day.toString().padLeft(2, '0')}/${termo.dataAssinatura.month.toString().padLeft(2, '0')}/${termo.dataAssinatura.year}';
 
                   return Card(
-                    elevation: 1,
+                    elevation: sigo.isDark ? 0 : 1,
+                    color: sigo.surfaceRaised,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(color: sigo.borderHairline),
+                    ),
                     margin: const EdgeInsets.only(bottom: 6),
                     child: ListTile(
-                      leading: const Icon(
+                      leading: Icon(
                         Icons.assignment_turned_in,
-                        color: Colors.blue,
+                        color: sigo.actionBlue,
                       ),
-                      title: Text('Termo assinado em $dataStr'),
+                      title: Text(
+                        'Termo assinado em $dataStr',
+                        style: TextStyle(
+                          color: sigo.inkPrimary,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
                       subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             'Itens: ${termo.itens.map((it) => "${it['epiNome']} (CA ${it['caNumero']})").join(", ")}',
+                            style: TextStyle(
+                              color: sigo.inkSecondary,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
                           ),
                           Text(
                             'Hash SHA-256: ${termo.hashSha256.substring(0, 16)}...',
                             style: TextStyle(
                               fontFamily: 'monospace',
                               fontSize: 10,
-                              color: Colors.grey.shade700,
+                              color: sigo.inkDisabled,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ],
@@ -387,61 +480,90 @@ class _ColaboradorEpisTabState extends ConsumerState<ColaboradorEpisTab> {
                         onPressed: () {
                           showDialog(
                             context: context,
-                            builder: (_) => AlertDialog(
-                              title: Text(
-                                'Termo de Responsabilidade - $dataStr',
-                              ),
-                              content: SingleChildScrollView(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Colaborador: ${termo.funcionarioNome} (CPF: ${termo.funcionarioCpf})',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    const Text(
-                                      'Itens Entregues:',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    ...termo.itens.map(
-                                      (it) => Text(
-                                        '• ${it['epiNome']} - C.A. ${it['caNumero']} (Qtd: ${it['quantidade']})',
-                                      ),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    const Text(
-                                      'Texto Legal (NR-6 / CLT):',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    Text(
-                                      termo.textoLegal,
-                                      style: const TextStyle(fontSize: 12),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Text(
-                                      'Hash SHA-256 Completo:\n${termo.hashSha256}',
-                                      style: const TextStyle(
-                                        fontFamily: 'monospace',
-                                        fontSize: 10,
-                                      ),
-                                    ),
-                                  ],
+                            builder: (dialogCtx) {
+                              final dialogSigo = dialogCtx.sigoTheme;
+                              return AlertDialog(
+                                title: Text(
+                                  'Termo de Responsabilidade - $dataStr',
+                                  style: const TextStyle(
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.of(context).pop(),
-                                  child: const Text('Fechar'),
+                                content: SingleChildScrollView(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Colaborador: ${termo.funcionarioNome} (CPF: ${termo.funcionarioCpf})',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: dialogSigo.inkPrimary,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        'Itens Entregues:',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: dialogSigo.inkPrimary,
+                                        ),
+                                      ),
+                                      ...termo.itens.map(
+                                        (it) => Text(
+                                          '• ${it['epiNome']} - C.A. ${it['caNumero']} (Qtd: ${it['quantidade']})',
+                                          style: TextStyle(
+                                            color: dialogSigo.inkSecondary,
+                                            fontFeatures: const [
+                                              FontFeature.tabularFigures(),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        'Texto Legal (NR-6 / CLT):',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          color: dialogSigo.inkPrimary,
+                                        ),
+                                      ),
+                                      Text(
+                                        termo.textoLegal,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: dialogSigo.inkSecondary,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Text(
+                                        'Hash SHA-256 Completo:\n${termo.hashSha256}',
+                                        style: TextStyle(
+                                          fontFamily: 'monospace',
+                                          fontSize: 10,
+                                          color: dialogSigo.inkDisabled,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ],
-                            ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.of(dialogCtx).pop(),
+                                    child: const Text('Fechar'),
+                                  ),
+                                ],
+                              );
+                            },
                           );
                         },
                       ),

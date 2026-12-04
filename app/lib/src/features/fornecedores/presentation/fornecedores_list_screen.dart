@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../data/fornecedores_repository.dart';
 import '../domain/fornecedor.dart';
 import '../domain/fornecedor_validator.dart';
@@ -31,28 +32,33 @@ class _FornecedoresListScreenState
 
     final confirmado = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('$acao Fornecedor'),
-        content: Text(
-          novoStatusAtivo
-              ? 'Deseja reativar "${fornecedor.nomeExibicao}"? Ele voltará a estar disponível para seleção em compras e almoxarifado.'
-              : 'Deseja inativar "${fornecedor.nomeExibicao}"? Ele ficará oculto em novas seleções de compras e despesas, mas o histórico passado será rigorosamente preservado.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancelar'),
+      builder: (ctx) {
+        final dialogSigo = ctx.sigoTheme;
+        return AlertDialog(
+          title: Text('$acao Fornecedor'),
+          content: Text(
+            novoStatusAtivo
+                ? 'Deseja reativar "${fornecedor.nomeExibicao}"? Ele voltará a estar disponível para seleção em compras e almoxarifado.'
+                : 'Deseja inativar "${fornecedor.nomeExibicao}"? Ele ficará oculto em novas seleções de compras e despesas, mas o histórico passado será rigorosamente preservado.',
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: novoStatusAtivo ? Colors.green : Colors.red,
-              foregroundColor: Colors.white,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Cancelar'),
             ),
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(acao),
-          ),
-        ],
-      ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: novoStatusAtivo
+                    ? dialogSigo.lotOnTimeInk
+                    : dialogSigo.danger,
+                foregroundColor: dialogSigo.onAccent,
+              ),
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(acao),
+            ),
+          ],
+        );
+      },
     );
 
     if (confirmado == true && mounted) {
@@ -65,13 +71,19 @@ class _FornecedoresListScreenState
           );
 
       if (mounted) {
+        final sigo = context.sigoTheme;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: sucesso ? Colors.green : Colors.red,
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : (sucesso ? sigo.lotOnTimeBg : sigo.lotDelayedBg),
             content: Text(
               sucesso
                   ? 'Fornecedor ${novoStatusAtivo ? "reativado" : "inativado"} com sucesso!'
                   : 'Erro ao alterar status do fornecedor.',
+              style: TextStyle(
+                color: sucesso ? sigo.lotOnTimeInk : sigo.lotDelayedInk,
+              ),
             ),
           ),
         );
@@ -91,6 +103,7 @@ class _FornecedoresListScreenState
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final fornecedoresAsync = ref.watch(
       fornecedoresStreamProvider((
         construtoraId: widget.construtoraId,
@@ -103,6 +116,10 @@ class _FornecedoresListScreenState
       activeRoute: '/construtoras/${widget.construtoraId}/fornecedores',
       actions: [
         ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: sigo.actionBlue,
+            foregroundColor: sigo.onAccent,
+          ),
           onPressed: () {
             context.push(
               '/construtoras/${widget.construtoraId}/fornecedores/novo',
@@ -260,15 +277,22 @@ class _FornecedoresListScreenState
                         Icon(
                           Icons.business_outlined,
                           size: 64,
-                          color: Colors.grey.shade400,
+                          color: sigo.inkDisabled,
                         ),
                         const SizedBox(height: 16),
-                        const Text(
+                        Text(
                           'Nenhum fornecedor encontrado para os filtros atuais.',
-                          style: TextStyle(fontSize: 16, color: Colors.grey),
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: sigo.inkSecondary,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: sigo.actionBlue,
+                            foregroundColor: sigo.onAccent,
+                          ),
                           onPressed: () {
                             context.push(
                               '/construtoras/${widget.construtoraId}/fornecedores/novo',
@@ -288,7 +312,7 @@ class _FornecedoresListScreenState
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (ctx, idx) {
                       final f = filtrados[idx];
-                      return _buildFornecedorCard(f);
+                      return _buildFornecedorCard(f, sigo);
                     },
                   ),
                 ),
@@ -299,15 +323,13 @@ class _FornecedoresListScreenState
     );
   }
 
-  Widget _buildFornecedorCard(Fornecedor f) {
+  Widget _buildFornecedorCard(Fornecedor f, SigoThemeExtension sigo) {
     return Card(
-      elevation: f.isAtivo ? 1.5 : 0.5,
-      color: f.isAtivo ? null : Colors.grey.shade100,
+      elevation: 0,
+      color: f.isAtivo ? sigo.surfaceRaised : sigo.surfaceElevated,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(
-          color: f.isAtivo ? Colors.transparent : Colors.grey.shade300,
-        ),
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: sigo.borderHairline),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -321,14 +343,14 @@ class _FornecedoresListScreenState
                 CircleAvatar(
                   backgroundColor: f.isAtivo
                       ? (f.isPessoaJuridica
-                            ? Colors.blue.shade100
-                            : Colors.teal.shade100)
-                      : Colors.grey.shade300,
+                            ? sigo.lotCompleteBg
+                            : sigo.lotOnTimeBg)
+                      : sigo.surfaceElevated,
                   foregroundColor: f.isAtivo
                       ? (f.isPessoaJuridica
-                            ? Colors.blue.shade800
-                            : Colors.teal.shade800)
-                      : Colors.grey.shade700,
+                            ? sigo.lotCompleteInk
+                            : sigo.lotOnTimeInk)
+                      : sigo.inkDisabled,
                   child: Icon(
                     f.isPessoaJuridica ? Icons.business : Icons.person_outline,
                   ),
@@ -346,7 +368,9 @@ class _FornecedoresListScreenState
                               style: TextStyle(
                                 fontSize: 17,
                                 fontWeight: FontWeight.bold,
-                                color: f.isAtivo ? null : Colors.grey.shade600,
+                                color: f.isAtivo
+                                    ? sigo.inkPrimary
+                                    : sigo.inkSecondary,
                               ),
                             ),
                           ),
@@ -357,13 +381,13 @@ class _FornecedoresListScreenState
                             ),
                             decoration: BoxDecoration(
                               color: f.isAtivo
-                                  ? Colors.green.shade50
-                                  : Colors.grey.shade200,
-                              borderRadius: BorderRadius.circular(6),
+                                  ? sigo.lotOnTimeBg
+                                  : sigo.surfaceElevated,
+                              borderRadius: BorderRadius.circular(999),
                               border: Border.all(
                                 color: f.isAtivo
-                                    ? Colors.green.shade300
-                                    : Colors.grey.shade400,
+                                    ? sigo.lotOnTimeInk.withValues(alpha: 0.35)
+                                    : sigo.borderHairline,
                               ),
                             ),
                             child: Text(
@@ -372,8 +396,8 @@ class _FornecedoresListScreenState
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
                                 color: f.isAtivo
-                                    ? Colors.green.shade800
-                                    : Colors.grey.shade700,
+                                    ? sigo.lotOnTimeInk
+                                    : sigo.inkSecondary,
                               ),
                             ),
                           ),
@@ -388,7 +412,7 @@ class _FornecedoresListScreenState
                             'Razão Social: ${f.razaoSocial}',
                             style: TextStyle(
                               fontSize: 13,
-                              color: Colors.grey.shade700,
+                              color: sigo.inkSecondary,
                             ),
                           ),
                         ),
@@ -401,24 +425,30 @@ class _FornecedoresListScreenState
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.grey.shade200,
+                              color: sigo.surfaceElevated,
                               borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: sigo.borderHairline),
                             ),
                             child: Text(
                               f.isPessoaJuridica ? 'CNPJ' : 'CPF',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
+                                color: sigo.inkSecondary,
                               ),
                             ),
                           ),
                           const SizedBox(width: 6),
                           Text(
                             f.documentoFormatado,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w500,
                               fontFamily: 'monospace',
+                              color: sigo.inkPrimary,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ],
@@ -440,15 +470,15 @@ class _FornecedoresListScreenState
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.phone_outlined,
                         size: 15,
-                        color: Colors.grey,
+                        color: sigo.inkSecondary,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         FornecedorValidator.formatarTelefone(f.telefone),
-                        style: const TextStyle(fontSize: 12),
+                        style: TextStyle(fontSize: 12, color: sigo.inkPrimary),
                       ),
                     ],
                   ),
@@ -456,15 +486,15 @@ class _FornecedoresListScreenState
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.chat_bubble_outline,
                         size: 15,
-                        color: Colors.green,
+                        color: sigo.lotOnTimeInk,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         FornecedorValidator.formatarTelefone(f.whatsapp),
-                        style: const TextStyle(fontSize: 12),
+                        style: TextStyle(fontSize: 12, color: sigo.inkPrimary),
                       ),
                     ],
                   ),
@@ -472,28 +502,31 @@ class _FornecedoresListScreenState
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.email_outlined,
                         size: 15,
-                        color: Colors.grey,
+                        color: sigo.inkSecondary,
                       ),
                       const SizedBox(width: 4),
-                      Text(f.email!, style: const TextStyle(fontSize: 12)),
+                      Text(
+                        f.email!,
+                        style: TextStyle(fontSize: 12, color: sigo.inkPrimary),
+                      ),
                     ],
                   ),
                 if (f.endereco != null && f.endereco!.cidade != null)
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.location_on_outlined,
                         size: 15,
-                        color: Colors.grey,
+                        color: sigo.inkSecondary,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         '${f.endereco!.cidade}/${f.endereco!.uf ?? ""}',
-                        style: const TextStyle(fontSize: 12),
+                        style: TextStyle(fontSize: 12, color: sigo.inkPrimary),
                       ),
                     ],
                   ),
@@ -516,9 +549,10 @@ class _FornecedoresListScreenState
                     ),
                     label: Text(
                       _formatarCategoria(c),
-                      style: const TextStyle(fontSize: 11),
+                      style: TextStyle(fontSize: 11, color: sigo.inkPrimary),
                     ),
-                    backgroundColor: Colors.blueGrey.shade50,
+                    backgroundColor: sigo.surfaceElevated,
+                    side: BorderSide(color: sigo.borderHairline),
                   );
                 }).toList(),
               ),
@@ -534,29 +568,32 @@ class _FornecedoresListScreenState
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.teal.shade50,
-                  borderRadius: BorderRadius.circular(6),
+                  color: sigo.lotOnTimeBg,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: sigo.lotOnTimeInk.withValues(alpha: 0.35),
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.pix, size: 16, color: Colors.teal.shade800),
+                    Icon(Icons.pix, size: 16, color: sigo.lotOnTimeInk),
                     const SizedBox(width: 6),
                     Text(
                       'Pix: ${f.dadosBancarios!.chavePix}',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
-                        color: Colors.teal.shade900,
+                        color: sigo.lotOnTimeInk,
                       ),
                     ),
                     const SizedBox(width: 8),
                     InkWell(
                       onTap: () => _copiarPix(f.dadosBancarios!.chavePix!),
-                      child: const Icon(
+                      child: Icon(
                         Icons.copy,
                         size: 14,
-                        color: Colors.teal,
+                        color: sigo.lotOnTimeInk,
                       ),
                     ),
                   ],
@@ -577,17 +614,21 @@ class _FornecedoresListScreenState
                         ? Icons.pause_circle_outline
                         : Icons.check_circle_outline,
                     size: 18,
-                    color: f.isAtivo ? Colors.orange.shade800 : Colors.green,
+                    color: f.isAtivo ? sigo.lotPausedInk : sigo.lotOnTimeInk,
                   ),
                   label: Text(
                     f.isAtivo ? 'Inativar' : 'Reativar',
                     style: TextStyle(
-                      color: f.isAtivo ? Colors.orange.shade800 : Colors.green,
+                      color: f.isAtivo ? sigo.lotPausedInk : sigo.lotOnTimeInk,
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: sigo.actionBlue,
+                    foregroundColor: sigo.onAccent,
+                  ),
                   onPressed: () {
                     context.push(
                       '/construtoras/${widget.construtoraId}/fornecedores/${f.id}/editar',

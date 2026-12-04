@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:app/src/design_system/sigo_theme.dart';
 import 'package:app/src/features/despesas_adm/domain/despesa_adm.dart';
 import 'package:app/src/features/despesas_adm/presentation/widgets/despesa_card.dart';
 
@@ -134,5 +135,53 @@ void main() {
       expect(find.text('Liquidar / Pagar'), findsNothing);
       expect(find.text('Cancelar'), findsNothing);
     });
+
+    testWidgets(
+      'DespesaCard no modo Obsidian Dark usa surfaceRaised e onAccent no botão primário',
+      (tester) async {
+        final despesa = DespesaAdm(
+          id: 'd4',
+          construtoraId: 'c1',
+          obraId: 'o1',
+          descricao: 'Locação de Betoneira',
+          categoria: CategoriaDespesa.locacao,
+          valorTotalCents: 95000,
+          status: StatusDespesaAdm.pendente,
+          dataEmissao: DateTime(2026, 9, 1),
+          dataVencimento: DateTime.now().add(const Duration(days: 15)),
+          responsavelId: 'u1',
+          createdAt: DateTime(2026, 9, 1),
+          updatedAt: DateTime(2026, 9, 1),
+        );
+
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: SigoTheme.lightTheme,
+            darkTheme: SigoTheme.darkTheme,
+            themeMode: ThemeMode.dark,
+            home: Scaffold(
+              body: DespesaCard(despesa: despesa, onLiquidar: () {}),
+            ),
+          ),
+        );
+
+        final card = tester.widget<Card>(find.byType(Card));
+        expect(card.color, SigoTheme.darkExtension.surfaceRaised);
+
+        final buttonFinder = find.ancestor(
+          of: find.text('Liquidar / Pagar'),
+          matching: find.byWidgetPredicate((w) => w is ElevatedButton),
+        );
+        final button = tester.widget<ElevatedButton>(buttonFinder);
+        expect(
+          button.style?.backgroundColor?.resolve({}),
+          SigoTheme.darkExtension.actionBlue,
+        );
+        expect(
+          button.style?.foregroundColor?.resolve({}),
+          SigoTheme.darkExtension.onAccent,
+        );
+      },
+    );
   });
 }

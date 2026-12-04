@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../design_system/sigo_theme.dart';
 import 'operation_queue.dart';
 import 'sync_engine.dart';
 
@@ -80,8 +81,14 @@ final syncSummaryProvider = Provider<SyncSummary>((ref) {
 class SyncIndicator extends ConsumerStatefulWidget {
   final String? construtoraId;
   final String? obraId;
+  final bool compact;
 
-  const SyncIndicator({super.key, this.construtoraId, this.obraId});
+  const SyncIndicator({
+    super.key,
+    this.construtoraId,
+    this.obraId,
+    this.compact = false,
+  });
 
   @override
   ConsumerState<SyncIndicator> createState() => _SyncIndicatorState();
@@ -108,6 +115,7 @@ class _SyncIndicatorState extends ConsumerState<SyncIndicator>
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final summary = ref.watch(syncSummaryProvider);
 
     if (summary.isSyncing) {
@@ -129,26 +137,26 @@ class _SyncIndicatorState extends ConsumerState<SyncIndicator>
     int? badgeCount;
 
     if (summary.hasAlert) {
-      iconColor = Colors.red.shade700;
-      bgColor = Colors.red.shade50;
+      iconColor = sigo.lotDelayedInk;
+      bgColor = sigo.isDark ? sigo.surfaceElevated : sigo.lotDelayedBg;
       iconData = Icons.warning_amber_rounded;
       label = 'Atenção';
       tooltip = 'Atenção: registros com conflito ou acesso revogado';
       badgeCount = summary.alertCount;
     } else if (summary.hasFailed) {
-      iconColor = Colors.deepOrange.shade700;
-      bgColor = Colors.deepOrange.shade50;
+      iconColor = sigo.lotPausedInk;
+      bgColor = sigo.isDark ? sigo.surfaceElevated : sigo.lotPausedBg;
       iconData = Icons.sync_problem;
       label = 'Falha';
       tooltip = 'Falha na sincronização';
       badgeCount = summary.failedCount > 0 ? summary.failedCount : null;
     } else if (summary.isOffline) {
       iconColor = summary.pendingCount > 0
-          ? Colors.amber.shade900
-          : Colors.grey.shade600;
-      bgColor = summary.pendingCount > 0
-          ? Colors.amber.shade50
-          : Colors.grey.shade100;
+          ? (sigo.isDark ? sigo.focusSidebar : sigo.lotPausedInk)
+          : sigo.inkDisabled;
+      bgColor = sigo.isDark
+          ? sigo.surfaceElevated
+          : (summary.pendingCount > 0 ? sigo.lotPausedBg : sigo.surfaceElevated);
       iconData = Icons.cloud_off;
       label = summary.pendingCount > 0
           ? 'Offline (${summary.pendingCount})'
@@ -158,20 +166,22 @@ class _SyncIndicatorState extends ConsumerState<SyncIndicator>
           : 'Modo offline';
       badgeCount = summary.pendingCount > 0 ? summary.pendingCount : null;
     } else if (summary.isSyncing) {
-      iconColor = Colors.blue.shade700;
-      bgColor = Colors.blue.shade50;
+      iconColor = sigo.isDark ? sigo.brandBlue : sigo.lotCompleteInk;
+      bgColor = sigo.isDark ? sigo.surfaceElevated : sigo.infoBg;
       iconData = Icons.sync;
       label = 'Sincronizando...';
       tooltip = 'Sincronizando dados com o servidor...';
       badgeCount = summary.pendingCount > 0 ? summary.pendingCount : null;
     } else {
-      iconColor = Colors.teal.shade700;
-      bgColor = Colors.teal.shade50;
+      iconColor = sigo.lotOnTimeInk;
+      bgColor = sigo.isDark ? sigo.surfaceElevated : sigo.lotOnTimeBg;
       iconData = Icons.cloud_done;
       label = 'Sincronizado';
       tooltip = 'Online: todos os registros estão sincronizados';
       badgeCount = null;
     }
+
+    final badgeTextColor = sigo.isDark ? sigo.surfaceBase : sigo.surfaceRaised;
 
     return Tooltip(
       message: tooltip,
@@ -186,7 +196,10 @@ class _SyncIndicatorState extends ConsumerState<SyncIndicator>
         ),
         child: Container(
           height: 34,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.compact ? 8 : 10,
+            vertical: 4,
+          ),
           decoration: BoxDecoration(
             color: bgColor,
             borderRadius: BorderRadius.circular(20),
@@ -211,16 +224,18 @@ class _SyncIndicatorState extends ConsumerState<SyncIndicator>
                       size: 18,
                       color: iconColor,
                     ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                key: const Key('sync-indicator-label'),
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: iconColor,
+              if (!widget.compact) ...[
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  key: const Key('sync-indicator-label'),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: iconColor,
+                  ),
                 ),
-              ),
+              ],
               if (badgeCount != null && badgeCount > 0) ...[
                 const SizedBox(width: 6),
                 Container(
@@ -235,8 +250,8 @@ class _SyncIndicatorState extends ConsumerState<SyncIndicator>
                   ),
                   child: Text(
                     '$badgeCount',
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: badgeTextColor,
                       fontSize: 10,
                       fontWeight: FontWeight.bold,
                     ),
@@ -263,6 +278,7 @@ Future<void> showSyncStatusDialog({
     builder: (dialogContext) {
       return Consumer(
         builder: (context, ref, _) {
+          final sigo = context.sigoTheme;
           final summary = ref.watch(syncSummaryProvider);
           final engine = ref.watch(syncEngineProvider);
 
@@ -274,12 +290,12 @@ Future<void> showSyncStatusDialog({
           if (summary.hasAlert) {
             statusTitle = 'Revisão Necessária';
             statusDescription = 'Existem registros locais que requerem revisão administrativa ou tiveram permissão recusada. Os dados permanecem preservados no seu dispositivo.';
-            statusColor = Colors.red.shade700;
+            statusColor = sigo.danger;
             statusIcon = Icons.warning_amber_rounded;
           } else if (summary.hasFailed) {
             statusTitle = 'Falha no Envio';
             statusDescription = 'Ocorreu uma falha na tentativa de envio dos dados. Verifique sua conexão e tente novamente.';
-            statusColor = Colors.deepOrange.shade700;
+            statusColor = sigo.lotPausedInk;
             statusIcon = Icons.sync_problem;
           } else if (summary.isOffline) {
             statusTitle = 'Modo Offline';
@@ -287,18 +303,18 @@ Future<void> showSyncStatusDialog({
                 ? 'Você está desconectado. Há ${summary.pendingCount} operação(ões) salva(s) localmente neste dispositivo e prontas para envio automático assim que a conexão retornar.'
                 : 'Você está desconectado. As alterações feitas serão armazenadas com segurança no dispositivo.';
             statusColor = summary.pendingCount > 0
-                ? Colors.amber.shade900
-                : Colors.grey.shade700;
+                ? sigo.lotPausedInk
+                : sigo.inkSecondary;
             statusIcon = Icons.cloud_off;
           } else if (summary.isSyncing) {
             statusTitle = 'Sincronizando';
             statusDescription = 'Transmitindo registros locais para o servidor em segundo plano...';
-            statusColor = Colors.blue.shade700;
+            statusColor = sigo.actionBlue;
             statusIcon = Icons.sync;
           } else {
             statusTitle = 'Tudo Sincronizado';
             statusDescription = 'Sua conexão está ativa e todos os registros deste dispositivo estão sincronizados com a nuvem.';
-            statusColor = Colors.teal.shade700;
+            statusColor = sigo.lotOnTimeInk;
             statusIcon = Icons.cloud_done;
           }
 
@@ -330,33 +346,37 @@ Future<void> showSyncStatusDialog({
                 children: [
                   Text(
                     statusDescription,
-                    style: const TextStyle(fontSize: 14, color: Colors.black87),
+                    style: TextStyle(fontSize: 14, color: sigo.inkPrimary),
                   ),
                   const SizedBox(height: 16),
                   const Divider(),
                   const SizedBox(height: 8),
                   _buildStatusRow(
+                    sigo: sigo,
                     label: 'Conexão',
                     value: summary.isOnline ? 'Online' : 'Offline',
                     valueColor: summary.isOnline
-                        ? Colors.teal.shade700
-                        : Colors.grey.shade700,
+                        ? sigo.lotOnTimeInk
+                        : sigo.inkSecondary,
                   ),
                   _buildStatusRow(
+                    sigo: sigo,
                     label: 'Operações locais pendentes',
                     value: '${summary.pendingCount}',
                   ),
                   if (summary.failedCount > 0)
                     _buildStatusRow(
+                      sigo: sigo,
                       label: 'Operações com falha',
                       value: '${summary.failedCount}',
-                      valueColor: Colors.deepOrange.shade700,
+                      valueColor: sigo.lotPausedInk,
                     ),
                   if (summary.alertCount > 0)
                     _buildStatusRow(
+                      sigo: sigo,
                       label: 'Requerem atenção',
                       value: '${summary.alertCount}',
-                      valueColor: Colors.red.shade700,
+                      valueColor: sigo.danger,
                     ),
                   if (summary.lastError != null &&
                       summary.lastError!.isNotEmpty) ...[
@@ -365,7 +385,7 @@ Future<void> showSyncStatusDialog({
                       'Último aviso: ${summary.lastError}',
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.red.shade600,
+                        color: sigo.danger,
                       ),
                     ),
                   ],
@@ -392,8 +412,8 @@ Future<void> showSyncStatusDialog({
               ElevatedButton.icon(
                 key: const Key('sync-now-button'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.amber.shade700,
-                  foregroundColor: Colors.white,
+                  backgroundColor: sigo.actionBlue,
+                  foregroundColor: sigo.onAccent,
                 ),
                 icon: const Icon(Icons.sync, size: 18),
                 label: const Text('Sincronizar agora'),
@@ -420,6 +440,7 @@ Future<void> showSyncStatusDialog({
 }
 
 Widget _buildStatusRow({
+  required SigoThemeExtension sigo,
   required String label,
   required String value,
   Color? valueColor,
@@ -431,14 +452,14 @@ Widget _buildStatusRow({
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 13, color: Colors.black54),
+          style: TextStyle(fontSize: 13, color: sigo.inkSecondary),
         ),
         Text(
           value,
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.bold,
-            color: valueColor ?? Colors.black87,
+            color: valueColor ?? sigo.inkPrimary,
           ),
         ),
       ],

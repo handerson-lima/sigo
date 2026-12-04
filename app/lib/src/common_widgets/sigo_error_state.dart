@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../design_system/sigo_theme.dart';
+
 class SigoErrorState extends StatelessWidget {
   final String message;
   final Object? cause;
@@ -30,6 +32,7 @@ class SigoErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final resumo = _causeSummary;
 
     return Center(
@@ -38,12 +41,14 @@ class SigoErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error_outline, size: 56, color: Colors.red[300]),
+            Icon(Icons.error_outline, size: 56, color: sigo.danger),
             const SizedBox(height: 16),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                color: sigo.inkPrimary,
+              ),
             ),
             if (resumo != null) ...[
               const SizedBox(height: 8),
@@ -51,7 +56,7 @@ class SigoErrorState extends StatelessWidget {
                 resumo,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  color: sigo.inkSecondary,
                 ),
               ),
             ],

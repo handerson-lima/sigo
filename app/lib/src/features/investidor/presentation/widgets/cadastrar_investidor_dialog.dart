@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
 
+import '../../../../design_system/sigo_theme.dart';
 import '../../application/investidor_providers.dart';
 import '../../domain/investidor_models.dart';
 import '../utils/invite_link_builder.dart';
@@ -165,8 +166,10 @@ class _CadastrarInvestidorDialogState
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final result = _createdResult;
     return Dialog(
+      backgroundColor: sigo.surfaceRaised,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
@@ -182,7 +185,7 @@ class _CadastrarInvestidorDialogState
 
   Widget _buildFormContent(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final sigo = context.sigoTheme;
 
     return Form(
       key: _formKey,
@@ -192,13 +195,14 @@ class _CadastrarInvestidorDialogState
         children: [
           Row(
             children: [
-              Icon(Icons.person_add_alt_1, color: colorScheme.primary),
+              Icon(Icons.person_add_alt_1, color: sigo.actionBlue),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Cadastrar Investidor',
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
+                    color: sigo.inkPrimary,
                   ),
                 ),
               ),
@@ -208,7 +212,7 @@ class _CadastrarInvestidorDialogState
           Text(
             'Crie a conta do investidor e gere os dados de acesso para envio.',
             style: theme.textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
+              color: sigo.inkSecondary,
             ),
           ),
           const SizedBox(height: 16),
@@ -217,22 +221,22 @@ class _CadastrarInvestidorDialogState
               key: const Key('cad-inv-error-banner'),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: colorScheme.errorContainer.withValues(alpha: 0.55),
+                color: sigo.lotDelayedBg,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: colorScheme.error.withValues(alpha: 0.6),
+                  color: sigo.lotDelayedInk.withValues(alpha: 0.45),
                 ),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.error_outline, color: colorScheme.error, size: 20),
+                  Icon(Icons.error_outline, color: sigo.danger, size: 20),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       _errorMessage!,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onErrorContainer,
+                        color: sigo.lotDelayedInk,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -269,6 +273,7 @@ class _CadastrarInvestidorDialogState
             key: const Key('cad-inv-cpf'),
             controller: _cpfController,
             enabled: !_isSubmitting,
+            style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
             decoration: const InputDecoration(
               labelText: 'CPF',
               hintText: '000.000.000-00',
@@ -291,6 +296,7 @@ class _CadastrarInvestidorDialogState
             key: const Key('cad-inv-telefone'),
             controller: _telefoneController,
             enabled: !_isSubmitting,
+            style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
             decoration: const InputDecoration(
               labelText: 'Telefone / WhatsApp',
               hintText: '(11) 99999-9999',
@@ -404,11 +410,18 @@ class _CadastrarInvestidorDialogState
               ),
               ElevatedButton(
                 onPressed: _isSubmitting ? null : _submit,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: sigo.actionBlue,
+                  foregroundColor: sigo.onAccent,
+                ),
                 child: _isSubmitting
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 18,
                         height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: sigo.onAccent,
+                        ),
                       )
                     : const Text('Cadastrar Investidor'),
               ),
@@ -424,10 +437,10 @@ class _CadastrarInvestidorDialogState
     CadastroInvestidorAdminResult result,
   ) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final statusColor = result.statusAprovacao == StatusAprovacao.aprovado
-        ? const Color(0xFF15803D)
-        : const Color(0xFFD97706);
+    final sigo = context.sigoTheme;
+    final isAprovado = result.statusAprovacao == StatusAprovacao.aprovado;
+    final statusBg = isAprovado ? sigo.lotOnTimeBg : sigo.lotPausedBg;
+    final statusInk = isAprovado ? sigo.lotOnTimeInk : sigo.lotPausedInk;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -435,9 +448,9 @@ class _CadastrarInvestidorDialogState
       children: [
         Row(
           children: [
-            const Icon(
+            Icon(
               Icons.check_circle_outline,
-              color: Color(0xFF15803D),
+              color: sigo.lotOnTimeInk,
               size: 32,
             ),
             const SizedBox(width: 12),
@@ -446,6 +459,7 @@ class _CadastrarInvestidorDialogState
                 'Investidor cadastrado!',
                 style: theme.textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
+                  color: sigo.inkPrimary,
                 ),
               ),
             ),
@@ -455,9 +469,9 @@ class _CadastrarInvestidorDialogState
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerLow,
+            color: sigo.surfaceElevated,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: colorScheme.outlineVariant),
+            border: Border.all(color: sigo.borderHairline),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -466,13 +480,14 @@ class _CadastrarInvestidorDialogState
                 result.nome,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
+                  color: sigo.inkPrimary,
                 ),
               ),
               const SizedBox(height: 4),
               SelectableText(
                 result.email,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+                  color: sigo.inkSecondary,
                 ),
               ),
               const SizedBox(height: 8),
@@ -482,14 +497,14 @@ class _CadastrarInvestidorDialogState
                   vertical: 3,
                 ),
                 decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.14),
+                  color: statusBg,
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: statusColor.withValues(alpha: 0.5)),
+                  border: Border.all(color: statusInk.withValues(alpha: 0.35)),
                 ),
                 child: Text(
                   result.statusAprovacao.label,
                   style: TextStyle(
-                    color: statusColor,
+                    color: statusInk,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
@@ -499,7 +514,7 @@ class _CadastrarInvestidorDialogState
               Text(
                 'Senha provisória',
                 style: theme.textTheme.labelMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+                  color: sigo.inkSecondary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -510,15 +525,17 @@ class _CadastrarInvestidorDialogState
                   vertical: 10,
                 ),
                 decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerHighest,
+                  color: sigo.surfaceBase,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: colorScheme.outlineVariant),
+                  border: Border.all(color: sigo.borderHairline),
                 ),
                 child: SelectableText(
                   result.senhaProvisoria,
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                     letterSpacing: 0.6,
+                    color: sigo.inkPrimary,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
@@ -539,6 +556,10 @@ class _CadastrarInvestidorDialogState
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(result),
+              style: FilledButton.styleFrom(
+                backgroundColor: sigo.actionBlue,
+                foregroundColor: sigo.onAccent,
+              ),
               child: const Text('Concluir'),
             ),
           ],

@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
 import '../../../core/contracts.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../data/rh_repository.dart';
 import '../domain/equipe.dart';
 import '../domain/funcionario.dart';
@@ -103,12 +104,18 @@ class _FuncionarioFormScreenState extends ConsumerState<FuncionarioFormScreen> {
   Future<void> _handleSave() async {
     if (!_formKey.currentState!.validate()) return;
 
+    final sigo = context.sigoTheme;
     final cpfText = _cpfController.text.trim();
     if (!Funcionario.isValidCpf(cpfText)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('CPF inválido. Verifique os números digitados.'),
-          backgroundColor: Colors.red,
+        SnackBar(
+          content: Text(
+            'CPF inválido. Verifique os números digitados.',
+            style: TextStyle(color: sigo.lotDelayedInk),
+          ),
+          backgroundColor: sigo.isDark
+              ? sigo.surfaceElevated
+              : sigo.lotDelayedBg,
         ),
       );
       return;
@@ -117,9 +124,14 @@ class _FuncionarioFormScreenState extends ConsumerState<FuncionarioFormScreen> {
     final baseCents = _parseCents(_baseSalaryController.text);
     if (baseCents <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('O salário base ou diária deve ser maior que zero.'),
-          backgroundColor: Colors.red,
+        SnackBar(
+          content: Text(
+            'O salário base ou diária deve ser maior que zero.',
+            style: TextStyle(color: sigo.lotDelayedInk),
+          ),
+          backgroundColor: sigo.isDark
+              ? sigo.surfaceElevated
+              : sigo.lotDelayedBg,
         ),
       );
       return;
@@ -166,8 +178,11 @@ class _FuncionarioFormScreenState extends ConsumerState<FuncionarioFormScreen> {
               isEditing
                   ? 'Colaborador atualizado com sucesso!'
                   : 'Colaborador cadastrado com sucesso!',
+              style: TextStyle(color: sigo.lotOnTimeInk),
             ),
-            backgroundColor: Colors.green,
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotOnTimeBg,
           ),
         );
         context.pop();
@@ -176,8 +191,13 @@ class _FuncionarioFormScreenState extends ConsumerState<FuncionarioFormScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erro ao salvar colaborador: $e'),
-            backgroundColor: Colors.red,
+            content: Text(
+              'Erro ao salvar colaborador: $e',
+              style: TextStyle(color: sigo.lotDelayedInk),
+            ),
+            backgroundColor: sigo.isDark
+                ? sigo.surfaceElevated
+                : sigo.lotDelayedBg,
           ),
         );
       }
@@ -223,6 +243,7 @@ class _FuncionarioFormScreenState extends ConsumerState<FuncionarioFormScreen> {
       );
     }
 
+    final sigo = context.sigoTheme;
     final equipesAsync = ref.watch(equipesStreamProvider(widget.construtoraId));
     final dailyRateCents = _currentDailyRateCents;
 
@@ -240,9 +261,11 @@ class _FuncionarioFormScreenState extends ConsumerState<FuncionarioFormScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Card(
-                    elevation: 2,
+                    color: sigo.surfaceRaised,
+                    elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(color: sigo.borderHairline),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(20),
@@ -411,9 +434,11 @@ class _FuncionarioFormScreenState extends ConsumerState<FuncionarioFormScreen> {
                   ),
                   const SizedBox(height: 20),
                   Card(
-                    elevation: 2,
+                    color: sigo.surfaceRaised,
+                    elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(16),
+                      side: BorderSide(color: sigo.borderHairline),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(20),
@@ -554,17 +579,21 @@ class _FuncionarioFormScreenState extends ConsumerState<FuncionarioFormScreen> {
                           Container(
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: Colors.indigo.shade50,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: Colors.indigo.shade200),
+                              color: sigo.infoBg,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: sigo.infoInk.withValues(alpha: 0.35),
+                              ),
                             ),
                             child: Row(
                               children: [
                                 CircleAvatar(
-                                  backgroundColor: Colors.indigo.shade100,
-                                  child: const Icon(
+                                  backgroundColor: sigo.infoInk.withValues(
+                                    alpha: 0.15,
+                                  ),
+                                  child: Icon(
                                     Icons.calculate,
-                                    color: Colors.indigo,
+                                    color: sigo.infoInk,
                                   ),
                                 ),
                                 const SizedBox(width: 16),
@@ -573,12 +602,12 @@ class _FuncionarioFormScreenState extends ConsumerState<FuncionarioFormScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
+                                      Text(
                                         'Taxa Diária para Apropriação em Lotes:',
                                         style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w500,
-                                          color: Colors.indigo,
+                                          color: sigo.infoInk,
                                         ),
                                       ),
                                       const SizedBox(height: 4),
@@ -587,10 +616,13 @@ class _FuncionarioFormScreenState extends ConsumerState<FuncionarioFormScreen> {
                                         key: const Key(
                                           'daily_rate_preview_text',
                                         ),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 20,
                                           fontWeight: FontWeight.bold,
-                                          color: Colors.indigo,
+                                          color: sigo.infoInk,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
                                         ),
                                       ),
                                       Text(
@@ -599,7 +631,7 @@ class _FuncionarioFormScreenState extends ConsumerState<FuncionarioFormScreen> {
                                             : '(Cálculo: [Diária + Encargos Adicionais])',
                                         style: TextStyle(
                                           fontSize: 12,
-                                          color: Colors.indigo.shade700,
+                                          color: sigo.inkSecondary,
                                         ),
                                       ),
                                     ],
@@ -625,12 +657,12 @@ class _FuncionarioFormScreenState extends ConsumerState<FuncionarioFormScreen> {
                         key: const Key('btn_save_funcionario'),
                         onPressed: _isSaving ? null : _handleSave,
                         icon: _isSaving
-                            ? const SizedBox(
+                            ? SizedBox(
                                 width: 16,
                                 height: 16,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: Colors.white,
+                                  color: sigo.onAccent,
                                 ),
                               )
                             : const Icon(Icons.check),
@@ -640,6 +672,8 @@ class _FuncionarioFormScreenState extends ConsumerState<FuncionarioFormScreen> {
                               : (isEditing ? 'Salvar Alterações' : 'Cadastrar'),
                         ),
                         style: ElevatedButton.styleFrom(
+                          backgroundColor: sigo.actionBlue,
+                          foregroundColor: sigo.onAccent,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 24,
                             vertical: 14,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../../authentication/data/auth_repository.dart';
 import '../data/compras_repository.dart';
 import '../domain/compra_nf.dart';
@@ -60,19 +61,31 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
             );
 
         if (mounted) {
+          final sigo = context.sigoTheme;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Parcela ${parcela.numero} liquidada com sucesso!'),
-              backgroundColor: Colors.green,
+              content: Text(
+                'Parcela ${parcela.numero} liquidada com sucesso!',
+                style: TextStyle(color: sigo.lotOnTimeInk),
+              ),
+              backgroundColor: sigo.isDark
+                  ? sigo.surfaceElevated
+                  : sigo.lotOnTimeBg,
             ),
           );
         }
       } catch (e) {
         if (mounted) {
+          final sigo = context.sigoTheme;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Erro ao liquidar parcela: $e'),
-              backgroundColor: Colors.red,
+              content: Text(
+                'Erro ao liquidar parcela: $e',
+                style: TextStyle(color: sigo.lotDelayedInk),
+              ),
+              backgroundColor: sigo.isDark
+                  ? sigo.surfaceElevated
+                  : sigo.lotDelayedBg,
             ),
           );
         }
@@ -105,19 +118,31 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
             );
 
         if (mounted) {
+          final sigo = context.sigoTheme;
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Entrada de materiais realizada no Almoxarifado!'),
-              backgroundColor: Colors.blue,
+            SnackBar(
+              content: Text(
+                'Entrada de materiais realizada no Almoxarifado!',
+                style: TextStyle(color: sigo.lotCompleteInk),
+              ),
+              backgroundColor: sigo.isDark
+                  ? sigo.surfaceElevated
+                  : sigo.lotCompleteBg,
             ),
           );
         }
       } catch (e) {
         if (mounted) {
+          final sigo = context.sigoTheme;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Erro ao receber materiais: $e'),
-              backgroundColor: Colors.red,
+              content: Text(
+                'Erro ao receber materiais: $e',
+                style: TextStyle(color: sigo.lotDelayedInk),
+              ),
+              backgroundColor: sigo.isDark
+                  ? sigo.surfaceElevated
+                  : sigo.lotDelayedBg,
             ),
           );
         }
@@ -131,57 +156,63 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
     final controller = TextEditingController();
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.orange),
-            SizedBox(width: 8),
-            Text('Cancelar Compra'),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Esta ação cancelará a compra e todas as suas parcelas em aberto. É obrigatório registrar uma justificativa formal.',
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Motivo do Cancelamento *',
-                hintText: 'Mínimo de 10 caracteres...',
-                border: OutlineInputBorder(),
+      builder: (ctx) {
+        final dialogSigo = ctx.sigoTheme;
+        return AlertDialog(
+          title: Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, color: dialogSigo.lotPausedInk),
+              const SizedBox(width: 8),
+              const Text('Cancelar Compra'),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Esta ação cancelará a compra e todas as suas parcelas em aberto. É obrigatório registrar uma justificativa formal.',
               ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Motivo do Cancelamento *',
+                  hintText: 'Mínimo de 10 caracteres...',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Voltar'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (controller.text.trim().length >= 10) {
+                  Navigator.of(ctx).pop(true);
+                } else {
+                  ScaffoldMessenger.of(ctx).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'O motivo deve conter ao menos 10 caracteres.',
+                      ),
+                    ),
+                  );
+                }
+              },
+              style: FilledButton.styleFrom(
+                backgroundColor: dialogSigo.danger,
+                foregroundColor: dialogSigo.onAccent,
+              ),
+              child: const Text('Confirmar Cancelamento'),
             ),
           ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Voltar'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (controller.text.trim().length >= 10) {
-                Navigator.of(ctx).pop(true);
-              } else {
-                ScaffoldMessenger.of(ctx).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'O motivo deve conter ao menos 10 caracteres.',
-                    ),
-                  ),
-                );
-              }
-            },
-            style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Confirmar Cancelamento'),
-          ),
-        ],
-      ),
+        );
+      },
     );
 
     if (confirm == true && mounted) {
@@ -201,19 +232,31 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
             );
 
         if (mounted) {
+          final sigo = context.sigoTheme;
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Compra cancelada com sucesso.'),
-              backgroundColor: Colors.orange,
+            SnackBar(
+              content: Text(
+                'Compra cancelada com sucesso.',
+                style: TextStyle(color: sigo.lotPausedInk),
+              ),
+              backgroundColor: sigo.isDark
+                  ? sigo.surfaceElevated
+                  : sigo.lotPausedBg,
             ),
           );
         }
       } catch (e) {
         if (mounted) {
+          final sigo = context.sigoTheme;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Erro ao cancelar: $e'),
-              backgroundColor: Colors.red,
+              content: Text(
+                'Erro ao cancelar: $e',
+                style: TextStyle(color: sigo.lotDelayedInk),
+              ),
+              backgroundColor: sigo.isDark
+                  ? sigo.surfaceElevated
+                  : sigo.lotDelayedBg,
             ),
           );
         }
@@ -225,6 +268,7 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final compraAsync = ref.watch(
       compraDetailsFutureProvider((
         construtoraId: widget.construtoraId,
@@ -271,15 +315,15 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
                     ),
                   ),
                 if (podeCancelar)
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'cancelar',
                     child: Row(
                       children: [
-                        Icon(Icons.cancel, size: 20, color: Colors.red),
-                        SizedBox(width: 8),
+                        Icon(Icons.cancel, size: 20, color: sigo.danger),
+                        const SizedBox(width: 8),
                         Text(
                           'Cancelar Compra',
-                          style: TextStyle(color: Colors.red),
+                          style: TextStyle(color: sigo.danger),
                         ),
                       ],
                     ),
@@ -307,24 +351,24 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Cabeçalho Principal
-                      _buildHeaderCard(compra),
+                      _buildHeaderCard(compra, sigo),
                       const SizedBox(height: 16),
 
                       // Resumo Financeiro
-                      _buildFinanceCard(compra),
+                      _buildFinanceCard(compra, sigo),
                       const SizedBox(height: 16),
 
                       // Seção de Itens da Compra
-                      _buildItensSection(compra),
+                      _buildItensSection(compra, sigo),
                       const SizedBox(height: 16),
 
                       // Seção de Parcelas
-                      _buildParcelasSection(compra),
+                      _buildParcelasSection(compra, sigo),
 
                       // Informações de Cancelamento
                       if (compra.status == StatusCompra.cancelado) ...[
                         const SizedBox(height: 16),
-                        _buildCancelamentoCard(compra),
+                        _buildCancelamentoCard(compra, sigo),
                       ],
                     ],
                   ),
@@ -334,21 +378,25 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
     );
   }
 
-  Widget _buildHeaderCard(CompraNf compra) {
-    final statusColor = switch (compra.status) {
-      StatusCompra.pago => Colors.green,
-      StatusCompra.parcial => Colors.blue,
-      StatusCompra.aberto => Colors.orange,
-      StatusCompra.cancelado => Colors.red,
+  Widget _buildHeaderCard(CompraNf compra, SigoThemeExtension sigo) {
+    final (statusBg, statusInk) = switch (compra.status) {
+      StatusCompra.pago => (sigo.lotOnTimeBg, sigo.lotOnTimeInk),
+      StatusCompra.parcial => (sigo.lotCompleteBg, sigo.lotCompleteInk),
+      StatusCompra.aberto => (sigo.lotPausedBg, sigo.lotPausedInk),
+      StatusCompra.cancelado => (sigo.lotDelayedBg, sigo.lotDelayedInk),
     };
 
-    final recColor = switch (compra.statusRecebimento) {
-      StatusRecebimentoCompra.recebido => Colors.green,
-      StatusRecebimentoCompra.parcial => Colors.amber,
-      StatusRecebimentoCompra.pendente => Colors.grey,
+    final (recBg, recInk) = switch (compra.statusRecebimento) {
+      StatusRecebimentoCompra.recebido => (sigo.lotOnTimeBg, sigo.lotOnTimeInk),
+      StatusRecebimentoCompra.parcial => (sigo.lotPausedBg, sigo.lotPausedInk),
+      StatusRecebimentoCompra.pendente => (
+        sigo.surfaceElevated,
+        sigo.inkSecondary,
+      ),
     };
 
     return _buildCard(
+      sigo: sigo,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -362,25 +410,29 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
                   children: [
                     Text(
                       'Nota Fiscal: ${compra.numeroNf} ${compra.serieNf != null ? "Série ${compra.serieNf}" : ""}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
+                        color: sigo.inkPrimary,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       compra.fornecedorNome,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w500,
-                        color: Colors.blueGrey,
+                        color: sigo.inkSecondary,
                       ),
                     ),
                     if (compra.fornecedorDocumento != null &&
                         compra.fornecedorDocumento!.isNotEmpty)
                       Text(
                         'CNPJ/CPF: ${compra.fornecedorDocumento}',
-                        style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: sigo.inkSecondary,
+                        ),
                       ),
                   ],
                 ),
@@ -388,15 +440,24 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  _buildBadge(label: compra.status.label, color: statusColor),
+                  _buildBadge(
+                    label: compra.status.label,
+                    backgroundColor: statusBg,
+                    foregroundColor: statusInk,
+                  ),
                   const SizedBox(height: 6),
                   _buildBadge(
                     label: compra.statusRecebimento.label,
-                    color: recColor,
+                    backgroundColor: recBg,
+                    foregroundColor: recInk,
                   ),
                   if (compra.isAtrasada) ...[
                     const SizedBox(height: 6),
-                    _buildBadge(label: 'Parcela em Atraso', color: Colors.red),
+                    _buildBadge(
+                      label: 'Parcela em Atraso',
+                      backgroundColor: sigo.lotDelayedBg,
+                      foregroundColor: sigo.lotDelayedInk,
+                    ),
                   ],
                 ],
               ),
@@ -410,22 +471,28 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
               _buildInfoColumn(
                 'Data de Emissão',
                 '${compra.dataEmissao.day.toString().padLeft(2, '0')}/${compra.dataEmissao.month.toString().padLeft(2, '0')}/${compra.dataEmissao.year}',
+                sigo,
               ),
               if (compra.dataRecebimento != null)
                 _buildInfoColumn(
                   'Data de Recebimento',
                   '${compra.dataRecebimento!.day.toString().padLeft(2, '0')}/${compra.dataRecebimento!.month.toString().padLeft(2, '0')}/${compra.dataRecebimento!.year}',
+                  sigo,
                 ),
               if (compra.chaveAcessoNf != null &&
                   compra.chaveAcessoNf!.isNotEmpty)
-                _buildInfoColumn('Chave de Acesso', compra.chaveAcessoNf!),
+                _buildInfoColumn(
+                  'Chave de Acesso',
+                  compra.chaveAcessoNf!,
+                  sigo,
+                ),
             ],
           ),
           if (compra.descricao != null && compra.descricao!.isNotEmpty) ...[
             const SizedBox(height: 12),
             Text(
               'Descrição: ${compra.descricao}',
-              style: TextStyle(fontSize: 13, color: Colors.grey[800]),
+              style: TextStyle(fontSize: 13, color: sigo.inkSecondary),
             ),
           ],
         ],
@@ -433,14 +500,19 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
     );
   }
 
-  Widget _buildFinanceCard(CompraNf compra) {
+  Widget _buildFinanceCard(CompraNf compra, SigoThemeExtension sigo) {
     return _buildCard(
+      sigo: sigo,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Composição Financeira da Compra',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: sigo.inkPrimary,
+            ),
           ),
           const SizedBox(height: 12),
           Row(
@@ -449,21 +521,24 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
                 child: _buildFinanceTile(
                   'Valor dos Itens',
                   'R\$ ${compra.valorItens.toStringAsFixed(2)}',
-                  Colors.blueGrey,
+                  sigo.inkPrimary,
+                  sigo,
                 ),
               ),
               Expanded(
                 child: _buildFinanceTile(
                   'Frete / Despesas',
                   'R\$ ${(compra.frete + compra.despesasAcessorias).toStringAsFixed(2)}',
-                  Colors.blueGrey,
+                  sigo.inkPrimary,
+                  sigo,
                 ),
               ),
               Expanded(
                 child: _buildFinanceTile(
                   'Desconto',
                   'R\$ ${compra.desconto.toStringAsFixed(2)}',
-                  Colors.orange,
+                  sigo.lotPausedInk,
+                  sigo,
                 ),
               ),
             ],
@@ -475,7 +550,8 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
                 child: _buildFinanceTile(
                   'Total da Compra',
                   'R\$ ${compra.totalCompra.toStringAsFixed(2)}',
-                  Colors.blue,
+                  sigo.lotCompleteInk,
+                  sigo,
                   isBold: true,
                 ),
               ),
@@ -483,7 +559,8 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
                 child: _buildFinanceTile(
                   'Total Pago',
                   'R\$ ${compra.totalPago.toStringAsFixed(2)}',
-                  Colors.green,
+                  sigo.lotOnTimeInk,
+                  sigo,
                   isBold: true,
                 ),
               ),
@@ -491,7 +568,10 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
                 child: _buildFinanceTile(
                   'Saldo Devedor',
                   'R\$ ${compra.saldoDevedor.toStringAsFixed(2)}',
-                  compra.saldoDevedorCents > 0 ? Colors.red : Colors.green,
+                  compra.saldoDevedorCents > 0
+                      ? sigo.danger
+                      : sigo.lotOnTimeInk,
+                  sigo,
                   isBold: true,
                 ),
               ),
@@ -502,11 +582,12 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
     );
   }
 
-  Widget _buildItensSection(CompraNf compra) {
+  Widget _buildItensSection(CompraNf compra, SigoThemeExtension sigo) {
     final temPendente =
         !compra.isTotalmenteRecebido && compra.status != StatusCompra.cancelado;
 
     return _buildCard(
+      sigo: sigo,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -515,13 +596,18 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
             children: [
               Text(
                 'Itens Faturados (${compra.itens.length})',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
+                  color: sigo.inkPrimary,
                 ),
               ),
               if (temPendente)
                 FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: sigo.actionBlue,
+                    foregroundColor: sigo.onAccent,
+                  ),
                   onPressed: () => _receberMateriais(compra),
                   icon: const Icon(Icons.inventory_2, size: 18),
                   label: const Text('Receber no Estoque'),
@@ -530,7 +616,10 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
           ),
           const SizedBox(height: 12),
           if (compra.itens.isEmpty)
-            const Text('Nenhum item discriminado nesta compra.')
+            Text(
+              'Nenhum item discriminado nesta compra.',
+              style: TextStyle(color: sigo.inkSecondary),
+            )
           else
             ListView.separated(
               shrinkWrap: true,
@@ -544,15 +633,15 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
                   children: [
                     CircleAvatar(
                       backgroundColor: item.isTotalmenteRecebido
-                          ? Colors.green.withValues(alpha: 0.1)
-                          : Colors.blue.withValues(alpha: 0.1),
+                          ? sigo.lotOnTimeBg
+                          : sigo.lotCompleteBg,
                       child: Icon(
                         item.isTotalmenteRecebido
                             ? Icons.check
                             : Icons.category,
                         color: item.isTotalmenteRecebido
-                            ? Colors.green
-                            : Colors.blue,
+                            ? sigo.lotOnTimeInk
+                            : sigo.lotCompleteInk,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -562,13 +651,19 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
                         children: [
                           Text(
                             item.materialNome,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: sigo.inkPrimary,
+                            ),
                           ),
                           Text(
                             'Quantidade: ${item.quantidade} ${item.unidadeMedida} × R\$ ${item.valorUnitario.toStringAsFixed(2)}',
                             style: TextStyle(
                               fontSize: 13,
-                              color: Colors.grey[700],
+                              color: sigo.inkSecondary,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                           Text(
@@ -576,8 +671,11 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               color: item.isTotalmenteRecebido
-                                  ? Colors.green
-                                  : Colors.orange[800],
+                                  ? sigo.lotOnTimeInk
+                                  : sigo.lotPausedInk,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
                             ),
                           ),
                         ],
@@ -585,9 +683,11 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
                     ),
                     Text(
                       'R\$ ${item.valorTotal.toStringAsFixed(2)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
+                        color: sigo.inkPrimary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ],
@@ -599,8 +699,9 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
     );
   }
 
-  Widget _buildParcelasSection(CompraNf compra) {
+  Widget _buildParcelasSection(CompraNf compra, SigoThemeExtension sigo) {
     return _buildCard(
+      sigo: sigo,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -609,13 +710,18 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
             children: [
               Text(
                 'Parcelas e Vencimentos (${compra.parcelas.length})',
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
+                  color: sigo.inkPrimary,
                 ),
               ),
               if (compra.isQuitada)
-                _buildBadge(label: 'Totalmente Quitado', color: Colors.green),
+                _buildBadge(
+                  label: 'Totalmente Quitado',
+                  backgroundColor: sigo.lotOnTimeBg,
+                  foregroundColor: sigo.lotOnTimeInk,
+                ),
             ],
           ),
           const SizedBox(height: 12),
@@ -635,16 +741,15 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
                     height: 36,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: isPaga
-                          ? Colors.green.withValues(alpha: 0.1)
-                          : Colors.orange.withValues(alpha: 0.1),
+                      color: isPaga ? sigo.lotOnTimeBg : sigo.lotPausedBg,
                       shape: BoxShape.circle,
                     ),
                     child: Text(
                       '${parcela.numero}ª',
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        color: isPaga ? Colors.green : Colors.orange,
+                        color: isPaga ? sigo.lotOnTimeInk : sigo.lotPausedInk,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
@@ -655,24 +760,27 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
                       children: [
                         Text(
                           'R\$ ${parcela.valor.toStringAsFixed(2)}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 15,
+                            color: sigo.inkPrimary,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         Text(
                           'Vencimento: ${parcela.dataVencimento.day.toString().padLeft(2, '0')}/${parcela.dataVencimento.month.toString().padLeft(2, '0')}/${parcela.dataVencimento.year}',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey[600],
+                            color: sigo.inkSecondary,
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                         if (isPaga && parcela.dataPagamento != null)
                           Text(
                             'Pago em: ${parcela.dataPagamento!.day.toString().padLeft(2, '0')}/${parcela.dataPagamento!.month.toString().padLeft(2, '0')}/${parcela.dataPagamento!.year} via ${parcela.metodoPagamento?.label ?? "Outro"}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: Colors.green,
+                              color: sigo.lotOnTimeInk,
                             ),
                           ),
                       ],
@@ -686,7 +794,12 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
                   else
                     _buildBadge(
                       label: parcela.status.label,
-                      color: isPaga ? Colors.green : Colors.grey,
+                      backgroundColor: isPaga
+                          ? sigo.lotOnTimeBg
+                          : sigo.surfaceElevated,
+                      foregroundColor: isPaga
+                          ? sigo.lotOnTimeInk
+                          : sigo.inkSecondary,
                     ),
                 ],
               );
@@ -697,51 +810,62 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
     );
   }
 
-  Widget _buildCancelamentoCard(CompraNf compra) {
+  Widget _buildCancelamentoCard(CompraNf compra, SigoThemeExtension sigo) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.red.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.red.shade200),
+        color: sigo.lotDelayedBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: sigo.lotDelayedInk.withValues(alpha: 0.35)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.info_outline, color: Colors.red),
-              SizedBox(width: 8),
+              Icon(Icons.info_outline, color: sigo.lotDelayedInk),
+              const SizedBox(width: 8),
               Text(
                 'Compra Cancelada',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
-                  color: Colors.red,
+                  color: sigo.lotDelayedInk,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          Text('Motivo: ${compra.motivoCancelamento ?? "Não informado"}'),
+          Text(
+            'Motivo: ${compra.motivoCancelamento ?? "Não informado"}',
+            style: TextStyle(color: sigo.inkPrimary),
+          ),
           if (compra.dataCancelamento != null)
             Text(
               'Data: ${compra.dataCancelamento!.day}/${compra.dataCancelamento!.month}/${compra.dataCancelamento!.year}',
-              style: TextStyle(fontSize: 12, color: Colors.grey[700]),
+              style: TextStyle(fontSize: 12, color: sigo.inkSecondary),
             ),
         ],
       ),
     );
   }
 
-  Widget _buildInfoColumn(String label, String value) {
+  Widget _buildInfoColumn(
+    String label,
+    String value,
+    SigoThemeExtension sigo,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+        Text(label, style: TextStyle(fontSize: 12, color: sigo.inkSecondary)),
         const SizedBox(height: 2),
         Text(
           value,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: sigo.inkPrimary,
+          ),
         ),
       ],
     );
@@ -750,13 +874,14 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
   Widget _buildFinanceTile(
     String label,
     String value,
-    Color color, {
+    Color color,
+    SigoThemeExtension sigo, {
     bool isBold = false,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+        Text(label, style: TextStyle(fontSize: 12, color: sigo.inkSecondary)),
         const SizedBox(height: 4),
         Text(
           value,
@@ -764,32 +889,41 @@ class _CompraDetalhesScreenState extends ConsumerState<CompraDetalhesScreen> {
             fontSize: isBold ? 16 : 14,
             fontWeight: isBold ? FontWeight.bold : FontWeight.w600,
             color: color,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],
     );
   }
 
-  Widget _buildCard({required Widget child}) {
+  Widget _buildCard({required SigoThemeExtension sigo, required Widget child}) {
     return Card(
-      elevation: 1,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      elevation: 0,
+      color: sigo.surfaceRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: sigo.borderHairline),
+      ),
       child: Padding(padding: const EdgeInsets.all(16.0), child: child),
     );
   }
 
-  Widget _buildBadge({required String label, required Color color}) {
+  Widget _buildBadge({
+    required String label,
+    required Color backgroundColor,
+    required Color foregroundColor,
+  }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: foregroundColor.withValues(alpha: 0.35)),
       ),
       child: Text(
         label,
         style: TextStyle(
-          color: color,
+          color: foregroundColor,
           fontWeight: FontWeight.bold,
           fontSize: 11,
         ),

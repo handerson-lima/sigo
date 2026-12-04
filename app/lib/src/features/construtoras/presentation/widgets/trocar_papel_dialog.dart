@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../design_system/sigo_theme.dart';
 import '../../../obras/data/obra_members_repository.dart';
 import '../membros_providers.dart';
 
@@ -165,11 +166,44 @@ class _TrocarPapelDialogState extends ConsumerState<TrocarPapelDialog> {
     }
   }
 
+  Widget _buildModuleChip(
+    SigoThemeExtension sigo, {
+    required Key chipKey,
+    required String moduleKey,
+  }) {
+    final selected = _modules[moduleKey] ?? false;
+    return FilterChip(
+      key: chipKey,
+      label: Text(_moduleLabels[moduleKey]!),
+      selected: selected,
+      backgroundColor: sigo.surfaceElevated,
+      selectedColor: sigo.lotCompleteBg,
+      checkmarkColor: sigo.lotCompleteInk,
+      labelStyle: TextStyle(
+        color: selected ? sigo.lotCompleteInk : sigo.inkPrimary,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+      ),
+      side: BorderSide(
+        color: selected
+            ? sigo.lotCompleteInk.withValues(alpha: 0.4)
+            : sigo.borderHairline,
+      ),
+      onSelected: _isSubmitting
+          ? null
+          : (val) => setState(() => _modules[moduleKey] = val),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final sigo = context.sigoTheme;
     return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      backgroundColor: sigo.surfaceRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: sigo.borderHairline),
+      ),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: 480,
@@ -189,11 +223,12 @@ class _TrocarPapelDialogState extends ConsumerState<TrocarPapelDialog> {
                       'Trocar papel',
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
+                        color: sigo.inkPrimary,
                       ),
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close),
+                    icon: Icon(Icons.close, color: sigo.inkSecondary),
                     tooltip: 'Fechar',
                     onPressed: _isSubmitting
                         ? null
@@ -205,7 +240,7 @@ class _TrocarPapelDialogState extends ConsumerState<TrocarPapelDialog> {
               Text(
                 'Membro: ${widget.membroIdentificador}',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: sigo.inkSecondary,
                 ),
               ),
               const SizedBox(height: 12),
@@ -215,6 +250,7 @@ class _TrocarPapelDialogState extends ConsumerState<TrocarPapelDialog> {
                 'Papel no loteamento',
                 style: theme.textTheme.labelLarge?.copyWith(
                   fontWeight: FontWeight.w600,
+                  color: sigo.inkPrimary,
                 ),
               ),
               const SizedBox(height: 4),
@@ -251,31 +287,23 @@ class _TrocarPapelDialogState extends ConsumerState<TrocarPapelDialog> {
                 'Módulos de acesso',
                 style: theme.textTheme.labelLarge?.copyWith(
                   fontWeight: FontWeight.w600,
+                  color: sigo.inkPrimary,
                 ),
               ),
-              FilterChip(
-                key: TrocarPapelDialog.moduloDiarioKey,
-                label: Text(_moduleLabels['diario']!),
-                selected: _modules['diario'] ?? false,
-                onSelected: _isSubmitting
-                    ? null
-                    : (val) => setState(() => _modules['diario'] = val),
+              _buildModuleChip(
+                sigo,
+                chipKey: TrocarPapelDialog.moduloDiarioKey,
+                moduleKey: 'diario',
               ),
-              FilterChip(
-                key: TrocarPapelDialog.moduloLotesKey,
-                label: Text(_moduleLabels['lotes']!),
-                selected: _modules['lotes'] ?? false,
-                onSelected: _isSubmitting
-                    ? null
-                    : (val) => setState(() => _modules['lotes'] = val),
+              _buildModuleChip(
+                sigo,
+                chipKey: TrocarPapelDialog.moduloLotesKey,
+                moduleKey: 'lotes',
               ),
-              FilterChip(
-                key: TrocarPapelDialog.moduloEstoqueKey,
-                label: Text(_moduleLabels['estoque']!),
-                selected: _modules['estoque'] ?? false,
-                onSelected: _isSubmitting
-                    ? null
-                    : (val) => setState(() => _modules['estoque'] = val),
+              _buildModuleChip(
+                sigo,
+                chipKey: TrocarPapelDialog.moduloEstoqueKey,
+                moduleKey: 'estoque',
               ),
               const SizedBox(height: 8),
 
@@ -283,11 +311,9 @@ class _TrocarPapelDialogState extends ConsumerState<TrocarPapelDialog> {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest.withValues(
-                    alpha: 0.5,
-                  ),
+                  color: sigo.surfaceElevated,
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: theme.colorScheme.outlineVariant),
+                  border: Border.all(color: sigo.borderHairline),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -296,14 +322,16 @@ class _TrocarPapelDialogState extends ConsumerState<TrocarPapelDialog> {
                       'Resumo',
                       style: theme.textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: theme.colorScheme.primary,
+                        color: sigo.isDark
+                            ? sigo.actionBlue
+                            : sigo.lotCompleteInk,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       _gerarResumo(),
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface,
+                        color: sigo.inkPrimary,
                       ),
                     ),
                   ],
@@ -316,7 +344,7 @@ class _TrocarPapelDialogState extends ConsumerState<TrocarPapelDialog> {
                 Text(
                   _errorMessage!,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.error,
+                    color: sigo.danger,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -337,14 +365,20 @@ class _TrocarPapelDialogState extends ConsumerState<TrocarPapelDialog> {
                     child: const Text('Cancelar'),
                   ),
                   FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: sigo.actionBlue,
+                      foregroundColor: sigo.onAccent,
+                      disabledBackgroundColor: sigo.borderHairline,
+                      disabledForegroundColor: sigo.inkDisabled,
+                    ),
                     onPressed: _isSubmitting ? null : _confirmar,
                     child: _isSubmitting
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: sigo.onAccent,
                             ),
                           )
                         : const Text('Confirmar'),

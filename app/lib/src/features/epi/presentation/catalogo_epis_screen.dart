@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../design_system/sigo_theme.dart';
 import '../data/epi_repository.dart';
 import '../domain/epi_item.dart';
 import 'epi_form_dialog.dart';
@@ -36,6 +37,7 @@ class _CatalogoEpisScreenState extends ConsumerState<CatalogoEpisScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sigo = context.sigoTheme;
     final episAsync = ref.watch(
       catalogoEpisStreamProvider(widget.construtoraId),
     );
@@ -45,6 +47,10 @@ class _CatalogoEpisScreenState extends ConsumerState<CatalogoEpisScreen> {
       activeRoute: '/construtoras/${widget.construtoraId}/epis',
       actions: [
         ElevatedButton.icon(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: sigo.actionBlue,
+            foregroundColor: sigo.onAccent,
+          ),
           onPressed: () => _abrirFormulario(),
           icon: const Icon(Icons.add),
           label: const Text('Novo EPI'),
@@ -176,18 +182,25 @@ class _CatalogoEpisScreenState extends ConsumerState<CatalogoEpisScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.shield_outlined,
                           size: 64,
-                          color: Colors.grey,
+                          color: sigo.inkDisabled,
                         ),
                         const SizedBox(height: 12),
-                        const Text(
+                        Text(
                           'Nenhum EPI encontrado com os filtros aplicados.',
-                          style: TextStyle(fontSize: 16, color: Colors.grey),
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: sigo.inkSecondary,
+                          ),
                         ),
                         const SizedBox(height: 12),
                         ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: sigo.actionBlue,
+                            foregroundColor: sigo.onAccent,
+                          ),
                           icon: const Icon(Icons.add),
                           label: const Text('Cadastrar Primeiro EPI'),
                           onPressed: () => _abrirFormulario(),
@@ -205,7 +218,7 @@ class _CatalogoEpisScreenState extends ConsumerState<CatalogoEpisScreen> {
                   itemCount: filtered.length,
                   itemBuilder: (context, index) {
                     final epi = filtered[index];
-                    return _buildEpiCard(epi);
+                    return _buildEpiCard(epi, sigo);
                   },
                 );
               },
@@ -219,25 +232,27 @@ class _CatalogoEpisScreenState extends ConsumerState<CatalogoEpisScreen> {
     );
   }
 
-  Widget _buildEpiCard(EpiItem epi) {
+  Widget _buildEpiCard(EpiItem epi, SigoThemeExtension sigo) {
     Widget caBadge;
     if (epi.isCaVencido) {
       caBadge = Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: Colors.red.shade100,
+          color: sigo.lotDelayedBg,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.red.shade400),
+          border: Border.all(
+            color: sigo.lotDelayedInk.withValues(alpha: 0.35),
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.error, size: 14, color: Colors.red.shade800),
+            Icon(Icons.error, size: 14, color: sigo.lotDelayedInk),
             const SizedBox(width: 4),
             Text(
               'C.A. Vencido',
               style: TextStyle(
-                color: Colors.red.shade900,
+                color: sigo.lotDelayedInk,
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
               ),
@@ -249,21 +264,24 @@ class _CatalogoEpisScreenState extends ConsumerState<CatalogoEpisScreen> {
       caBadge = Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: Colors.amber.shade100,
+          color: sigo.lotPausedBg,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.amber.shade700),
+          border: Border.all(
+            color: sigo.lotPausedInk.withValues(alpha: 0.35),
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.warning_amber, size: 14, color: Colors.amber.shade900),
+            Icon(Icons.warning_amber, size: 14, color: sigo.lotPausedInk),
             const SizedBox(width: 4),
             Text(
               'Vence em ${epi.diasParaVencer}d',
               style: TextStyle(
-                color: Colors.amber.shade900,
+                color: sigo.lotPausedInk,
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ],
@@ -273,19 +291,21 @@ class _CatalogoEpisScreenState extends ConsumerState<CatalogoEpisScreen> {
       caBadge = Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: Colors.green.shade100,
+          color: sigo.lotOnTimeBg,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.green.shade400),
+          border: Border.all(
+            color: sigo.lotOnTimeInk.withValues(alpha: 0.35),
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.check_circle, size: 14, color: Colors.green.shade800),
+            Icon(Icons.check_circle, size: 14, color: sigo.lotOnTimeInk),
             const SizedBox(width: 4),
             Text(
               'C.A. Válido',
               style: TextStyle(
-                color: Colors.green.shade900,
+                color: sigo.lotOnTimeInk,
                 fontSize: 11,
                 fontWeight: FontWeight.bold,
               ),
@@ -299,16 +319,19 @@ class _CatalogoEpisScreenState extends ConsumerState<CatalogoEpisScreen> {
         '${epi.caValidade.day.toString().padLeft(2, '0')}/${epi.caValidade.month.toString().padLeft(2, '0')}/${epi.caValidade.year}';
 
     return Card(
-      elevation: 2,
+      elevation: sigo.isDark ? 0 : 1,
+      color: sigo.surfaceRaised,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: sigo.borderHairline),
+      ),
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: epi.isActive
-              ? Colors.blue.shade100
-              : Colors.grey.shade300,
+          backgroundColor: epi.isActive ? sigo.infoBg : sigo.surfaceElevated,
           child: Icon(
             _getCategoryIcon(epi.categoria),
-            color: epi.isActive ? Colors.blue.shade900 : Colors.grey.shade600,
+            color: epi.isActive ? sigo.infoInk : sigo.inkDisabled,
           ),
         ),
         title: Row(
@@ -318,6 +341,7 @@ class _CatalogoEpisScreenState extends ConsumerState<CatalogoEpisScreen> {
                 epi.nome,
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
+                  color: epi.isActive ? sigo.inkPrimary : sigo.inkDisabled,
                   decoration: epi.isActive ? null : TextDecoration.lineThrough,
                 ),
               ),
@@ -331,11 +355,18 @@ class _CatalogoEpisScreenState extends ConsumerState<CatalogoEpisScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('${epi.categoriaFormatada} • Fabricante: ${epi.fabricante}'),
+              Text(
+                '${epi.categoriaFormatada} • Fabricante: ${epi.fabricante}',
+                style: TextStyle(color: sigo.inkSecondary),
+              ),
               const SizedBox(height: 2),
               Text(
                 'C.A.: ${epi.caNumero} (Validade: $dataValStr) • Vida Útil: ${epi.vidaUtilDias} dias • Unidade: ${epi.unidade}',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: sigo.inkSecondary,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
               ),
             ],
           ),

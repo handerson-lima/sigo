@@ -15,6 +15,7 @@ import 'src/features/authentication/data/user_repository.dart';
 import 'src/features/authentication/domain/app_user.dart';
 import 'src/routing/app_router.dart';
 import 'src/design_system/sigo_theme.dart';
+import 'src/design_system/sigo_theme_mode_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -60,10 +61,13 @@ class MyApp extends ConsumerWidget {
     });
 
     final goRouter = ref.watch(routerProvider);
+    final themeMode = ref.watch(sigoThemeModeProvider);
 
     return MaterialApp.router(
       title: 'SIGO',
       theme: SigoTheme.lightTheme,
+      darkTheme: SigoTheme.darkTheme,
+      themeMode: themeMode,
       routerConfig: goRouter,
     );
   }

@@ -1,9 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:app/src/design_system/sigo_theme.dart';
 import 'package:app/src/features/fornecedores/data/fornecedores_repository.dart';
 import 'package:app/src/features/fornecedores/domain/fornecedor.dart';
+import 'package:app/src/features/fornecedores/presentation/fornecedores_list_screen.dart';
 import 'package:app/src/features/fornecedores/presentation/widgets/fornecedor_autocomplete_field.dart';
 
 void main() {
@@ -131,5 +135,76 @@ void main() {
       expect(selecionado!.id, 'f2');
       expect(selecionado!.isPessoaJuridica, isFalse);
     });
+
+    for (final entry in {
+      'Aurora Light': SigoTheme.lightTheme,
+      'Obsidian Dark': SigoTheme.darkTheme,
+    }.entries) {
+      final modeName = entry.key;
+      final theme = entry.value;
+      final ext = theme.extension<SigoThemeExtension>()!;
+
+      testWidgets(
+        'FornecedoresListScreen aplica tokens, contraste AA e tabularFigures ($modeName)',
+        (tester) async {
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                fornecedoresStreamProvider.overrideWith((ref, arg) {
+                  return Stream.value(fornecedoresMock);
+                }),
+              ],
+              child: MaterialApp(
+                theme: theme,
+                home: const FornecedoresListScreen(construtoraId: 'c1'),
+              ),
+            ),
+          );
+
+          await tester.pumpAndSettle();
+
+          expect(find.text('Votorantim'), findsOneWidget);
+          expect(find.text('ATIVO'), findsAtLeastNWidgets(1));
+
+          final statusText = tester.widget<Text>(find.text('ATIVO').first);
+          final statusContainer = tester.widget<Container>(
+            find
+                .ancestor(
+                  of: find.text('ATIVO').first,
+                  matching: find.byType(Container),
+                )
+                .first,
+          );
+          final box = statusContainer.decoration! as BoxDecoration;
+          final compositedBg = Color.alphaBlend(
+            box.color!,
+            ext.surfaceRaised,
+          );
+          final ratio = _contrastRatio(statusText.style!.color!, compositedBg);
+          expect(
+            ratio,
+            greaterThanOrEqualTo(4.5),
+            reason: 'Contraste insuficiente para ATIVO em $modeName',
+          );
+
+          final docText = tester.widget<Text>(
+            find.text(fornecedoresMock.first.documentoFormatado),
+          );
+          expect(
+            docText.style?.fontFeatures,
+            contains(const FontFeature.tabularFigures()),
+          );
+        },
+      );
+    }
   });
+}
+
+double _contrastRatio(Color foreground, Color background) {
+  final effectiveBg = Color.alphaBlend(background, const Color(0xFF000000));
+  final l1 = foreground.computeLuminance();
+  final l2 = effectiveBg.computeLuminance();
+  final lighter = math.max(l1, l2);
+  final darker = math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
 }
