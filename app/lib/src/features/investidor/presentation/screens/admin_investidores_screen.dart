@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../common_widgets/sigo_layout.dart';
 import '../../application/investidor_providers.dart';
 import '../../domain/investidor_models.dart';
+import '../utils/invite_link_builder.dart';
 import '../widgets/auditoria_doc_drawer.dart';
+import '../widgets/cadastrar_investidor_dialog.dart';
 import '../widgets/novo_aporte_dialog.dart';
 import '../widgets/publicar_marco_dialog.dart';
 import '../widgets/renovar_aporte_dialog.dart';
@@ -17,6 +20,9 @@ class AdminInvestidoresScreen extends ConsumerStatefulWidget {
   final void Function(DocumentoInvestidor? doc)? onAuditarDocs;
   final VoidCallback? onPublicarMarco;
   final void Function(Aporte aporte)? onRenovarAporte;
+  final VoidCallback? onCadastrarInvestidor;
+  final VoidCallback? onCopiarLinkConvite;
+  final Uri? inviteBaseUri;
 
   const AdminInvestidoresScreen({
     super.key,
@@ -25,6 +31,9 @@ class AdminInvestidoresScreen extends ConsumerStatefulWidget {
     this.onAuditarDocs,
     this.onPublicarMarco,
     this.onRenovarAporte,
+    this.onCadastrarInvestidor,
+    this.onCopiarLinkConvite,
+    this.inviteBaseUri,
   });
 
   @override
@@ -152,6 +161,38 @@ class _AdminInvestidoresScreenState
     );
   }
 
+  Future<void> _copiarLinkConvite() async {
+    if (widget.onCopiarLinkConvite != null) {
+      widget.onCopiarLinkConvite!();
+      return;
+    }
+    final link = buildInvestidorInviteLink(
+      widget.construtoraId,
+      baseUri: widget.inviteBaseUri,
+    );
+    await Clipboard.setData(ClipboardData(text: link));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Link de convite copiado! Envie para o investidor se cadastrar.',
+        ),
+      ),
+    );
+  }
+
+  void _abrirCadastrarInvestidor() {
+    if (widget.onCadastrarInvestidor != null) {
+      widget.onCadastrarInvestidor!();
+      return;
+    }
+    CadastrarInvestidorDialog.show(
+      context,
+      construtoraId: widget.construtoraId.trim(),
+      inviteBaseUri: widget.inviteBaseUri,
+    );
+  }
+
   Future<void> _confirmarLiquidacao(Aporte aporte) async {
     final confirmado = await showDialog<bool>(
       context: context,
@@ -266,6 +307,18 @@ class _AdminInvestidoresScreenState
               alignment: WrapAlignment.end,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
+                OutlinedButton.icon(
+                  key: const Key('btn-copiar-link-convite'),
+                  onPressed: _copiarLinkConvite,
+                  icon: const Icon(Icons.link),
+                  label: const Text('Link de Convite'),
+                ),
+                OutlinedButton.icon(
+                  key: const Key('btn-cadastrar-investidor'),
+                  onPressed: _abrirCadastrarInvestidor,
+                  icon: const Icon(Icons.person_add_alt_1),
+                  label: const Text('Cadastrar Investidor'),
+                ),
                 OutlinedButton.icon(
                   key: const ValueKey('admin-publicar-marco-button'),
                   onPressed: _abrirPublicarMarco,

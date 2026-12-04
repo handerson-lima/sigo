@@ -126,6 +126,13 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: [
+            construtorasPublicasProvider.overrideWith(
+              (ref) async => const [
+                ConstrutoraPublica(id: 'c1', nome: 'Construtora Horizonte'),
+              ],
+            ),
+          ],
           child: MaterialApp.router(routerConfig: router),
         ),
       );
@@ -138,7 +145,7 @@ void main() {
       await tester.tap(find.byKey(const Key('cadastro-submit-button')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Informe o código da construtora'), findsOneWidget);
+      expect(find.text('Selecione a construtora.'), findsOneWidget);
       expect(find.text('Informe seu nome completo'), findsOneWidget);
       expect(
         find.text('Informe um CPF válido com 11 dígitos numéricos'),
@@ -154,10 +161,14 @@ void main() {
       expect(called, isFalse);
 
       // Preencher CPF inválido, senha curta e confirmação divergente
-      await tester.enterText(
-        find.byKey(const Key('cadastro-construtora-field')),
-        'c1',
+      final dropdownFinder = find.byKey(
+        const Key('investidor-construtora-dropdown'),
       );
+      await tester.ensureVisible(dropdownFinder);
+      await tester.tap(dropdownFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Construtora Horizonte').last);
+      await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const Key('cadastro-nome-field')),
         'Ana Souza',
@@ -248,15 +259,26 @@ void main() {
 
         await tester.pumpWidget(
           ProviderScope(
+            overrides: [
+              construtorasPublicasProvider.overrideWith(
+                (ref) async => const [
+                  ConstrutoraPublica(id: 'const-99', nome: 'Construtora Alpha'),
+                ],
+              ),
+            ],
             child: MaterialApp.router(routerConfig: router),
           ),
         );
         await tester.pumpAndSettle();
 
-        final construtoraField = tester.widget<TextFormField>(
+        expect(
           find.byKey(const Key('cadastro-construtora-field')),
+          findsNothing,
         );
-        expect(construtoraField.controller?.text, 'const-99');
+        expect(
+          find.text('Construtora selecionada: Construtora Alpha'),
+          findsOneWidget,
+        );
 
         await tester.enterText(
           find.byKey(const Key('cadastro-nome-field')),
@@ -321,7 +343,16 @@ void main() {
       addTearDown(router.dispose);
 
       await tester.pumpWidget(
-        ProviderScope(child: MaterialApp.router(routerConfig: router)),
+        ProviderScope(
+          overrides: [
+            construtorasPublicasProvider.overrideWith(
+              (ref) async => const [
+                ConstrutoraPublica(id: 'c1', nome: 'Construtora Horizonte'),
+              ],
+            ),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -376,16 +407,26 @@ void main() {
               investidorRepositoryProvider.overrideWithValue(
                 InvestidorRepository(firestore),
               ),
+              construtorasPublicasProvider.overrideWith(
+                (ref) async => const [
+                  ConstrutoraPublica(
+                    id: 'const-prod',
+                    nome: 'Construtora Teste',
+                  ),
+                ],
+              ),
             ],
             child: MaterialApp.router(routerConfig: router),
           ),
         );
         await tester.pumpAndSettle();
 
-        await tester.enterText(
-          find.byKey(const Key('cadastro-construtora-field')),
-          'const-prod',
+        await tester.tap(
+          find.byKey(const Key('investidor-construtora-dropdown')),
         );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Construtora Teste').last);
+        await tester.pumpAndSettle();
         await tester.enterText(
           find.byKey(const Key('cadastro-nome-field')),
           'Maria Produção',
@@ -476,16 +517,26 @@ void main() {
               investidorRepositoryProvider.overrideWithValue(
                 _FailingInvestidorRepository(firestore),
               ),
+              construtorasPublicasProvider.overrideWith(
+                (ref) async => const [
+                  ConstrutoraPublica(
+                    id: 'const-1',
+                    nome: 'Construtora Horizonte',
+                  ),
+                ],
+              ),
             ],
             child: MaterialApp.router(routerConfig: router),
           ),
         );
         await tester.pumpAndSettle();
 
-        await tester.enterText(
-          find.byKey(const Key('cadastro-construtora-field')),
-          'const-1',
+        await tester.tap(
+          find.byKey(const Key('investidor-construtora-dropdown')),
         );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Construtora Horizonte').last);
+        await tester.pumpAndSettle();
         await tester.enterText(
           find.byKey(const Key('cadastro-nome-field')),
           'Carlos Falha',
@@ -529,6 +580,250 @@ void main() {
         await tester.pumpAndSettle();
         expect(createAuthCalls, 2);
         expect(rollbackCalls, 2);
+      },
+    );
+
+    testWidgets(
+      'seleciona construtora pelo nome no dropdown e envia construtoraId correspondente',
+      (tester) async {
+        Map<String, String>? captured;
+        final router = GoRouter(
+          initialLocation: InvestidorPaths.cadastro,
+          routes: [
+            GoRoute(
+              path: InvestidorPaths.cadastro,
+              builder: (context, state) => InvestidorCadastroScreen(
+                onRegister: ({
+                  required email,
+                  required password,
+                  required nome,
+                  required construtoraId,
+                  required cpf,
+                  required telefone,
+                }) async {
+                  captured = {
+                    'email': email,
+                    'password': password,
+                    'nome': nome,
+                    'construtoraId': construtoraId,
+                    'cpf': cpf,
+                    'telefone': telefone,
+                  };
+                  return 'uid-dropdown';
+                },
+              ),
+            ),
+            GoRoute(
+              path: InvestidorPaths.aguardando,
+              builder: (context, state) =>
+                  const Scaffold(body: Text('Aguardando')),
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              construtorasPublicasProvider.overrideWith(
+                (ref) async => const [
+                  ConstrutoraPublica(id: 'c1', nome: 'Construtora Horizonte'),
+                  ConstrutoraPublica(id: 'c2', nome: 'Construtora Sul'),
+                ],
+              ),
+            ],
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(const Key('investidor-construtora-dropdown')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Construtora Horizonte').last);
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byKey(const Key('cadastro-nome-field')),
+          'Marina Costa',
+        );
+        await tester.enterText(
+          find.byKey(const Key('cadastro-cpf-field')),
+          '12345678901',
+        );
+        await tester.enterText(
+          find.byKey(const Key('cadastro-telefone-field')),
+          '11999990000',
+        );
+        await tester.enterText(
+          find.byKey(const Key('cadastro-email-field')),
+          'marina@teste.com',
+        );
+        await tester.enterText(
+          find.byKey(const Key('cadastro-senha-field')),
+          'senha1234',
+        );
+        await tester.enterText(
+          find.byKey(const Key('cadastro-confirmar-senha-field')),
+          'senha1234',
+        );
+
+        await tester.ensureVisible(
+          find.byKey(const Key('cadastro-submit-button')),
+        );
+        await tester.tap(find.byKey(const Key('cadastro-submit-button')));
+        await tester.pumpAndSettle();
+
+        expect(captured?['construtoraId'], 'c1');
+        expect(router.state.uri.path, InvestidorPaths.aguardando);
+      },
+    );
+
+    testWidgets(
+      'estado de erro em construtorasPublicasProvider exibe Tentar novamente e permite código manual',
+      (tester) async {
+        var fetchCalls = 0;
+        Map<String, String>? captured;
+        final router = GoRouter(
+          initialLocation: InvestidorPaths.cadastro,
+          routes: [
+            GoRoute(
+              path: InvestidorPaths.cadastro,
+              builder: (context, state) => InvestidorCadastroScreen(
+                onRegister: ({
+                  required email,
+                  required password,
+                  required nome,
+                  required construtoraId,
+                  required cpf,
+                  required telefone,
+                }) async {
+                  captured = {'construtoraId': construtoraId};
+                  return 'uid-manual';
+                },
+              ),
+            ),
+            GoRoute(
+              path: InvestidorPaths.aguardando,
+              builder: (context, state) =>
+                  const Scaffold(body: Text('Aguardando')),
+            ),
+          ],
+        );
+        addTearDown(router.dispose);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              construtorasPublicasProvider.overrideWith((ref) async {
+                fetchCalls++;
+                throw Exception('Erro ao listar construtoras');
+              }),
+            ],
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Não foi possível carregar a lista de construtoras.'),
+          findsOneWidget,
+        );
+        expect(find.text('Tentar novamente'), findsOneWidget);
+        final callsBeforeRetry = fetchCalls;
+        expect(callsBeforeRetry, greaterThanOrEqualTo(1));
+
+        await tester.tap(find.text('Tentar novamente'));
+        await tester.pumpAndSettle();
+        expect(fetchCalls, greaterThan(callsBeforeRetry));
+
+        await tester.tap(
+          find.byKey(const Key('btn-construtora-codigo-manual')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('cadastro-construtora-field')),
+          findsOneWidget,
+        );
+        expect(find.text('Voltar para seleção por nome'), findsOneWidget);
+
+        await tester.enterText(
+          find.byKey(const Key('cadastro-construtora-field')),
+          'c-manual-1',
+        );
+        await tester.enterText(
+          find.byKey(const Key('cadastro-nome-field')),
+          'Rafael Manual',
+        );
+        await tester.enterText(
+          find.byKey(const Key('cadastro-cpf-field')),
+          '12345678901',
+        );
+        await tester.enterText(
+          find.byKey(const Key('cadastro-telefone-field')),
+          '11999991111',
+        );
+        await tester.enterText(
+          find.byKey(const Key('cadastro-email-field')),
+          'rafael@teste.com',
+        );
+        await tester.enterText(
+          find.byKey(const Key('cadastro-senha-field')),
+          'senha1234',
+        );
+        await tester.enterText(
+          find.byKey(const Key('cadastro-confirmar-senha-field')),
+          'senha1234',
+        );
+
+        await tester.ensureVisible(
+          find.byKey(const Key('cadastro-submit-button')),
+        );
+        await tester.tap(find.byKey(const Key('cadastro-submit-button')));
+        await tester.pumpAndSettle();
+
+        expect(captured?['construtoraId'], 'c-manual-1');
+        expect(router.state.uri.path, InvestidorPaths.aguardando);
+      },
+    );
+
+    testWidgets(
+      'acesso via link de convite com initialConstrutoraId exibe nome da construtora sem campo editável',
+      (tester) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              construtorasPublicasProvider.overrideWith(
+                (ref) async => const [
+                  ConstrutoraPublica(id: 'c1', nome: 'Construtora Horizonte'),
+                ],
+              ),
+            ],
+            child: const MaterialApp(
+              home: InvestidorCadastroScreen(initialConstrutoraId: 'c1'),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('investidor-construtora-banner')),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Construtora selecionada: Construtora Horizonte'),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('cadastro-construtora-field')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('investidor-construtora-dropdown')),
+          findsNothing,
+        );
       },
     );
   });
@@ -631,6 +926,11 @@ void main() {
           syncQueueStreamProvider.overrideWith((ref) => Stream.value(const [])),
           meusAportesProvider.overrideWith((ref) => Stream.value(const [])),
           userConstrutorasProvider.overrideWith((ref) async => <Construtora>[]),
+          construtorasPublicasProvider.overrideWith(
+            (ref) async => const [
+              ConstrutoraPublica(id: 'c1', nome: 'Construtora Horizonte'),
+            ],
+          ),
           construtoraPermissionProvider('c1').overrideWith(
             (ref) => Stream.value(null),
           ),
@@ -786,6 +1086,11 @@ void main() {
             userConstrutorasProvider.overrideWith(
               (ref) async => <Construtora>[],
             ),
+            construtorasPublicasProvider.overrideWith(
+              (ref) async => const [
+                ConstrutoraPublica(id: 'c1', nome: 'Construtora Horizonte'),
+              ],
+            ),
           ],
         );
         addTearDown(container.dispose);
@@ -884,6 +1189,11 @@ void main() {
             userConstrutorasProvider.overrideWith(
               (ref) async => <Construtora>[],
             ),
+            construtorasPublicasProvider.overrideWith(
+              (ref) async => const [
+                ConstrutoraPublica(id: 'c1', nome: 'Construtora Horizonte'),
+              ],
+            ),
           ],
         );
         addTearDown(container.dispose);
@@ -942,6 +1252,11 @@ void main() {
             ),
             userConstrutorasProvider.overrideWith(
               (ref) async => <Construtora>[],
+            ),
+            construtorasPublicasProvider.overrideWith(
+              (ref) async => const [
+                ConstrutoraPublica(id: 'c1', nome: 'Construtora Horizonte'),
+              ],
             ),
           ],
         );

@@ -5,11 +5,13 @@ import 'package:app/src/features/investidor/application/investidor_providers.dar
 import 'package:app/src/features/investidor/data/investidor_repository.dart';
 import 'package:app/src/features/investidor/domain/investidor_models.dart';
 import 'package:app/src/features/investidor/presentation/screens/admin_investidores_screen.dart';
+import 'package:app/src/features/investidor/presentation/widgets/cadastrar_investidor_dialog.dart';
 import 'package:app/src/features/obras/presentation/access_denied_screen.dart';
 import 'package:app/src/features/obras/presentation/current_permissions_provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -518,6 +520,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('btn-copiar-link-convite')), findsOneWidget);
+      expect(find.byKey(const Key('btn-cadastrar-investidor')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('admin-publicar-marco-button')),
         findsOneWidget,
@@ -662,6 +666,87 @@ void main() {
       });
       expect(find.byType(AccessDeniedScreen), findsOneWidget);
       expect(find.byType(AdminInvestidoresScreen), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'toque em btn-copiar-link-convite grava URL no Clipboard e exibe SnackBar',
+    (tester) async {
+      String? copiedText;
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          final args = call.arguments as Map<dynamic, dynamic>?;
+          copiedText = args?['text'] as String?;
+        }
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+      );
+
+      await tester.pumpWidget(
+        buildTestApp(
+          tester: tester,
+          child: AdminInvestidoresScreen(
+            construtoraId: 'c1',
+            inviteBaseUri: Uri.parse('https://sigo.app/'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('btn-copiar-link-convite')));
+      await tester.pumpAndSettle();
+
+      expect(
+        copiedText,
+        'https://sigo.app/#/investidor/cadastro?construtoraId=c1',
+      );
+      expect(
+        find.text(
+          'Link de convite copiado! Envie para o investidor se cadastrar.',
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'toque em btn-cadastrar-investidor dispara callback e abre dialog no fluxo padrão',
+    (tester) async {
+      var callbackCalled = false;
+
+      await tester.pumpWidget(
+        buildTestApp(
+          tester: tester,
+          child: AdminInvestidoresScreen(
+            construtoraId: 'c1',
+            onCadastrarInvestidor: () => callbackCalled = true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('btn-cadastrar-investidor')));
+      await tester.pumpAndSettle();
+      expect(callbackCalled, isTrue);
+
+      // Sem callback: abre o CadastrarInvestidorDialog
+      await tester.pumpWidget(
+        buildTestApp(
+          tester: tester,
+          child: const AdminInvestidoresScreen(construtoraId: 'c1'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('btn-cadastrar-investidor')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CadastrarInvestidorDialog), findsOneWidget);
+      expect(find.byKey(const Key('cad-inv-nome')), findsOneWidget);
     },
   );
 }

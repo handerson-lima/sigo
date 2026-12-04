@@ -2,6 +2,11 @@ import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
 import sharp from 'sharp';
 import {id, decimalUnits, SCALE, hash, moduleName, active, manager} from './contracts';
+import {
+  mapPublicConstrutoras,
+  isInvestidorAdminAuthority,
+  validateAdminCreateInvestidorInput,
+} from './investidor_contracts';
 admin.initializeApp();
 const db = admin.firestore();
 const stamp = () => admin.firestore.FieldValue.serverTimestamp();
@@ -545,4 +550,111 @@ export const processLogo = functions.storage.object().onFinalize(async (object) 
     if (err?.message && /input buffer|unsupported image format|corrupt|truncated/i.test(err.message)) return;
     throw err;
   }
+});
+
+export const listPublicConstrutoras = functions.https.onCall(async () => {
+  try {
+    const snap = await db.collection('construtoras').get();
+    const construtoras = mapPublicConstrutoras(
+      snap.docs.map(doc => ({id: doc.id, data: doc.data()}))
+    );
+    return {construtoras};
+  } catch (error) {
+    functions.logger.error('listPublicConstrutoras failed', error);
+    throw new functions.https.HttpsError(
+      'unavailable',
+      'Não foi possível carregar as construtoras.'
+    );
+  }
+});
+
+export const adminCreateInvestidor = callable('adminCreateInvestidor', async (d, uid) => {
+  const input = validateAdminCreateInvestidorInput(d);
+  const c = input.construtoraId;
+
+  await db.runTransaction(async tx => {
+    const a = await authority(tx, uid, c);
+    if (!isInvestidorAdminAuthority(a)) {
+      fail('permission-denied', 'Sem permissão para cadastrar investidor nesta construtora.');
+    }
+    const construtoraSnap = await tx.get(db.doc(`construtoras/${c}`));
+    if (!construtoraSnap.exists || construtoraSnap.data()?.isActive === false) {
+      fail('not-found', 'Construtora não encontrada ou inativa.');
+    }
+  });
+
+  let userRecord: admin.auth.UserRecord;
+  try {
+    userRecord = await admin.auth().createUser({
+      email: input.email,
+      password: input.senhaProvisoria,
+      displayName: input.nome,
+    });
+  } catch (e: any) {
+    if (e?.code === 'auth/email-already-exists') {
+      fail('already-exists', 'Já existe uma conta cadastrada com este e-mail.');
+    }
+    if (e?.code === 'auth/invalid-password') {
+      fail('invalid-argument', 'A senha provisória deve ter no mínimo 8 caracteres.');
+    }
+    throw e;
+  }
+
+  try {
+    await db.runTransaction(async tx => {
+      const a = await authority(tx, uid, c);
+      if (!isInvestidorAdminAuthority(a)) {
+        fail('permission-denied', 'Sem permissão para cadastrar investidor nesta construtora.');
+      }
+      const construtoraSnap = await tx.get(db.doc(`construtoras/${c}`));
+      if (!construtoraSnap.exists || construtoraSnap.data()?.isActive === false) {
+        fail('not-found', 'Construtora não encontrada ou inativa.');
+      }
+
+      tx.set(db.doc(`users/${userRecord.uid}`), {
+        id: userRecord.uid,
+        email: input.email,
+        displayName: input.nome,
+        globalRole: 'investidor',
+        isActive: true,
+        createdAt: stamp(),
+        updatedAt: stamp(),
+      });
+
+      tx.set(db.doc(`investidores/${userRecord.uid}`), {
+        uid: userRecord.uid,
+        nome: input.nome,
+        email: input.email,
+        cpf: input.cpf,
+        telefone: input.telefone,
+        status_aprovacao: input.statusAprovacao,
+        construtora_id: c,
+        lotes_vinculados: [],
+        docs_pendentes_count: 0,
+        created_at: stamp(),
+        updated_at: stamp(),
+      });
+
+      audit(tx, uid, 'adminCreateInvestidor', userRecord.uid, {
+        construtoraId: c,
+        statusAprovacao: input.statusAprovacao,
+      });
+    });
+  } catch (err) {
+    try {
+      await admin.auth().deleteUser(userRecord.uid);
+    } catch (_) {
+      /* Rollback best-effort não deve mascarar a falha da transaction. */
+    }
+    throw err;
+  }
+
+  return {
+    ok: true,
+    uid: userRecord.uid,
+    email: input.email,
+    nome: input.nome,
+    statusAprovacao: input.statusAprovacao,
+    senhaProvisoria: input.senhaProvisoria,
+  };
 });

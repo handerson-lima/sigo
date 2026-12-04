@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:uuid/uuid.dart';
 
@@ -22,11 +23,18 @@ class InvestidorRepository {
 
   final FirebaseFirestore _firestore;
   final FirebaseStorage? _storageOverride;
+  final FirebaseFunctions? _functionsOverride;
 
-  InvestidorRepository(this._firestore, {FirebaseStorage? storage})
-    : _storageOverride = storage;
+  InvestidorRepository(
+    this._firestore, {
+    FirebaseStorage? storage,
+    FirebaseFunctions? functions,
+  }) : _storageOverride = storage,
+       _functionsOverride = functions;
 
   FirebaseStorage get _storage => _storageOverride ?? FirebaseStorage.instance;
+  FirebaseFunctions get _functions =>
+      _functionsOverride ?? FirebaseFunctions.instance;
 
   CollectionReference<Map<String, dynamic>> get _investidoresRef =>
       _firestore.collection('investidores');
@@ -187,6 +195,160 @@ class InvestidorRepository {
   // ---------------------------------------------------------------------------
   // Perfil / Onboarding
   // ---------------------------------------------------------------------------
+
+  static String _traduzirErroAdminCreateInvestidor(
+    FirebaseFunctionsException e,
+  ) {
+    final msg = e.message?.trim();
+    final hasMessage = msg != null && msg.isNotEmpty;
+    switch (e.code) {
+      case 'already-exists':
+        return hasMessage
+            ? msg
+            : 'Já existe uma conta cadastrada com este e-mail.';
+      case 'permission-denied':
+        return hasMessage
+            ? msg
+            : 'Você não tem permissão para cadastrar investidor nesta construtora.';
+      case 'invalid-argument':
+        return hasMessage
+            ? msg
+            : 'Dados inválidos para o cadastro do investidor.';
+      case 'not-found':
+        return hasMessage ? msg : 'Construtora não encontrada ou inativa.';
+      case 'unauthenticated':
+        return 'Sessão expirada. Faça login novamente.';
+      case 'unavailable':
+        return 'Serviço temporariamente indisponível. Tente novamente.';
+      default:
+        return hasMessage ? msg : 'Não foi possível cadastrar o investidor.';
+    }
+  }
+
+  /// Lista construtoras ativas disponíveis para onboarding público de investidores.
+  Future<List<ConstrutoraPublica>> listarConstrutorasPublicas() async {
+    try {
+      final result = await _functions
+          .httpsCallable('listPublicConstrutoras')
+          .call();
+      final rawData = result.data;
+      if (rawData is! Map) {
+        return const [];
+      }
+      final data = Map<String, dynamic>.from(rawData);
+      final rawList = data['construtoras'];
+      if (rawList is! List) {
+        return const [];
+      }
+      final list = rawList
+          .whereType<Map>()
+          .map(
+            (item) => ConstrutoraPublica.fromMap(
+              Map<String, dynamic>.from(item),
+            ),
+          )
+          .where((item) => item.id.isNotEmpty)
+          .toList();
+      list.sort(
+        (a, b) => a.nome.toLowerCase().compareTo(b.nome.toLowerCase()),
+      );
+      return list;
+    } on FirebaseFunctionsException catch (e) {
+      final msg = e.message?.trim();
+      throw Exception(
+        (msg != null && msg.isNotEmpty)
+            ? msg
+            : 'Não foi possível carregar as construtoras disponíveis.',
+      );
+    }
+  }
+
+  /// Cadastra diretamente um investidor via Cloud Function administrativa.
+  Future<CadastroInvestidorAdminResult> cadastrarInvestidorPeloAdmin({
+    required String construtoraId,
+    required String nome,
+    required String email,
+    required String cpf,
+    required String telefone,
+    StatusAprovacao statusAprovacao = StatusAprovacao.aprovado,
+    String? senhaProvisoria,
+  }) async {
+    final cleanConstrutoraId = _requireLengthRange(
+      construtoraId,
+      'construtoraId',
+      max: 128,
+    );
+    final cleanNome = _requireLengthRange(nome, 'nome', max: 200);
+    final cleanEmail = _requireLengthRange(
+      email,
+      'email',
+      max: 254,
+    ).toLowerCase();
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(cleanEmail)) {
+      throw ArgumentError.value(email, 'email', 'E-mail inválido.');
+    }
+
+    final rawCpf = _requireNonEmpty(cpf, 'cpf');
+    final cleanCpf = rawCpf.replaceAll(RegExp(r'\D'), '');
+    if (cleanCpf.length != 11) {
+      throw ArgumentError.value(
+        cpf,
+        'cpf',
+        'CPF deve conter exatamente 11 dígitos.',
+      );
+    }
+
+    final cleanTelefone = _requireLengthRange(
+      telefone,
+      'telefone',
+      min: 8,
+      max: 30,
+    );
+
+    if (statusAprovacao != StatusAprovacao.aprovado &&
+        statusAprovacao != StatusAprovacao.pendente) {
+      throw ArgumentError.value(
+        statusAprovacao,
+        'statusAprovacao',
+        'Status de aprovação deve ser "aprovado" ou "pendente".',
+      );
+    }
+
+    String? cleanSenha;
+    if (senhaProvisoria != null && senhaProvisoria.trim().isNotEmpty) {
+      if (senhaProvisoria.length < 8 || senhaProvisoria.length > 128) {
+        throw ArgumentError.value(
+          senhaProvisoria,
+          'senhaProvisoria',
+          'A senha provisória deve ter entre 8 e 128 caracteres.',
+        );
+      }
+      cleanSenha = senhaProvisoria;
+    }
+
+    try {
+      final result = await _functions
+          .httpsCallable('adminCreateInvestidor')
+          .call(<String, dynamic>{
+            'construtoraId': cleanConstrutoraId,
+            'nome': cleanNome,
+            'email': cleanEmail,
+            'cpf': cleanCpf,
+            'telefone': cleanTelefone,
+            'statusAprovacao': statusAprovacao.wireValue,
+            'senhaProvisoria': ?cleanSenha,
+          });
+      final rawData = result.data;
+      if (rawData is! Map) {
+        throw StateError('Resposta inválida ao cadastrar investidor.');
+      }
+      return CadastroInvestidorAdminResult.fromMap(
+        Map<String, dynamic>.from(rawData),
+      );
+    } on FirebaseFunctionsException catch (e) {
+      throw Exception(_traduzirErroAdminCreateInvestidor(e));
+    }
+  }
 
   Stream<InvestidorProfile?> watchInvestidorProfile(String uid) {
     final cleanUid = uid.trim();

@@ -1131,3 +1131,84 @@ class InvestidorResumoFinanceiro {
         proximoVencimento?.microsecondsSinceEpoch,
       );
 }
+
+/// Construtora ativa listada publicamente para onboarding do investidor.
+@immutable
+class ConstrutoraPublica {
+  final String id;
+  final String nome;
+
+  const ConstrutoraPublica({
+    required this.id,
+    required this.nome,
+  });
+
+  factory ConstrutoraPublica.fromMap(Map<String, dynamic> map) {
+    final id = map['id']?.toString().trim() ?? '';
+    final rawNome = map['nome']?.toString().trim();
+    final rawName = map['name']?.toString().trim();
+    final nome = (rawNome != null && rawNome.isNotEmpty)
+        ? rawNome
+        : ((rawName != null && rawName.isNotEmpty) ? rawName : id);
+    return ConstrutoraPublica(
+      id: id,
+      nome: nome,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ConstrutoraPublica &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          nome == other.nome;
+
+  @override
+  int get hashCode => Object.hash(id, nome);
+}
+
+/// Resultado do cadastro direto de investidor realizado pelo admin/gestor.
+@immutable
+class CadastroInvestidorAdminResult {
+  final String uid;
+  final String email;
+  final String nome;
+  final StatusAprovacao statusAprovacao;
+  final String senhaProvisoria;
+
+  const CadastroInvestidorAdminResult({
+    required this.uid,
+    required this.email,
+    required this.nome,
+    required this.statusAprovacao,
+    required this.senhaProvisoria,
+  });
+
+  factory CadastroInvestidorAdminResult.fromMap(Map<String, dynamic> map) {
+    return CadastroInvestidorAdminResult(
+      uid: map['uid']?.toString().trim() ?? '',
+      email: map['email']?.toString().trim() ?? '',
+      nome: map['nome']?.toString().trim() ?? '',
+      statusAprovacao: StatusAprovacao.fromString(
+        map['statusAprovacao']?.toString() ?? 'aprovado',
+      ),
+      senhaProvisoria: map['senhaProvisoria']?.toString() ?? '',
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CadastroInvestidorAdminResult &&
+          runtimeType == other.runtimeType &&
+          uid == other.uid &&
+          email == other.email &&
+          nome == other.nome &&
+          statusAprovacao == other.statusAprovacao &&
+          senhaProvisoria == other.senhaProvisoria;
+
+  @override
+  int get hashCode =>
+      Object.hash(uid, email, nome, statusAprovacao, senhaProvisoria);
+}

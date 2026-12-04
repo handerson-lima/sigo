@@ -1,5 +1,11 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');
 const {decimalUnits,hash,id,manager,active,moduleName}=require('../lib/contracts');
+const {
+  mapPublicConstrutoras,
+  isInvestidorAdminAuthority,
+  generateTemporaryPassword,
+  validateAdminCreateInvestidorInput,
+}=require('../lib/investidor_contracts');
 test('decimal converte por dígitos e arredonda metade para longe de zero',()=>{
  assert.equal(decimalUnits('1.005',100,true),101);assert.equal(decimalUnits('-1.005',100,true),-101);assert.equal(decimalUnits('0.001',1000),1);
  for(const value of [NaN,Infinity,'abc','1.0001',{},null])assert.throws(()=>decimalUnits(value,1000));
@@ -285,6 +291,152 @@ test('atribuicao e protecao de owner: apenas dev concede ou altera proprietario'
   assert.equal(demotedByDev.role, 'admin');
   assert.equal(demotedByDev.isOwner, false);
   assert.equal(demotedByDev.isAdmin, true);
+});
+
+test('mapPublicConstrutoras filtra inativas, oculta dados sensiveis, aplica fallback e ordena pt-BR', () => {
+  const result = mapPublicConstrutoras([
+    {
+      id: 'c-zeta',
+      data: {
+        name: '  Zeta Construções ',
+        cnpj: '12.345.678/0001-90',
+        endereco: 'Rua A, 100',
+        telefone: '11999990000',
+        members: ['u1'],
+        isActive: true,
+      },
+    },
+    {
+      id: 'c-inativa',
+      data: {
+        name: 'Construtora Inativa',
+        isActive: false,
+      },
+    },
+    {
+      id: 'c-sem-nome',
+      data: {
+        name: '   ',
+        cnpj: '00.000.000/0001-00',
+      },
+    },
+    {
+      id: 'c-agua',
+      data: {
+        name: 'Água Branca Engenharia',
+        isActive: true,
+      },
+    },
+    {
+      id: 'c-alpha',
+      data: {
+        name: 'Alpha Obras',
+      },
+    },
+  ]);
+
+  assert.deepEqual(result, [
+    {id: 'c-agua', nome: 'Água Branca Engenharia'},
+    {id: 'c-alpha', nome: 'Alpha Obras'},
+    {id: 'c-sem-nome', nome: 'c-sem-nome'},
+    {id: 'c-zeta', nome: 'Zeta Construções'},
+  ]);
+
+  for (const item of result) {
+    assert.deepEqual(Object.keys(item).sort(), ['id', 'nome']);
+  }
+});
+
+test('isInvestidorAdminAuthority permite dev, admin, owner e gestor ativo; bloqueia operario e inativo', () => {
+  assert.equal(isInvestidorAdminAuthority({dev: true, admin: false}), true);
+  assert.equal(isInvestidorAdminAuthority({dev: false, admin: true}), true);
+  assert.equal(
+    isInvestidorAdminAuthority({dev: false, admin: manager({role: 'owner', isActive: true}), cm: {role: 'owner', isActive: true}}),
+    true
+  );
+  assert.equal(
+    isInvestidorAdminAuthority({dev: false, admin: false, cm: {role: 'gestor', isActive: true}}),
+    true
+  );
+  assert.equal(
+    isInvestidorAdminAuthority({dev: false, admin: false, cm: {role: 'gestor', isActive: false}}),
+    false
+  );
+  assert.equal(
+    isInvestidorAdminAuthority({dev: false, admin: false, cm: {role: 'operario', isActive: true}}),
+    false
+  );
+  assert.equal(
+    isInvestidorAdminAuthority({dev: false, admin: false, cm: {role: 'member', isActive: true}}),
+    false
+  );
+  assert.equal(isInvestidorAdminAuthority({dev: false, admin: false, cm: undefined}), false);
+});
+
+test('generateTemporaryPassword gera senha forte >= 12 chars sem ambiguos', () => {
+  const ambiguous = /[IOl01]/;
+  for (let i = 0; i < 20; i++) {
+    const pwd = generateTemporaryPassword();
+    assert.ok(pwd.length >= 12);
+    assert.equal(ambiguous.test(pwd), false);
+    assert.ok(/[A-Z]/.test(pwd));
+    assert.ok(/[a-z]/.test(pwd));
+    assert.ok(/[2-9]/.test(pwd));
+  }
+  assert.equal(generateTemporaryPassword(16).length, 16);
+  assert.throws(() => generateTemporaryPassword(7));
+  assert.throws(() => generateTemporaryPassword(12.5));
+});
+
+test('validateAdminCreateInvestidorInput valida e normaliza payloads validos e rejeita invalidos', () => {
+  const autoPwd = validateAdminCreateInvestidorInput({
+    construtoraId: 'const_01',
+    nome: '  Maria Silva  ',
+    email: '  Maria.Silva@Example.COM ',
+    cpf: '123.456.789-01',
+    telefone: ' (11) 98765-4321 ',
+  });
+  assert.equal(autoPwd.construtoraId, 'const_01');
+  assert.equal(autoPwd.nome, 'Maria Silva');
+  assert.equal(autoPwd.email, 'maria.silva@example.com');
+  assert.equal(autoPwd.cpf, '12345678901');
+  assert.equal(autoPwd.telefone, '(11) 98765-4321');
+  assert.equal(autoPwd.statusAprovacao, 'aprovado');
+  assert.ok(autoPwd.senhaProvisoria.length >= 12);
+
+  const customPwd = validateAdminCreateInvestidorInput({
+    construtoraId: 'const_02',
+    nome: 'João Souza',
+    email: 'joao@example.com',
+    cpf: '98765432100',
+    telefone: '11912345678',
+    statusAprovacao: 'pendente',
+    senhaProvisoria: 'SenhaForte123',
+  });
+  assert.equal(customPwd.statusAprovacao, 'pendente');
+  assert.equal(customPwd.senhaProvisoria, 'SenhaForte123');
+
+  const validBase = {
+    construtoraId: 'const_01',
+    nome: 'Investidor Teste',
+    email: 'teste@example.com',
+    cpf: '12345678901',
+    telefone: '11999998888',
+  };
+
+  assert.throws(() => validateAdminCreateInvestidorInput({...validBase, construtoraId: 'bad/id'}));
+  assert.throws(() => validateAdminCreateInvestidorInput({...validBase, nome: '   '}));
+  assert.throws(() => validateAdminCreateInvestidorInput({...validBase, nome: 'a'.repeat(201)}));
+  assert.throws(() => validateAdminCreateInvestidorInput({...validBase, email: 'invalido'}));
+  assert.throws(() => validateAdminCreateInvestidorInput({...validBase, email: `${'a'.repeat(250)}@b.com`}));
+  assert.throws(() => validateAdminCreateInvestidorInput({...validBase, cpf: '1234567890'}));
+  assert.throws(() => validateAdminCreateInvestidorInput({...validBase, cpf: '123456789012'}));
+  assert.throws(() => validateAdminCreateInvestidorInput({...validBase, telefone: '1234567'}));
+  assert.throws(() => validateAdminCreateInvestidorInput({...validBase, telefone: '1'.repeat(31)}));
+  assert.throws(() => validateAdminCreateInvestidorInput({...validBase, statusAprovacao: 'rejeitado'}));
+  assert.throws(() => validateAdminCreateInvestidorInput({...validBase, senhaProvisoria: 'curta'}));
+  assert.throws(() => validateAdminCreateInvestidorInput({...validBase, senhaProvisoria: 'a'.repeat(129)}));
+  assert.throws(() => validateAdminCreateInvestidorInput({...validBase, senhaProvisoria: 12345678}));
 });
 
 

@@ -30,6 +30,13 @@ final investidorRepositoryProvider = Provider<InvestidorRepository>((ref) {
   return InvestidorRepository(FirebaseFirestore.instance);
 });
 
+/// Lista pública de construtoras disponíveis para onboarding de investidores.
+final construtorasPublicasProvider =
+    FutureProvider.autoDispose<List<ConstrutoraPublica>>(
+      (ref) =>
+          ref.watch(investidorRepositoryProvider).listarConstrutorasPublicas(),
+    );
+
 /// Perfil em tempo real do investidor autenticado.
 final currentInvestidorProfileProvider = StreamProvider<InvestidorProfile?>((
   ref,
@@ -254,6 +261,37 @@ class InvestidorActionController extends AsyncNotifier<void> {
     return _runGuarded(
       () => ref.read(investidorRepositoryProvider).criarPerfilInvestidor(profile),
     );
+  }
+
+  Future<CadastroInvestidorAdminResult?> cadastrarInvestidorPeloAdmin({
+    required String construtoraId,
+    required String nome,
+    required String email,
+    required String cpf,
+    required String telefone,
+    StatusAprovacao statusAprovacao = StatusAprovacao.aprovado,
+    String? senhaProvisoria,
+  }) async {
+    state = const AsyncLoading();
+    CadastroInvestidorAdminResult? created;
+    final result = await AsyncValue.guard(() async {
+      created = await ref
+          .read(investidorRepositoryProvider)
+          .cadastrarInvestidorPeloAdmin(
+            construtoraId: construtoraId,
+            nome: nome,
+            email: email,
+            cpf: cpf,
+            telefone: telefone,
+            statusAprovacao: statusAprovacao,
+            senhaProvisoria: senhaProvisoria,
+          );
+    });
+    if (!ref.mounted) {
+      return result.hasError ? null : created;
+    }
+    state = result;
+    return result.hasError ? null : created;
   }
 
   Future<bool> atualizarDadosBancarios({
