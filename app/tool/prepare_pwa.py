@@ -23,7 +23,7 @@ bootstrap+="\nconst script=document.createElement('script');script.src='flutter_
 (root/'firebase_bootstrap.js').write_text(bootstrap)
 index=root/'index.html'
 index.write_text(index.read_text().replace('<script src="flutter_bootstrap.js" async></script>','<script type="module" src="firebase_bootstrap.js"></script>'))
-files=sorted(p for p in root.rglob('*') if p.is_file() and p.name not in ['sigo-sw.js','flutter_service_worker.js'] and not p.name.endswith('.map'))
+files=sorted(p for p in root.rglob('*') if p.is_file() and p.name not in ['sigo-sw.js','flutter_service_worker.js'] and not p.name.endswith('.map') and not any(part.startswith('.') for part in p.relative_to(root).parts))
 if not (root/'canvaskit/canvaskit.wasm').exists():
     raise SystemExit('Build must bundle CanvasKit: --no-web-resources-cdn')
 assets=[p.relative_to(root).as_posix() for p in files]
