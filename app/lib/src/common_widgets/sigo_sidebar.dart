@@ -549,7 +549,7 @@ class SigoSidebar extends ConsumerWidget {
                         ),
                       if (cId != null && canMembros)
                         _NavItem(
-                          icon: Icons.admin_panel_settings_outlined,
+                          icon: Icons.admin_panel_settings,
                           title: 'Permissões',
                           isActive: activeRoute.contains('/permissoes'),
                           onTap: () {
