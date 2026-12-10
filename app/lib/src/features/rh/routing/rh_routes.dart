@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../common_widgets/access_guard.dart';
@@ -36,23 +37,29 @@ abstract class RhPaths {
 List<RouteBase> get rhRoutes => [
   GoRoute(
     path: RhPaths.funcionarios,
-    builder: (context, state) {
+    pageBuilder: (context, state) {
       final cId = state.pathParameters['cId']!;
-      return AccessGuard(
-        construtoraId: cId,
-        module: 'rh',
-        child: FuncionariosListScreen(construtoraId: cId),
+      return NoTransitionPage(
+        key: ValueKey('rh_hub_$cId'),
+        child: AccessGuard(
+          construtoraId: cId,
+          module: 'rh',
+          child: FuncionariosListScreen(construtoraId: cId),
+        ),
       );
     },
   ),
   GoRoute(
     path: RhPaths.equipes,
-    builder: (context, state) {
+    pageBuilder: (context, state) {
       final cId = state.pathParameters['cId']!;
-      return AccessGuard(
-        construtoraId: cId,
-        module: 'rh',
-        child: FuncionariosListScreen(construtoraId: cId, initialTabIndex: 1),
+      return NoTransitionPage(
+        key: ValueKey('rh_hub_$cId'),
+        child: AccessGuard(
+          construtoraId: cId,
+          module: 'rh',
+          child: FuncionariosListScreen(construtoraId: cId, initialTabIndex: 1),
+        ),
       );
     },
   ),

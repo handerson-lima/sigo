@@ -76,6 +76,30 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
     super.dispose();
   }
 
+  String _routeForTab(int index) {
+    return index == 1
+        ? '/construtoras/${widget.construtoraId}/rh/equipes'
+        : '/construtoras/${widget.construtoraId}/rh/funcionarios';
+  }
+
+  void _selectTab(int index) {
+    final target = index.clamp(0, 1);
+    if (_tabController.index != target) {
+      _tabController.animateTo(target);
+    }
+    if (_currentTabIndex != target) {
+      setState(() => _currentTabIndex = target);
+    }
+    final router = GoRouter.maybeOf(context);
+    if (router != null) {
+      final targetRoute = _routeForTab(target);
+      final currentPath = router.routerDelegate.currentConfiguration.uri.path;
+      if (currentPath != targetRoute) {
+        router.go(targetRoute);
+      }
+    }
+  }
+
   Future<void> _openCreateEquipeDialog() async {
     final created = await showEquipeFormDialog(
       context,
@@ -210,17 +234,15 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
       title: isEquipesTab
           ? 'Recursos Humanos — Equipes'
           : 'Recursos Humanos — Funcionários',
-      activeRoute: isEquipesTab
-          ? '/construtoras/${widget.construtoraId}/rh/equipes'
-          : '/construtoras/${widget.construtoraId}/rh/funcionarios',
+      activeRoute: _routeForTab(_currentTabIndex),
       actions: [
         IconButton(
           key: const Key('btn_open_equipes'),
           icon: const Icon(Icons.groups),
           tooltip: 'Gerenciar Equipes',
           onPressed: () {
-            if (_tabController.index != 1) {
-              _tabController.animateTo(1);
+            if (_currentTabIndex != 1) {
+              _selectTab(1);
             } else {
               _openCreateEquipeDialog();
             }
@@ -240,12 +262,14 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
       floatingActionButton: isEquipesTab
           ? FloatingActionButton.extended(
               key: const Key('btn_add_equipe_fab'),
+              heroTag: 'fab_rh_equipe',
               onPressed: _openCreateEquipeDialog,
               icon: const Icon(Icons.group_add),
               label: const Text('Nova Equipe'),
             )
           : FloatingActionButton.extended(
               key: const Key('btn_add_funcionario_fab'),
+              heroTag: 'fab_rh_funcionario',
               onPressed: () {
                 context.push(
                   '/construtoras/${widget.construtoraId}/rh/funcionarios/novo',
@@ -265,7 +289,7 @@ class _FuncionariosListScreenState extends ConsumerState<FuncionariosListScreen>
             ),
             child: TabBar(
               controller: _tabController,
-              onTap: (index) => setState(() => _currentTabIndex = index),
+              onTap: _selectTab,
               labelColor: sigo.actionBlue,
               unselectedLabelColor: sigo.inkSecondary,
               indicatorColor: sigo.actionBlue,

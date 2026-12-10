@@ -555,30 +555,115 @@ void main() {
       },
     );
 
-    testWidgets('SigoSidebar exibe Funcionários (RH) e Equipes de Trabalho', (
+    testWidgets('SigoSidebar exibe item único Recursos Humanos', (
       tester,
     ) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            trustedDevProvider.overrideWith((ref) => Stream.value(true)),
-            authStateChangesProvider.overrideWith((ref) => Stream.value(null)),
-          ],
-          child: const MaterialApp(
-            home: Scaffold(
-              body: SigoSidebar(
-                activeRoute: '/construtoras/c1/rh/equipes',
-                isCollapsed: false,
+      tester.view.physicalSize = const Size(1280, 1200);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      Future<void> pumpSidebarWithRoute(String route) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              trustedDevProvider.overrideWith((ref) => Stream.value(true)),
+              authStateChangesProvider.overrideWith((ref) => Stream.value(null)),
+            ],
+            child: MaterialApp(
+              home: Scaffold(
+                body: SigoSidebar(
+                  activeRoute: route,
+                  isCollapsed: false,
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
+      }
 
-      expect(find.text('Funcionários (RH)'), findsOneWidget);
-      expect(find.text('Equipes de Trabalho'), findsOneWidget);
+      bool isRecursosHumanosActive() {
+        final labelFinder = find.text('Recursos Humanos');
+        expect(labelFinder, findsOneWidget);
+        expect(find.text('Funcionários (RH)'), findsNothing);
+        expect(find.text('Equipes de Trabalho'), findsNothing);
+
+        final textWidget = tester.widget<Text>(labelFinder);
+        final container = tester.widget<Container>(
+          find.ancestor(of: labelFinder, matching: find.byType(Container)).first,
+        );
+        final decoration = container.decoration as BoxDecoration?;
+        return textWidget.style?.fontWeight == FontWeight.bold &&
+            decoration?.color != null &&
+            decoration?.border != null;
+      }
+
+      await pumpSidebarWithRoute('/construtoras/c1/rh/funcionarios');
+      expect(isRecursosHumanosActive(), isTrue);
+
+      await pumpSidebarWithRoute('/construtoras/c1/rh/equipes');
+      expect(isRecursosHumanosActive(), isTrue);
+
+      await pumpSidebarWithRoute('/construtoras/c1/obra/o1/rh/chamadas');
+      expect(isRecursosHumanosActive(), isFalse);
     });
+
+    testWidgets(
+      'FuncionariosListScreen sincroniza abas com rotas GoRouter bidirecionalmente',
+      (tester) async {
+        final router = GoRouter(
+          initialLocation: RhPaths.funcionariosFor('c1'),
+          routes: [
+            GoRoute(
+              path: '/construtoras/:cId',
+              builder: (_, _) => const SizedBox.shrink(),
+              routes: rhRoutes,
+            ),
+          ],
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              rhRepositoryProvider.overrideWithValue(fakeRepo),
+              trustedDevProvider.overrideWith((ref) => Stream.value(true)),
+              authStateChangesProvider.overrideWith((ref) => Stream.value(null)),
+            ],
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('btn_add_funcionario_fab')), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('tab_rh_equipes')));
+        await tester.pumpAndSettle();
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          equals(RhPaths.equipesFor('c1')),
+        );
+        expect(find.byKey(const Key('btn_add_equipe_fab')), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('tab_rh_funcionarios')));
+        await tester.pumpAndSettle();
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          equals(RhPaths.funcionariosFor('c1')),
+        );
+        expect(find.byKey(const Key('btn_add_funcionario_fab')), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('btn_open_equipes')));
+        await tester.pumpAndSettle();
+        expect(
+          router.routerDelegate.currentConfiguration.uri.path,
+          equals(RhPaths.equipesFor('c1')),
+        );
+        expect(find.byKey(const Key('btn_add_equipe_fab')), findsOneWidget);
+      },
+    );
   });
 
   group('Fase 2a — FuncionarioFormScreen criação inline de equipe', () {
