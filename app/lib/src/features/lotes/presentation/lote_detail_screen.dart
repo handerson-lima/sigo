@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../common_widgets/sigo_breadcrumbs.dart';
 import '../../../common_widgets/sigo_empty_state.dart';
 import '../../../common_widgets/sigo_error_state.dart';
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../core/contracts.dart';
 import '../../../design_system/sigo_theme.dart';
+import '../../authentication/data/user_repository.dart';
 import '../../etapas/data/etapa_repository.dart';
 import '../../etapas/domain/etapa.dart';
 import '../../obras/presentation/current_permissions_provider.dart';
+import '../../validacao/data/validacao_repository.dart';
+import '../../validacao/domain/validacao_resumo.dart';
+import '../../validacao/domain/validacao_vistoria.dart';
+import '../../validacao/routing/validacao_routes.dart';
 import '../data/lote_repository.dart';
 import '../domain/lote.dart';
 import 'atribuir_lotacao_lote_sheet.dart';
@@ -220,6 +227,37 @@ class _LoteDetailScreenState extends ConsumerState<LoteDetailScreen> {
       )),
     );
 
+    final isDev = ref.watch(trustedDevProvider).value == true;
+    final cm = ref
+        .watch(construtoraPermissionProvider(widget.construtoraId))
+        .value;
+    final effectiveObraAsync = ref.watch(
+      effectiveLoteamentoObraIdProvider((
+        construtoraId: widget.construtoraId,
+        loteamentoId: widget.loteamentoId,
+      )),
+    );
+    final effectiveObraId = effectiveObraAsync.asData?.value;
+    final obraMember = effectiveObraId != null
+        ? ref
+              .watch(
+                currentPermissionsProvider((
+                  construtoraId: widget.construtoraId,
+                  obraId: effectiveObraId,
+                )),
+              )
+              .value
+        : null;
+    final canValidacao =
+        isDev ||
+        isConstrutoraAdminMember(cm) ||
+        (obraMember != null &&
+            obraMember.isActive &&
+            (obraMember.isAdmin ||
+                obraMember.modules
+                    .map(normalizeModule)
+                    .contains('validacao')));
+
     final title = loteAsync.value?.name ?? 'Detalhes do Lote';
 
     return SigoLayout(
@@ -282,6 +320,14 @@ class _LoteDetailScreenState extends ConsumerState<LoteDetailScreen> {
                             etapas,
                             isAdmin,
                           ),
+                          if (canValidacao && effectiveObraId != null) ...[
+                            const SizedBox(height: 16),
+                            _buildValidacaoQualidadeCard(
+                              context,
+                              sigo,
+                              effectiveObraId,
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -1190,6 +1236,298 @@ class _LoteDetailScreenState extends ConsumerState<LoteDetailScreen> {
         color: selected ? selectedTextColor : null,
       ),
       onSelected: enabled && !selected ? (_) => onSelected() : null,
+    );
+  }
+
+  Widget _buildValidacaoQualidadeCard(
+    BuildContext context,
+    SigoThemeExtension sigo,
+    String effectiveObraId,
+  ) {
+    final textTheme = Theme.of(context).textTheme;
+    final vistoriasParams = (
+      construtoraId: widget.construtoraId,
+      obraId: effectiveObraId,
+      loteId: widget.loteId,
+    );
+    final vistoriasAsync = ref.watch(
+      loteVistoriasStreamProvider(vistoriasParams),
+    );
+    final verVistoriasUrl = ValidacaoPaths.loteNestedValidacoesFor(
+      widget.construtoraId,
+      widget.loteamentoId,
+      widget.quadraId,
+      widget.loteId,
+    );
+    final novaVistoriaUrl = ValidacaoPaths.loteNestedNovaValidacaoFor(
+      widget.construtoraId,
+      widget.loteamentoId,
+      widget.quadraId,
+      widget.loteId,
+    );
+
+    final vistorias = vistoriasAsync.asData?.value ?? const <ValidacaoVistoria>[];
+    final resumo = calcularResumoQualidadeLote(vistorias);
+
+    final (Color badgeBg, Color badgeFg, IconData badgeIcon, String badgeLabel) =
+        switch (resumo.status) {
+          LoteQualidadeStatus.reprovado => (
+            sigo.lotDelayedBg,
+            sigo.lotDelayedInk,
+            Icons.warning_amber_rounded,
+            'Reprovado (${resumo.naoConformidadesAtivasCount})',
+          ),
+          LoteQualidadeStatus.reaberto => (
+            sigo.lotPausedBg,
+            sigo.lotPausedInk,
+            Icons.refresh,
+            'Re-inspeção (${resumo.reabertasCount})',
+          ),
+          LoteQualidadeStatus.pendente => (
+            sigo.infoBg,
+            sigo.infoInk,
+            Icons.pending,
+            'Pendente',
+          ),
+          LoteQualidadeStatus.aprovado => (
+            sigo.lotOnTimeBg,
+            sigo.lotOnTimeInk,
+            Icons.verified_outlined,
+            'Aprovado',
+          ),
+          LoteQualidadeStatus.semVistorias => (
+            sigo.surfaceBase,
+            sigo.inkSecondary,
+            Icons.assignment_outlined,
+            'Sem vistorias',
+          ),
+        };
+
+    final df = DateFormat('dd/MM/yyyy');
+
+    return Container(
+      key: const Key('lote_detail_validacao_card'),
+      decoration: BoxDecoration(
+        color: sigo.surfaceRaised,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: sigo.borderHairline),
+      ),
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 10,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.rule, color: sigo.actionBlue),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Validação & Qualidade',
+                    style: textTheme.titleLarge?.copyWith(color: sigo.inkPrimary),
+                  ),
+                ],
+              ),
+              if (vistoriasAsync.hasValue)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: badgeBg,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: badgeFg.withValues(alpha: 0.35)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(badgeIcon, size: 14, color: badgeFg),
+                      const SizedBox(width: 6),
+                      Text(
+                        badgeLabel,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: badgeFg,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (vistoriasAsync.isLoading && !vistoriasAsync.hasValue)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: LinearProgressIndicator(),
+            )
+          else if (vistoriasAsync.hasError && !vistoriasAsync.hasValue)
+            Text(
+              'Não foi possível carregar as vistorias deste lote.',
+              style: textTheme.bodyMedium?.copyWith(color: sigo.lotDelayedInk),
+            )
+          else if (vistorias.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: sigo.surfaceBase,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: sigo.borderHairline),
+              ),
+              child: Text(
+                'Nenhuma vistoria de qualidade registrada para este lote.',
+                style: textTheme.bodyMedium?.copyWith(color: sigo.inkSecondary),
+              ),
+            )
+          else ...[
+            Text(
+              '${resumo.totalVistorias} vistoria(s) • '
+              '${resumo.aprovadasCount} aprovada(s) • '
+              '${resumo.reprovadasCount} reprovada(s) • '
+              '${resumo.reabertasCount} reaberta(s)',
+              style: textTheme.bodyMedium?.copyWith(
+                color: sigo.inkSecondary,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 10),
+            ...vistorias.take(3).map((v) {
+              final (Color stBg, Color stFg) = switch (v.status) {
+                ValidacaoStatus.aprovado => (
+                  sigo.lotOnTimeBg,
+                  sigo.lotOnTimeInk,
+                ),
+                ValidacaoStatus.reprovado => (
+                  sigo.lotDelayedBg,
+                  sigo.lotDelayedInk,
+                ),
+                ValidacaoStatus.reaberto => (
+                  sigo.lotPausedBg,
+                  sigo.lotPausedInk,
+                ),
+                ValidacaoStatus.pendente => (sigo.infoBg, sigo.infoInk),
+              };
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => context.go(
+                    ValidacaoPaths.loteNestedEditarValidacaoFor(
+                      widget.construtoraId,
+                      widget.loteamentoId,
+                      widget.quadraId,
+                      widget.loteId,
+                      v.id,
+                    ),
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: sigo.surfaceBase,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: sigo.borderHairline),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                v.templateTitulo,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  color: sigo.inkPrimary,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${v.inspetorNome} • ${df.format(v.dataVistoria)}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: sigo.inkSecondary,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: stBg,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            v.status.label,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: stFg,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+            if (vistorias.length > 3)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'Exibindo as 3 mais recentes de ${vistorias.length}.',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: sigo.inkSecondary,
+                  ),
+                ),
+              ),
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                key: const Key('lote_detail_ver_vistorias_btn'),
+                onPressed: () => context.go(verVistoriasUrl),
+                icon: const Icon(Icons.list_alt_outlined, size: 18),
+                label: const Text('Ver Vistorias'),
+              ),
+              FilledButton.icon(
+                key: const Key('lote_detail_nova_vistoria_btn'),
+                onPressed: () => context.go(novaVistoriaUrl),
+                icon: const Icon(Icons.add_task_outlined, size: 18),
+                label: const Text('Nova Vistoria'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: sigo.actionBlue,
+                  foregroundColor: sigo.onAccent,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

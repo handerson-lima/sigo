@@ -558,6 +558,18 @@ match /construtoras/{c} {
   match /{path=**}/construtora_members/{uid} { allow read: if dev() || (signed() && activeUser() && resource.data.userId == request.auth.uid); }
   match /{path=**}/members/{uid} { allow read: if dev() || (signed() && activeUser() && resource.data.userId == request.auth.uid); }
   match /{path=**}/movimentacoes/{id} { allow read: if dev() || (signed() && activeUser() && 'construtoraId' in resource.data && (stock(resource.data.construtoraId) || adm(resource.data.construtoraId))); }
+  match /{path=**}/validacoes/{v} {
+    allow read: if dev() || (
+      signed() && activeUser()
+      && 'construtoraId' in resource.data
+      && 'obraId' in resource.data
+      && resource.data.construtoraId is string
+      && resource.data.construtoraId.size() > 0
+      && resource.data.obraId is string
+      && resource.data.obraId.size() > 0
+      && (admin(resource.data.construtoraId) || obraMember(resource.data.construtoraId, resource.data.obraId))
+    );
+  }
   // Solicitações de acesso: criadas via Cloud Function (backend); admin da construtora pode ler as suas
   match /access_requests/{reqId} {
     allow read: if dev() || (signed() && activeUser() && (resource.data.requestedBy == request.auth.uid || admin(resource.data.construtoraId)));

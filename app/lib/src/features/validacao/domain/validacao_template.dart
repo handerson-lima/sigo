@@ -95,7 +95,9 @@ class ValidacaoTemplate {
     this.itens = const [],
   });
 
-  String get disciplinaFormatada {
+  String get disciplinaFormatada => formatarDisciplina(disciplina);
+
+  static String formatarDisciplina(String disciplina) {
     switch (disciplina.toLowerCase()) {
       case 'alvenaria':
         return 'Alvenaria e Vedações';

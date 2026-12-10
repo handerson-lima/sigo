@@ -5,19 +5,24 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../common_widgets/sigo_breadcrumbs.dart';
 import '../../../common_widgets/sigo_layout.dart';
 import '../../../common/services/watermark_service.dart';
 import '../../../design_system/sigo_theme.dart';
 import '../../authentication/data/auth_repository.dart';
+import '../../lotes/data/lote_repository.dart';
 import '../data/validacao_repository.dart';
 import '../domain/validacao_template.dart';
 import '../domain/validacao_vistoria.dart';
+import '../routing/validacao_routes.dart';
 
 class ValidacaoFormScreen extends ConsumerStatefulWidget {
   final String construtoraId;
   final String obraId;
   final String loteId;
   final String? validacaoId;
+  final String? loteamentoId;
+  final String? quadraId;
 
   const ValidacaoFormScreen({
     super.key,
@@ -25,6 +30,8 @@ class ValidacaoFormScreen extends ConsumerStatefulWidget {
     required this.obraId,
     required this.loteId,
     this.validacaoId,
+    this.loteamentoId,
+    this.quadraId,
   });
 
   @override
@@ -36,6 +43,25 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
   bool _carregando = true;
   bool _salvando = false;
   String? _erroCarregamento;
+
+  bool get _isHierarchical =>
+      widget.loteamentoId != null &&
+      widget.loteamentoId!.isNotEmpty &&
+      widget.quadraId != null &&
+      widget.quadraId!.isNotEmpty;
+
+  String get _validacoesListRoute => _isHierarchical
+      ? ValidacaoPaths.loteNestedValidacoesFor(
+          widget.construtoraId,
+          widget.loteamentoId!,
+          widget.quadraId!,
+          widget.loteId,
+        )
+      : ValidacaoPaths.loteValidacoesFor(
+          widget.construtoraId,
+          widget.obraId,
+          widget.loteId,
+        );
 
   ValidacaoVistoria? _vistoria;
   final TextEditingController _observacoesGeraisController =
@@ -290,9 +316,7 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
             backgroundColor: sigo.isDark ? sigo.surfaceElevated : sigo.infoBg,
           ),
         );
-        context.go(
-          '/construtoras/${widget.construtoraId}/obra/${widget.obraId}/lotes/${widget.loteId}/validacoes',
-        );
+        context.go(_validacoesListRoute);
       }
     } catch (e) {
       if (mounted) {
@@ -405,9 +429,7 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                 : (isAprovado ? sigo.lotOnTimeBg : sigo.lotDelayedBg),
           ),
         );
-        context.go(
-          '/construtoras/${widget.construtoraId}/obra/${widget.obraId}/lotes/${widget.loteId}/validacoes',
-        );
+        context.go(_validacoesListRoute);
       }
     } catch (e) {
       if (mounted) {
@@ -481,7 +503,7 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
     }
   }
 
-  Widget _buildSelecaoTemplate(SigoThemeExtension sigo) {
+  Widget _buildSelecaoTemplate(SigoThemeExtension sigo, String? loteNome) {
     final templatesAsync = ref.watch(
       templatesListStreamProvider(widget.construtoraId),
     );
@@ -492,17 +514,16 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
         Row(
           children: [
             IconButton(
+              key: const Key('validacao_form_voltar_btn'),
               icon: const Icon(Icons.arrow_back),
               onPressed: () {
-                context.go(
-                  '/construtoras/${widget.construtoraId}/obra/${widget.obraId}/lotes/${widget.loteId}/validacoes',
-                );
+                context.go(_validacoesListRoute);
               },
             ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Nova Vistoria de Qualidade — Lote ${widget.loteId}',
+                'Nova Vistoria de Qualidade — ${loteNome ?? 'Lote ${widget.loteId}'}',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
                   color: sigo.inkPrimary,
@@ -554,7 +575,7 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                         ),
                         onPressed: () {
                           context.go(
-                            '/construtoras/${widget.construtoraId}/validacao/templates',
+                            ValidacaoPaths.templatesFor(widget.construtoraId),
                           );
                         },
                         child: const Text('Ir para Templates de Validação'),
@@ -622,7 +643,7 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
     );
   }
 
-  Widget _buildFormVistoria(SigoThemeExtension sigo) {
+  Widget _buildFormVistoria(SigoThemeExtension sigo, String? loteNome) {
     final v = _vistoria!;
     final df = DateFormat('dd/MM/yyyy HH:mm');
     final isFinalizada = v.isAprovado || v.isReprovado;
@@ -648,11 +669,10 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
         Row(
           children: [
             IconButton(
+              key: const Key('validacao_form_voltar_btn'),
               icon: const Icon(Icons.arrow_back),
               onPressed: () {
-                context.go(
-                  '/construtoras/${widget.construtoraId}/obra/${widget.obraId}/lotes/${widget.loteId}/validacoes',
-                );
+                context.go(_validacoesListRoute);
               },
             ),
             const SizedBox(width: 8),
@@ -699,7 +719,7 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
                     ],
                   ),
                   Text(
-                    'Lote: ${v.loteId} • Inspetor: ${v.inspetorNome} • ${df.format(v.dataVistoria)}',
+                    '${loteNome ?? 'Lote: ${v.loteId}'} • Inspetor: ${v.inspetorNome} • ${df.format(v.dataVistoria)}',
                     style: TextStyle(
                       fontSize: 13,
                       color: sigo.inkSecondary,
@@ -1156,17 +1176,30 @@ class _ValidacaoFormScreenState extends ConsumerState<ValidacaoFormScreen> {
   @override
   Widget build(BuildContext context) {
     final sigo = context.sigoTheme;
+    final hasGoRouter = SigoBreadcrumbs.maybeStateOf(context) != null;
+    final lote = ref.watch(watchLoteProvider(widget.loteId)).value;
+    final loteNome = (lote != null && lote.name.trim().isNotEmpty)
+        ? lote.name.trim()
+        : null;
+
     return SigoLayout(
       title: 'Vistoria de Validação',
-      activeRoute:
-          '/construtoras/${widget.construtoraId}/obra/${widget.obraId}/lotes/${widget.loteId}/validacoes',
-      child: _carregando
-          ? const Center(child: CircularProgressIndicator())
-          : _erroCarregamento != null
-          ? Center(child: Text(_erroCarregamento!))
-          : _vistoria == null
-          ? _buildSelecaoTemplate(sigo)
-          : _buildFormVistoria(sigo),
+      activeRoute: _validacoesListRoute,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (hasGoRouter) const SigoBreadcrumbs(),
+          Expanded(
+            child: _carregando
+                ? const Center(child: CircularProgressIndicator())
+                : _erroCarregamento != null
+                ? Center(child: Text(_erroCarregamento!))
+                : _vistoria == null
+                ? _buildSelecaoTemplate(sigo, loteNome)
+                : _buildFormVistoria(sigo, loteNome),
+          ),
+        ],
+      ),
     );
   }
 }

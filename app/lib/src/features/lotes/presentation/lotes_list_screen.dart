@@ -9,7 +9,12 @@ import '../../../common_widgets/sigo_breadcrumbs.dart';
 import '../../../common_widgets/sigo_empty_state.dart';
 import '../../../common_widgets/sigo_error_state.dart';
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../core/contracts.dart';
+import '../../authentication/data/user_repository.dart';
 import '../../obras/presentation/current_permissions_provider.dart';
+import '../../validacao/data/validacao_repository.dart';
+import '../../validacao/domain/validacao_resumo.dart';
+import '../../validacao/domain/validacao_vistoria.dart';
 
 class LotesListScreen extends ConsumerWidget {
   final String construtoraId;
@@ -37,6 +42,49 @@ class LotesListScreen extends ConsumerWidget {
         loteamentoId: loteamentoId,
       )),
     );
+    final effectiveObraAsync = ref.watch(
+      effectiveLoteamentoObraIdProvider((
+        construtoraId: construtoraId,
+        loteamentoId: loteamentoId,
+      )),
+    );
+    final effectiveObraId = effectiveObraAsync.asData?.value;
+    final isDev = ref.watch(trustedDevProvider).value == true;
+    final cm = ref.watch(construtoraPermissionProvider(construtoraId)).value;
+    final obraMember = effectiveObraId != null
+        ? ref
+              .watch(
+                currentPermissionsProvider((
+                  construtoraId: construtoraId,
+                  obraId: effectiveObraId,
+                )),
+              )
+              .value
+        : null;
+    final canValidacao =
+        isDev ||
+        isConstrutoraAdminMember(cm) ||
+        (obraMember != null &&
+            obraMember.isActive &&
+            (obraMember.isAdmin ||
+                obraMember.modules
+                    .map(normalizeModule)
+                    .contains('validacao')));
+    final vistoriasObra = (effectiveObraId != null && canValidacao)
+        ? (ref
+                  .watch(
+                    obraVistoriasStreamProvider((
+                      construtoraId: construtoraId,
+                      obraId: effectiveObraId,
+                    )),
+                  )
+                  .asData
+                  ?.value ??
+              const <ValidacaoVistoria>[])
+        : const <ValidacaoVistoria>[];
+    final resumosPorLote = vistoriasObra.isEmpty
+        ? const <String, LoteQualidadeResumo>{}
+        : agruparResumoQualidadePorLote(vistoriasObra);
 
     final baseRoute =
         '/construtoras/$construtoraId/loteamentos/$loteamentoId/quadras/$quadraId/lotes';
@@ -98,6 +146,7 @@ class LotesListScreen extends ConsumerWidget {
                             child: LoteSummaryCard(
                               lote: item,
                               isAdmin: isAdmin,
+                              qualidadeResumo: resumosPorLote[item.id],
                               onTap: () =>
                                   context.go('$baseRoute/${item.id}/detalhes'),
                               onAtribuirTap: isAdmin
@@ -128,6 +177,9 @@ class LotesListScreen extends ConsumerWidget {
                                       ? LoteSummaryCard(
                                           lote: items[itemIndex],
                                           isAdmin: isAdmin,
+                                          qualidadeResumo:
+                                              resumosPorLote[items[itemIndex]
+                                                  .id],
                                           onTap: () => context.go(
                                             '$baseRoute/${items[itemIndex].id}/detalhes',
                                           ),

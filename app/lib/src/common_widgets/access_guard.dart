@@ -56,7 +56,9 @@ class AccessGuard extends ConsumerWidget {
           adminOnly && !obra.isAdmin ||
           module != null &&
               !obra.isAdmin &&
-              !obra.modules.contains(normalizeModule(module!))) {
+              !obra.modules
+                  .map(normalizeModule)
+                  .contains(normalizeModule(module!))) {
         return const AccessDeniedScreen();
       }
       return child;
@@ -130,7 +132,9 @@ class AccessGuard extends ConsumerWidget {
         }
         if (module == null ||
             obra.isAdmin ||
-            obra.modules.contains(normalizeModule(module!)) ||
+            obra.modules
+                .map(normalizeModule)
+                .contains(normalizeModule(module!)) ||
             (!adminOnly &&
                 centralModules.contains(normalizeModule(module!)))) {
           return child;

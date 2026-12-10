@@ -2403,3 +2403,55 @@ test('12.6 storage.rules (/investidores/{uid}/...): segregação contratos vs do
   await assertSucceeds(deleteObject(contratoRefAdmin));
   await assertSucceeds(deleteObject(contratoRefGestor));
 });
+
+test('13.1 collectionGroup(validacoes): leitura consolidada por obra com isolamento multi-tenant', async () => {
+  await db.doc('construtoras/const_a/obras/obra_1/lotes/lote_val_1/validacoes/val_a1').set({
+    id: 'val_a1',
+    construtoraId: 'const_a',
+    obraId: 'obra_1',
+    loteId: 'lote_val_1',
+    status: 'reprovado'
+  });
+  await db.doc('construtoras/const_b/obras/obra_2/lotes/lote_val_2/validacoes/val_b1').set({
+    id: 'val_b1',
+    construtoraId: 'const_b',
+    obraId: 'obra_2',
+    loteId: 'lote_val_2',
+    status: 'aprovado'
+  });
+
+  const adminAFs = testEnv.authenticatedContext('admin_user').firestore();
+  const obraMemberAFs = testEnv.authenticatedContext('diary_user').firestore();
+  const centralOnlyAFs = testEnv.authenticatedContext('rh_user').firestore();
+  const adminBFs = testEnv.authenticatedContext('admin_b_user').firestore();
+
+  // Permitido: admin(const_a) e obraMember(const_a, obra_1) com filtro por construtoraId e obraId
+  await assertSucceeds(getDocs(query(
+    collectionGroup(adminAFs, 'validacoes'),
+    where('construtoraId', '==', 'const_a'),
+    where('obraId', '==', 'obra_1')
+  )));
+  await assertSucceeds(getDocs(query(
+    collectionGroup(obraMemberAFs, 'validacoes'),
+    where('construtoraId', '==', 'const_a'),
+    where('obraId', '==', 'obra_1')
+  )));
+
+  // Negado: usuário cross-tenant (const_b) tentando consultar obra_1 da const_a
+  await assertFails(getDocs(query(
+    collectionGroup(adminBFs, 'validacoes'),
+    where('construtoraId', '==', 'const_a'),
+    where('obraId', '==', 'obra_1')
+  )));
+
+  // Negado: membro central da construtora sem vínculo em obra_1
+  await assertFails(getDocs(query(
+    collectionGroup(centralOnlyAFs, 'validacoes'),
+    where('construtoraId', '==', 'const_a'),
+    where('obraId', '==', 'obra_1')
+  )));
+
+  // Negado: consulta collectionGroup sem filtros de construtoraId/obraId
+  await assertFails(getDocs(collectionGroup(adminAFs, 'validacoes')));
+  await assertFails(getDocs(collectionGroup(obraMemberAFs, 'validacoes')));
+});

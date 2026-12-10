@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../design_system/sigo_theme.dart';
 import '../../etapas/domain/etapa.dart';
+import '../../validacao/domain/validacao_resumo.dart';
 import '../domain/lote.dart';
 import 'lote_mass_generator_section.dart';
 
@@ -9,6 +10,7 @@ import 'lote_mass_generator_section.dart';
 class LoteSummaryCard extends StatelessWidget {
   final Lote lote;
   final bool isAdmin;
+  final LoteQualidadeResumo? qualidadeResumo;
   final VoidCallback? onTap;
   final VoidCallback? onAtribuirTap;
 
@@ -16,6 +18,7 @@ class LoteSummaryCard extends StatelessWidget {
     super.key,
     required this.lote,
     this.isAdmin = false,
+    this.qualidadeResumo,
     this.onTap,
     this.onAtribuirTap,
   });
@@ -230,6 +233,10 @@ class LoteSummaryCard extends StatelessWidget {
                     .map((tipo) => _buildEtapaBadge(tipo, sigo))
                     .toList(),
               ),
+              if (qualidadeResumo != null && qualidadeResumo!.temAlerta) ...[
+                const SizedBox(height: 10),
+                _buildQualidadeAlertBadge(qualidadeResumo!, sigo),
+              ],
 
               // Rodapé: Equipes/Funcionários vinculados + botão rápido "+ Atribuir"
               const SizedBox(height: 12),
@@ -332,6 +339,48 @@ class LoteSummaryCard extends StatelessWidget {
               fontSize: 11,
               fontWeight: FontWeight.w600,
               color: fg,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildQualidadeAlertBadge(
+    LoteQualidadeResumo resumo,
+    SigoThemeExtension sigo,
+  ) {
+    final isReprovado = resumo.status == LoteQualidadeStatus.reprovado;
+    final bg = isReprovado ? sigo.lotDelayedBg : sigo.lotPausedBg;
+    final fg = isReprovado ? sigo.lotDelayedInk : sigo.lotPausedInk;
+    final icon = isReprovado ? Icons.warning_amber_rounded : Icons.refresh;
+    final label = isReprovado
+        ? 'Qualidade: Reprovado (${resumo.naoConformidadesAtivasCount})'
+        : 'Qualidade: Re-inspeção (${resumo.reabertasCount})';
+
+    return Container(
+      key: Key('lote_card_qualidade_alerta_${lote.id}'),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: fg.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: fg),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: fg,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],

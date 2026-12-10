@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/contracts.dart';
@@ -7,6 +11,9 @@ import '../../etapas/domain/etapa.dart';
 import '../domain/lote.dart';
 
 final loteRepositoryProvider = Provider<LoteRepository>((ref) {
+  if (Firebase.apps.isEmpty) {
+    return LoteRepository(null, null);
+  }
   return LoteRepository(
     FirebaseFirestore.instance,
     ref.read(etapaRepositoryProvider),
@@ -14,10 +21,10 @@ final loteRepositoryProvider = Provider<LoteRepository>((ref) {
 });
 
 class LoteRepository {
-  final FirebaseFirestore _firestore;
-  final EtapaRepository _etapaRepository;
+  final FirebaseFirestore? _firestore;
+  final EtapaRepository? _etapaRepository;
 
-  LoteRepository(this._firestore, this._etapaRepository);
+  LoteRepository(this._firestore, [this._etapaRepository]);
 
   static CollectionReference<Lote> lotesCollection(
     FirebaseFirestore firestore,
@@ -117,7 +124,9 @@ class LoteRepository {
     String loteamentoId,
     String quadraId,
   ) {
-    return _firestore
+    final firestore = _firestore;
+    if (firestore == null) return Stream.value(const <Lote>[]);
+    return firestore
         .collection('lotes')
         .where('construtoraId', isEqualTo: construtoraId)
         .where('loteamentoId', isEqualTo: loteamentoId)
@@ -131,8 +140,109 @@ class LoteRepository {
         );
   }
 
+  /// Assina os lotes de uma lista de [loteamentoIds] dividindo em chunks
+  /// compatíveis com o limite de `whereIn` do Firestore.
+  Stream<List<Lote>> watchLotesPorLoteamentos(
+    String construtoraId,
+    List<String> loteamentoIds,
+  ) {
+    final firestore = _firestore;
+    final cleanIds =
+        loteamentoIds
+            .map((e) => e.trim())
+            .where((e) => e.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort();
+    if (firestore == null || cleanIds.isEmpty) {
+      return Stream.value(const <Lote>[]);
+    }
+
+    const chunkSize = 10;
+    final chunks = <List<String>>[
+      for (var i = 0; i < cleanIds.length; i += chunkSize)
+        cleanIds.sublist(
+          i,
+          i + chunkSize < cleanIds.length ? i + chunkSize : cleanIds.length,
+        ),
+    ];
+
+    late final StreamController<List<Lote>> controller;
+    final subs = <StreamSubscription<List<Lote>>>[];
+    final resultsByChunk = <int, List<Lote>>{};
+    final errorsByChunk = <int, (Object, StackTrace)>{};
+    final readyChunks = <int>{};
+
+    void emitIfReady() {
+      if (controller.isClosed) return;
+      if (readyChunks.length < chunks.length) return;
+      if (errorsByChunk.isNotEmpty) {
+        final firstErr = errorsByChunk.values.first;
+        controller.addError(firstErr.$1, firstErr.$2);
+        return;
+      }
+      final merged = <String, Lote>{};
+      for (final chunkList in resultsByChunk.values) {
+        for (final lote in chunkList) {
+          merged[lote.id] = lote;
+        }
+      }
+      final sorted = merged.values.toList()
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      controller.add(sorted);
+    }
+
+    controller = StreamController<List<Lote>>(
+      onListen: () {
+        for (var i = 0; i < chunks.length; i++) {
+          final index = i;
+          final chunk = chunks[index];
+          subs.add(
+            firestore
+                .collection('lotes')
+                .where('construtoraId', isEqualTo: construtoraId)
+                .where('loteamentoId', whereIn: chunk)
+                .snapshots()
+                .map(
+                  (snap) => snap.docs
+                      .map(_loteFromDoc)
+                      .whereType<Lote>()
+                      .toList(),
+                )
+                .listen(
+                  (items) {
+                    errorsByChunk.remove(index);
+                    resultsByChunk[index] = items;
+                    readyChunks.add(index);
+                    emitIfReady();
+                  },
+                  onError: (Object err, StackTrace stack) {
+                    resultsByChunk.remove(index);
+                    errorsByChunk[index] = (err, stack);
+                    readyChunks.add(index);
+                    emitIfReady();
+                  },
+                ),
+          );
+        }
+      },
+      onCancel: () async {
+        for (final sub in subs) {
+          await sub.cancel();
+        }
+        if (!controller.isClosed) {
+          await controller.close();
+        }
+      },
+    );
+
+    return controller.stream;
+  }
+
   Stream<Lote?> watchLote(String loteId) {
-    return _firestore
+    final firestore = _firestore;
+    if (firestore == null) return Stream.value(null);
+    return firestore
         .collection('lotes')
         .doc(loteId)
         .snapshots()
@@ -140,17 +250,18 @@ class LoteRepository {
   }
 
   Future<void> createLoteComEtapas(Lote lote) async {
+    final firestore = _firestore!;
     _requireNonEmpty(lote.id, 'lote.id');
     _requireNonEmpty(lote.construtoraId, 'lote.construtoraId');
     _requireNonEmpty(lote.loteamentoId, 'lote.loteamentoId');
     _requireNonEmpty(lote.quadraId, 'lote.quadraId');
 
-    final batch = _firestore.batch();
+    final batch = firestore.batch();
 
-    final docRef = _firestore.collection('lotes').doc(lote.id);
+    final docRef = firestore.collection('lotes').doc(lote.id);
     batch.set(docRef, lote.toJson());
 
-    _etapaRepository.addDefaultEtapasToBatch(
+    _etapaRepository!.addDefaultEtapasToBatch(
       batch: batch,
       construtoraId: lote.construtoraId,
       loteamentoId: lote.loteamentoId,
@@ -164,20 +275,22 @@ class LoteRepository {
 
   Future<void> createLotesEmMassa(List<Lote> lotes) async {
     if (lotes.isEmpty) return;
+    final firestore = _firestore!;
     final first = lotes.first;
     final operations = <FirestoreBatchWrite>[];
     appendLotesComEtapasWrites(
-      firestore: _firestore,
+      firestore: firestore,
       operations: operations,
       lotes: lotes,
       expectedConstrutoraId: first.construtoraId,
       expectedLoteamentoId: first.loteamentoId,
       expectedQuadraId: first.quadraId,
     );
-    await commitFirestoreBatches(_firestore, operations);
+    await commitFirestoreBatches(firestore, operations);
   }
 
   Future<void> updateLote(Lote lote) async {
+    final firestore = _firestore!;
     final updated = lote.copyWith(updatedAt: DateTime.now());
     final payload = Map<String, dynamic>.from(updated.toJson())
       ..remove('progressoPercentual')
@@ -186,7 +299,7 @@ class LoteRepository {
       ..remove('statusEtapasMap')
       ..remove('equipesVinculadas')
       ..remove('funcionariosVinculados');
-    await _firestore.collection('lotes').doc(updated.id).update(payload);
+    await firestore.collection('lotes').doc(updated.id).update(payload);
   }
 
   Future<void> atribuirEquipe({
@@ -346,7 +459,8 @@ class LoteRepository {
     required Map<String, dynamic> newEntry,
     required Map<String, dynamic> etapaUpdates,
   }) async {
-    final loteRawRef = _firestore.collection('lotes').doc(loteId);
+    final firestore = _firestore!;
+    final loteRawRef = firestore.collection('lotes').doc(loteId);
     final candidateStageIds = <String>{};
     if (etapaId != null) {
       final preLoteSnap = await loteRawRef.get();
@@ -354,7 +468,7 @@ class LoteRepository {
       if (preLote == null) {
         throw StateError('Lote $loteId não encontrado');
       }
-      final preEtapasSnap = await _firestore
+      final preEtapasSnap = await firestore
           .collection('etapas')
           .where('construtoraId', isEqualTo: preLote.construtoraId)
           .where('loteId', isEqualTo: loteId)
@@ -366,7 +480,7 @@ class LoteRepository {
       candidateStageIds.add(etapaId);
     }
 
-    await _firestore.runTransaction((transaction) async {
+    await firestore.runTransaction((transaction) async {
       final loteSnap = await transaction.get(loteRawRef);
       final lote = _loteFromDoc(loteSnap);
       if (lote == null) {
@@ -377,7 +491,7 @@ class LoteRepository {
       if (etapaId != null) {
         for (final stageId in candidateStageIds) {
           final stageSnap = await transaction.get(
-            _firestore.collection('etapas').doc(stageId),
+            firestore.collection('etapas').doc(stageId),
           );
           final stage = _etapaFromDoc(stageSnap);
           if (stage != null) {
@@ -455,7 +569,7 @@ class LoteRepository {
 
       if (etapaId != null) {
         if (existingStage != null) {
-          transaction.update(_firestore.collection('etapas').doc(etapaId), {
+          transaction.update(firestore.collection('etapas').doc(etapaId), {
             ...etapaUpdates,
             'updatedAt': nowIso,
           });
@@ -485,7 +599,7 @@ class LoteRepository {
               updatedAt: now,
             );
             transaction.set(
-              _firestore.collection('etapas').doc(stage.id),
+              firestore.collection('etapas').doc(stage.id),
               stage.toJson(),
             );
           }
@@ -503,8 +617,9 @@ class LoteRepository {
     required String etapaIdField,
     required String etapaNameField,
   }) async {
-    final loteRawRef = _firestore.collection('lotes').doc(loteId);
-    await _firestore.runTransaction((transaction) async {
+    final firestore = _firestore!;
+    final loteRawRef = firestore.collection('lotes').doc(loteId);
+    await firestore.runTransaction((transaction) async {
       final loteSnap = await transaction.get(loteRawRef);
       final lote = _loteFromDoc(loteSnap);
       if (lote == null) {
@@ -514,7 +629,7 @@ class LoteRepository {
       DocumentReference<Map<String, dynamic>>? etapaRawRef;
       DocumentSnapshot<Map<String, dynamic>>? etapaSnap;
       if (etapaId != null) {
-        etapaRawRef = _firestore.collection('etapas').doc(etapaId);
+        etapaRawRef = firestore.collection('etapas').doc(etapaId);
         etapaSnap = await transaction.get(etapaRawRef);
         if (etapaSnap.exists) {
           final etapa = _etapaFromDoc(etapaSnap);
@@ -597,3 +712,44 @@ final watchLoteProvider = StreamProvider.family<Lote?, String>((ref, loteId) {
   final repo = ref.watch(loteRepositoryProvider);
   return repo.watchLote(loteId);
 });
+
+@immutable
+class LoteamentosLotesParams {
+  final String construtoraId;
+  final List<String> loteamentoIds;
+
+  LoteamentosLotesParams({
+    required this.construtoraId,
+    required Iterable<String> loteamentoIds,
+  }) : loteamentoIds = List<String>.unmodifiable(
+         loteamentoIds
+             .map((e) => e.trim())
+             .where((e) => e.isNotEmpty)
+             .toSet()
+             .toList()
+           ..sort(),
+       );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LoteamentosLotesParams &&
+          runtimeType == other.runtimeType &&
+          construtoraId == other.construtoraId &&
+          listEquals(loteamentoIds, other.loteamentoIds);
+
+  @override
+  int get hashCode => Object.hash(construtoraId, Object.hashAll(loteamentoIds));
+}
+
+final watchLotesPorLoteamentosProvider =
+    StreamProvider.family<List<Lote>, LoteamentosLotesParams>((ref, params) {
+      if (params.loteamentoIds.isEmpty) {
+        return Stream.value(const <Lote>[]);
+      }
+      final repo = ref.watch(loteRepositoryProvider);
+      return repo.watchLotesPorLoteamentos(
+        params.construtoraId,
+        params.loteamentoIds,
+      );
+    });

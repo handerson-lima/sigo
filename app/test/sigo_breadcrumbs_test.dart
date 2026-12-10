@@ -36,10 +36,52 @@ GoRouter _router() => GoRouter(
                           path: 'lotes',
                           builder: (context, state) =>
                               const Scaffold(body: SigoBreadcrumbs()),
+                          routes: [
+                            GoRoute(
+                              path: ':loteId',
+                              builder: (context, state) => const SizedBox(),
+                              routes: [
+                                GoRoute(
+                                  path: 'detalhes',
+                                  builder: (context, state) => const Scaffold(
+                                    body: Text('lote detalhes destino'),
+                                  ),
+                                ),
+                                GoRoute(
+                                  path: 'validacoes',
+                                  builder: (context, state) =>
+                                      const Scaffold(body: SigoBreadcrumbs()),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ],
                     ),
                   ],
+                ),
+              ],
+            ),
+          ],
+        ),
+        GoRoute(
+          path: 'obra',
+          builder: (context, state) => const SizedBox(),
+          routes: [
+            GoRoute(
+              path: ':oId',
+              builder: (context, state) =>
+                  const Scaffold(body: Text('obra dashboard destino')),
+              routes: [
+                GoRoute(
+                  path: 'validacoes',
+                  builder: (context, state) =>
+                      const Scaffold(body: SigoBreadcrumbs()),
+                ),
+                GoRoute(
+                  path: 'lotes/:loteId/validacoes',
+                  builder: (context, state) =>
+                      const Scaffold(body: SigoBreadcrumbs()),
                 ),
               ],
             ),
@@ -110,4 +152,61 @@ void main() {
     expect(find.text('quadras destino'), findsNothing);
     expect(find.text('Loteamento'), findsOneWidget);
   });
+
+  testWidgets(
+    'em validacoes do lote exibe segmento Validacoes e Lote navega para detalhes',
+    (tester) async {
+      final router = _router();
+      router.go('/construtoras/c1/loteamentos/l1/quadras/q1/lotes/lo1/validacoes');
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Lote'), findsOneWidget);
+      expect(find.text('Validações'), findsOneWidget);
+
+      await tester.tap(find.text('Lote'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('lote detalhes destino'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'em /construtoras/c1/obra/o1/validacoes clicar em Loteamento navega para /construtoras/c1/obra/o1',
+    (tester) async {
+      final router = _router();
+      router.go('/construtoras/c1/obra/o1/validacoes');
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Loteamento'), findsOneWidget);
+      expect(find.text('Validações'), findsOneWidget);
+
+      await tester.tap(find.text('Loteamento'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('obra dashboard destino'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'em rota legada /construtoras/c1/obra/o1/lotes/lo1/validacoes Lote nao e clicavel e exibe Validacoes',
+    (tester) async {
+      final router = _router();
+      router.go('/construtoras/c1/obra/o1/lotes/lo1/validacoes');
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Lote'), findsOneWidget);
+      expect(find.text('Validações'), findsOneWidget);
+
+      final loteInkWell = tester.widget<InkWell>(
+        find.ancestor(
+          of: find.text('Lote'),
+          matching: find.byType(InkWell),
+        ),
+      );
+      expect(loteInkWell.onTap, isNull);
+    },
+  );
 }

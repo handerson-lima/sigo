@@ -5,6 +5,7 @@ import '../presentation/add_lote_screen.dart';
 import '../presentation/lote_detail_screen.dart';
 import '../../../common_widgets/access_guard.dart';
 import '../../etapas/routing/etapas_routes.dart';
+import '../../validacao/routing/validacao_routes.dart';
 
 abstract class LotesPaths {
   static const list = 'lotes';
@@ -79,6 +80,7 @@ List<RouteBase> get lotesRoutes => [
             },
           ),
           ...etapasRoutes,
+          ...loteNestedValidacaoRoutes,
         ],
       ),
     ],

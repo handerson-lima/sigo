@@ -10,6 +10,7 @@ import 'access_denied_screen.dart';
 import '../../../common_widgets/sigo_layout.dart';
 import '../../../common_widgets/sigo_module_card.dart';
 import '../../../design_system/sigo_theme.dart';
+import '../../validacao/routing/validacao_routes.dart';
 
 class ObraDashboardScreen extends ConsumerWidget {
   final String construtoraId;
@@ -175,7 +176,10 @@ class ObraDashboardScreen extends ConsumerWidget {
                         icon: Icons.rule,
                         title: 'Validação & Qualidade',
                         onTap: () => context.go(
-                          '/construtoras/$construtoraId/validacao/templates',
+                          ValidacaoPaths.obraValidacoesFor(
+                            construtoraId,
+                            obraId,
+                          ),
                         ),
                       ),
                   ],

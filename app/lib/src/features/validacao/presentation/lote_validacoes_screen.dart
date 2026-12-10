@@ -3,22 +3,82 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../common_widgets/sigo_breadcrumbs.dart';
 import '../../../common_widgets/sigo_layout.dart';
+import '../../../core/contracts.dart';
 import '../../../design_system/sigo_theme.dart';
+import '../../authentication/data/user_repository.dart';
+import '../../lotes/data/lote_repository.dart';
+import '../../obras/presentation/current_permissions_provider.dart';
+import '../../obras/routing/obra_routes.dart';
 import '../data/validacao_repository.dart';
+import '../domain/validacao_resumo.dart';
 import '../domain/validacao_vistoria.dart';
+import '../routing/validacao_routes.dart';
 
 class LoteValidacoesScreen extends ConsumerWidget {
   final String construtoraId;
   final String obraId;
   final String loteId;
+  final String? loteamentoId;
+  final String? quadraId;
 
   const LoteValidacoesScreen({
     super.key,
     required this.construtoraId,
     required this.obraId,
     required this.loteId,
+    this.loteamentoId,
+    this.quadraId,
   });
+
+  bool get _isHierarchical =>
+      loteamentoId != null &&
+      loteamentoId!.isNotEmpty &&
+      quadraId != null &&
+      quadraId!.isNotEmpty;
+
+  String get _activeRoute => _isHierarchical
+      ? ValidacaoPaths.loteNestedValidacoesFor(
+          construtoraId,
+          loteamentoId!,
+          quadraId!,
+          loteId,
+        )
+      : ValidacaoPaths.loteValidacoesFor(construtoraId, obraId, loteId);
+
+  String get _novaValidacaoRoute => _isHierarchical
+      ? ValidacaoPaths.loteNestedNovaValidacaoFor(
+          construtoraId,
+          loteamentoId!,
+          quadraId!,
+          loteId,
+        )
+      : ValidacaoPaths.novaValidacaoFor(construtoraId, obraId, loteId);
+
+  String _editarValidacaoRoute(String validacaoId) => _isHierarchical
+      ? ValidacaoPaths.loteNestedEditarValidacaoFor(
+          construtoraId,
+          loteamentoId!,
+          quadraId!,
+          loteId,
+          validacaoId,
+        )
+      : ValidacaoPaths.editarValidacaoFor(
+          construtoraId,
+          obraId,
+          loteId,
+          validacaoId,
+        );
+
+  String _resolveBackRoute({required bool canLotes}) {
+    if (_isHierarchical) {
+      return canLotes
+          ? '/construtoras/$construtoraId/loteamentos/$loteamentoId/quadras/$quadraId/lotes/$loteId/detalhes'
+          : ValidacaoPaths.obraValidacoesFor(construtoraId, obraId);
+    }
+    return ObraPaths.dashboardFor(construtoraId, obraId);
+  }
 
   Widget _buildStatusBadge(ValidacaoStatus status, SigoThemeExtension sigo) {
     Color bg;
@@ -77,7 +137,8 @@ class LoteValidacoesScreen extends ConsumerWidget {
     List<ValidacaoVistoria> vistorias,
     SigoThemeExtension sigo,
   ) {
-    if (vistorias.isEmpty) {
+    final resumo = calcularResumoQualidadeLote(vistorias);
+    if (resumo.status == LoteQualidadeStatus.semVistorias) {
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -100,10 +161,6 @@ class LoteValidacoesScreen extends ConsumerWidget {
       );
     }
 
-    final hasReprovada = vistorias.any((v) => v.isReprovado);
-    final hasReaberta = vistorias.any((v) => v.isReaberto);
-    final allAprovadas = vistorias.every((v) => v.isAprovado);
-
     Color cardBg;
     Color borderCol;
     IconData statusIcon;
@@ -111,36 +168,42 @@ class LoteValidacoesScreen extends ConsumerWidget {
     String title;
     String desc;
 
-    if (hasReprovada) {
-      cardBg = sigo.lotDelayedBg;
-      borderCol = sigo.lotDelayedInk.withValues(alpha: 0.35);
-      statusIcon = Icons.warning_amber_rounded;
-      iconCol = sigo.lotDelayedInk;
-      title = 'Atenção: Não-Conformidade Ativa no Lote';
-      desc =
-          'Existem vistorias reprovadas aguardando retrabalho e re-inspeção.';
-    } else if (hasReaberta) {
-      cardBg = sigo.lotPausedBg;
-      borderCol = sigo.lotPausedInk.withValues(alpha: 0.35);
-      statusIcon = Icons.sync_problem;
-      iconCol = sigo.lotPausedInk;
-      title = 'Re-inspeção em Andamento';
-      desc = 'O lote passou por retrabalho e está em processo de reavaliação.';
-    } else if (allAprovadas) {
-      cardBg = sigo.lotOnTimeBg;
-      borderCol = sigo.lotOnTimeInk.withValues(alpha: 0.35);
-      statusIcon = Icons.verified;
-      iconCol = sigo.lotOnTimeInk;
-      title = 'Qualidade Conforme (100% Aprovado)';
-      desc =
-          'Todas as disciplinas avaliadas foram aprovadas sem pendências técnicas.';
-    } else {
-      cardBg = sigo.infoBg;
-      borderCol = sigo.infoInk.withValues(alpha: 0.35);
-      statusIcon = Icons.assignment_turned_in;
-      iconCol = sigo.infoInk;
-      title = 'Vistorias em Preenchimento';
-      desc = 'Existem checklists de qualidade pendentes de finalização.';
+    switch (resumo.status) {
+      case LoteQualidadeStatus.reprovado:
+        cardBg = sigo.lotDelayedBg;
+        borderCol = sigo.lotDelayedInk.withValues(alpha: 0.35);
+        statusIcon = Icons.warning_amber_rounded;
+        iconCol = sigo.lotDelayedInk;
+        title = 'Atenção: Não-Conformidade Ativa no Lote';
+        desc =
+            'Existem vistorias reprovadas aguardando retrabalho e re-inspeção.';
+        break;
+      case LoteQualidadeStatus.reaberto:
+        cardBg = sigo.lotPausedBg;
+        borderCol = sigo.lotPausedInk.withValues(alpha: 0.35);
+        statusIcon = Icons.sync_problem;
+        iconCol = sigo.lotPausedInk;
+        title = 'Re-inspeção em Andamento';
+        desc = 'O lote passou por retrabalho e está em processo de reavaliação.';
+        break;
+      case LoteQualidadeStatus.aprovado:
+        cardBg = sigo.lotOnTimeBg;
+        borderCol = sigo.lotOnTimeInk.withValues(alpha: 0.35);
+        statusIcon = Icons.verified;
+        iconCol = sigo.lotOnTimeInk;
+        title = 'Qualidade Conforme (100% Aprovado)';
+        desc =
+            'Todas as disciplinas avaliadas foram aprovadas sem pendências técnicas.';
+        break;
+      case LoteQualidadeStatus.pendente:
+      case LoteQualidadeStatus.semVistorias:
+        cardBg = sigo.infoBg;
+        borderCol = sigo.infoInk.withValues(alpha: 0.35);
+        statusIcon = Icons.assignment_turned_in;
+        iconCol = sigo.infoInk;
+        title = 'Vistorias em Preenchimento';
+        desc = 'Existem checklists de qualidade pendentes de finalização.';
+        break;
     }
 
     return Container(
@@ -183,6 +246,34 @@ class LoteValidacoesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sigo = context.sigoTheme;
+    final hasGoRouter = SigoBreadcrumbs.maybeStateOf(context) != null;
+    final lote = ref.watch(watchLoteProvider(loteId)).value;
+    final loteLabel = (lote != null && lote.name.trim().isNotEmpty)
+        ? lote.name.trim()
+        : 'Lote: $loteId';
+    final isDev = ref.watch(trustedDevProvider).value == true;
+    final cm = ref.watch(construtoraPermissionProvider(construtoraId)).value;
+    final centralModules = normalizeRawModules(
+      cm?['modules'],
+      cm?['allowedModules'],
+    );
+    final obraMember = ref
+        .watch(
+          currentPermissionsProvider((
+            construtoraId: construtoraId,
+            obraId: obraId,
+          )),
+        )
+        .value;
+    final canLotes =
+        isDev ||
+        isConstrutoraAdminMember(cm) ||
+        (cm?['isActive'] == true && centralModules.contains('lotes')) ||
+        (obraMember != null &&
+            obraMember.isActive &&
+            (obraMember.isAdmin ||
+                obraMember.modules.map(normalizeModule).contains('lotes')));
+    final backRoute = _resolveBackRoute(canLotes: canLotes);
     final vistoriasAsync = ref.watch(
       loteVistoriasStreamProvider((
         construtoraId: construtoraId,
@@ -195,8 +286,7 @@ class LoteValidacoesScreen extends ConsumerWidget {
 
     return SigoLayout(
       title: 'Validação & Qualidade do Lote',
-      activeRoute:
-          '/construtoras/$construtoraId/obra/$obraId/lotes/$loteId/validacoes',
+      activeRoute: _activeRoute,
       actions: [
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
@@ -204,9 +294,7 @@ class LoteValidacoesScreen extends ConsumerWidget {
             foregroundColor: sigo.onAccent,
           ),
           onPressed: () {
-            context.go(
-              '/construtoras/$construtoraId/obra/$obraId/lotes/$loteId/validacoes/nova',
-            );
+            context.go(_novaValidacaoRoute);
           },
           icon: const Icon(Icons.playlist_add),
           label: const Text('Nova Vistoria'),
@@ -215,19 +303,25 @@ class LoteValidacoesScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (hasGoRouter) const SigoBreadcrumbs(),
           Row(
             children: [
               IconButton(
+                key: const Key('lote_validacoes_voltar_btn'),
                 icon: const Icon(Icons.arrow_back),
                 onPressed: () {
-                  context.go('/construtoras/$construtoraId/obra/$obraId');
+                  context.go(backRoute);
                 },
-                tooltip: 'Voltar aos Lotes',
+                tooltip: _isHierarchical
+                    ? (canLotes
+                          ? 'Voltar aos Detalhes do Lote'
+                          : 'Voltar às Validações da Obra')
+                    : 'Voltar ao Painel',
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Lote: $loteId',
+                  loteLabel,
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: sigo.inkPrimary,
@@ -285,9 +379,7 @@ class LoteValidacoesScreen extends ConsumerWidget {
                                   foregroundColor: sigo.onAccent,
                                 ),
                                 onPressed: () {
-                                  context.go(
-                                    '/construtoras/$construtoraId/obra/$obraId/lotes/$loteId/validacoes/nova',
-                                  );
+                                  context.go(_novaValidacaoRoute);
                                 },
                                 icon: const Icon(Icons.add_task),
                                 label: const Text('Iniciar Vistoria'),
@@ -329,7 +421,7 @@ class LoteValidacoesScreen extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(16),
                                 onTap: () {
                                   context.go(
-                                    '/construtoras/$construtoraId/obra/$obraId/lotes/$loteId/validacoes/${vistoria.id}',
+                                    _editarValidacaoRoute(vistoria.id),
                                   );
                                 },
                                 child: Padding(

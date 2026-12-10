@@ -13,9 +13,21 @@ class BreadcrumbSegment {
 class SigoBreadcrumbs extends StatelessWidget {
   const SigoBreadcrumbs({super.key});
 
+  static GoRouterState? maybeStateOf(BuildContext context) {
+    if (GoRouter.maybeOf(context) == null) return null;
+    try {
+      return GoRouterState.of(context);
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final state = GoRouterState.of(context);
+    final state = maybeStateOf(context);
+    if (state == null) {
+      return const SizedBox.shrink();
+    }
     final uri = state.uri;
     final pathSegments = uri.pathSegments;
 
@@ -37,7 +49,12 @@ class SigoBreadcrumbs extends StatelessWidget {
         }
       } else if (pathSegments[i] == 'obra') {
         if (i + 1 < pathSegments.length) {
-          segments.add(BreadcrumbSegment(label: 'Loteamento', url: currentUrl));
+          segments.add(
+            BreadcrumbSegment(
+              label: 'Loteamento',
+              url: '$currentUrl/${pathSegments[i + 1]}',
+            ),
+          );
         } else {
           segments.add(BreadcrumbSegment(label: 'Loteamentos'));
         }
@@ -55,7 +72,16 @@ class SigoBreadcrumbs extends StatelessWidget {
         }
       } else if (pathSegments[i] == 'lotes') {
         if (i + 1 < pathSegments.length) {
-          segments.add(BreadcrumbSegment(label: 'Lote', url: currentUrl));
+          final nextSeg = pathSegments[i + 1];
+          final String? loteUrl;
+          if (nextSeg == 'novo') {
+            loteUrl = currentUrl;
+          } else if (pathSegments.contains('loteamentos')) {
+            loteUrl = '$currentUrl/$nextSeg/detalhes';
+          } else {
+            loteUrl = null;
+          }
+          segments.add(BreadcrumbSegment(label: 'Lote', url: loteUrl));
         } else {
           segments.add(BreadcrumbSegment(label: 'Lotes'));
         }
@@ -70,6 +96,18 @@ class SigoBreadcrumbs extends StatelessWidget {
           segments.add(BreadcrumbSegment(label: 'Equipe', url: currentUrl));
         } else {
           segments.add(BreadcrumbSegment(label: 'Equipes'));
+        }
+      } else if (pathSegments[i] == 'validacoes') {
+        if (i + 1 < pathSegments.length) {
+          segments.add(BreadcrumbSegment(label: 'Validações', url: currentUrl));
+          final childSeg = pathSegments[i + 1];
+          segments.add(
+            BreadcrumbSegment(
+              label: childSeg == 'nova' ? 'Nova Vistoria' : 'Vistoria',
+            ),
+          );
+        } else {
+          segments.add(const BreadcrumbSegment(label: 'Validações'));
         }
       }
     }

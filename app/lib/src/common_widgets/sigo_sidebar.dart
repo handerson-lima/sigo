@@ -6,6 +6,7 @@ import '../core/contracts.dart';
 import '../features/authentication/data/auth_repository.dart';
 import '../features/authentication/data/user_repository.dart';
 import '../features/obras/presentation/current_permissions_provider.dart';
+import '../features/validacao/routing/validacao_routes.dart';
 import '../design_system/sigo_theme.dart';
 import 'sidebar_state.dart';
 
@@ -69,9 +70,10 @@ class SigoSidebar extends ConsumerWidget {
             construtoraMember['role'] == 'admin' ||
             construtoraMember['role'] == 'owner');
 
-    final construtoraModules = (construtoraMember?['modules'] as List? ?? [])
-        .map((m) => normalizeModule(m.toString()))
-        .toSet();
+    final construtoraModules = normalizeRawModules(
+      construtoraMember?['modules'],
+      construtoraMember?['allowedModules'],
+    ).toSet();
 
     final canRh =
         isDev ||
@@ -151,6 +153,14 @@ class SigoSidebar extends ConsumerWidget {
             construtoraMember['isActive'] == true &&
             (construtoraModules.contains('validacao') ||
                 construtoraModules.contains('qualidade')));
+
+    final canObraValidacao =
+        isDev ||
+        isConstrutoraAdmin ||
+        (obra != null &&
+            obra.isActive &&
+            (obra.isAdmin ||
+                obra.modules.map(normalizeModule).contains('validacao')));
 
     final canFornecedores =
         isDev ||
@@ -311,6 +321,20 @@ class SigoSidebar extends ConsumerWidget {
                               Scaffold.maybeOf(context)?.closeDrawer();
                               context.go(
                                 '/construtoras/$cId/obra/$oId/diarios',
+                              );
+                            },
+                          ),
+                        if (canObraValidacao)
+                          _NavItem(
+                            icon: Icons.rule,
+                            title: 'Validação & Qualidade',
+                            isActive:
+                                activeRoute.contains('/validacoes') &&
+                                !activeRoute.contains('/validacao/templates'),
+                            onTap: () {
+                              Scaffold.maybeOf(context)?.closeDrawer();
+                              context.go(
+                                ValidacaoPaths.obraValidacoesFor(cId!, oId!),
                               );
                             },
                           ),

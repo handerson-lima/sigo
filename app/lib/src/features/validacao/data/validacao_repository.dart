@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,6 +10,9 @@ import '../domain/validacao_template.dart';
 import '../domain/validacao_vistoria.dart';
 
 final validacaoRepositoryProvider = Provider<ValidacaoRepository>((ref) {
+  if (Firebase.apps.isEmpty) {
+    return ValidacaoRepository(null, null);
+  }
   return ValidacaoRepository(
     FirebaseFirestore.instance,
     FirebaseStorage.instance,
@@ -35,6 +39,16 @@ final loteVistoriasStreamProvider =
           .watchVistoriasLote(arg.construtoraId, arg.obraId, arg.loteId);
     });
 
+final obraVistoriasStreamProvider =
+    StreamProvider.family<
+      List<ValidacaoVistoria>,
+      ({String construtoraId, String obraId})
+    >((ref, arg) {
+      return ref
+          .watch(validacaoRepositoryProvider)
+          .watchVistoriasObra(arg.construtoraId, arg.obraId);
+    });
+
 final vistoriaDetailsFutureProvider =
     FutureProvider.family<
       ValidacaoVistoria?,
@@ -51,16 +65,18 @@ final vistoriaDetailsFutureProvider =
     });
 
 class ValidacaoRepository {
-  final FirebaseFirestore _firestore;
-  final FirebaseStorage _storage;
+  final FirebaseFirestore? _firestore;
+  final FirebaseStorage? _storage;
 
   ValidacaoRepository(this._firestore, [FirebaseStorage? storage])
-    : _storage = storage ?? FirebaseStorage.instance;
+    : _storage =
+          storage ??
+          (Firebase.apps.isEmpty ? null : FirebaseStorage.instance);
 
   // Coleção corporativa de templates
   CollectionReference<Map<String, dynamic>> _templatesRef(
     String construtoraId,
-  ) => _firestore
+  ) => _firestore!
       .collection('construtoras')
       .doc(construtoraId)
       .collection('validacao_templates');
@@ -70,7 +86,7 @@ class ValidacaoRepository {
     String construtoraId,
     String obraId,
     String loteId,
-  ) => _firestore
+  ) => _firestore!
       .collection('construtoras')
       .doc(construtoraId)
       .collection('obras')
@@ -85,9 +101,12 @@ class ValidacaoRepository {
     String construtoraId, {
     bool apenasAtivos = false,
   }) {
+    if (_firestore == null) return Stream.value(const <ValidacaoTemplate>[]);
+    final live = _liveWatchTemplates(construtoraId, apenasAtivos: apenasAtivos);
+    if (Firebase.apps.isEmpty) return live;
     return cachedList(
       'construtoras/$construtoraId/validacao_templates',
-      _liveWatchTemplates(construtoraId, apenasAtivos: apenasAtivos),
+      live,
       (item) => item.toMap(),
       (data) => ValidacaoTemplate.fromMap(
         Map<String, dynamic>.from(data),
@@ -120,6 +139,7 @@ class ValidacaoRepository {
     String construtoraId,
     String templateId,
   ) async {
+    if (_firestore == null) return null;
     final doc = await _templatesRef(construtoraId).doc(templateId).get();
     if (!doc.exists || doc.data() == null) return null;
     return ValidacaoTemplate.fromMap(doc.data()!, doc.id);
@@ -149,15 +169,54 @@ class ValidacaoRepository {
     String obraId,
     String loteId,
   ) {
+    if (_firestore == null) return Stream.value(const <ValidacaoVistoria>[]);
+    final live = _liveWatchVistorias(construtoraId, obraId, loteId);
+    if (Firebase.apps.isEmpty) return live;
     return cachedList(
       'construtoras/$construtoraId/obras/$obraId/lotes/$loteId/validacoes',
-      _liveWatchVistorias(construtoraId, obraId, loteId),
+      live,
       (item) => item.toMap(),
       (data) => ValidacaoVistoria.fromMap(
         Map<String, dynamic>.from(data),
         data['id'] as String?,
       ),
     );
+  }
+
+  Stream<List<ValidacaoVistoria>> watchVistoriasObra(
+    String construtoraId,
+    String obraId,
+  ) {
+    if (_firestore == null) return Stream.value(const <ValidacaoVistoria>[]);
+    final live = _liveWatchVistoriasObra(construtoraId, obraId);
+    if (Firebase.apps.isEmpty) return live;
+    return cachedList(
+      'construtoras/$construtoraId/obras/$obraId/validacoes_obra',
+      live,
+      (item) => item.toMap(),
+      (data) => ValidacaoVistoria.fromMap(
+        Map<String, dynamic>.from(data),
+        data['id'] as String?,
+      ),
+    );
+  }
+
+  Stream<List<ValidacaoVistoria>> _liveWatchVistoriasObra(
+    String construtoraId,
+    String obraId,
+  ) {
+    return _firestore!
+        .collectionGroup('validacoes')
+        .where('construtoraId', isEqualTo: construtoraId)
+        .where('obraId', isEqualTo: obraId)
+        .snapshots()
+        .map((snapshot) {
+          final list = snapshot.docs
+              .map((doc) => ValidacaoVistoria.fromMap(doc.data(), doc.id))
+              .toList();
+          list.sort((a, b) => b.dataVistoria.compareTo(a.dataVistoria));
+          return list;
+        });
   }
 
   Stream<List<ValidacaoVistoria>> _liveWatchVistorias(
@@ -182,6 +241,7 @@ class ValidacaoRepository {
     String loteId,
     String validacaoId,
   ) async {
+    if (_firestore == null) return null;
     final doc = await _vistoriasRef(
       construtoraId,
       obraId,
@@ -223,7 +283,11 @@ class ValidacaoRepository {
   }) async {
     final storagePath =
         'construtoras/$construtoraId/obras/$obraId/validacao/$loteId/$validacaoId/$fotoId.jpg';
-    final ref = _storage.ref().child(storagePath);
+    final storage = _storage;
+    if (storage == null) {
+      return 'gs://$storagePath';
+    }
+    final ref = storage.ref().child(storagePath);
 
     final metadata = SettableMetadata(
       contentType: 'image/jpeg',
