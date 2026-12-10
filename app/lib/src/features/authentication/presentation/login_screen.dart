@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../investidor/presentation/theme/investidor_theme.dart';
 import '../../investidor/presentation/widgets/investidor_portal_shell.dart';
 import '../../investidor/routing/investidor_routes.dart';
+import '../data/auth_repository.dart';
 import 'login_controller.dart';
 
 /// Perfil de acesso selecionado na tela de login unificada.
@@ -51,21 +52,61 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
+  String _formatAuthError(Object error) {
+    final msg = error.toString();
+    return msg.startsWith('Exception: ') ? msg.substring(11) : msg;
+  }
+
   void _submit() {
+    if (ref.read(loginControllerProvider).isLoading) return;
     if (_formKey.currentState!.validate()) {
+      ScaffoldMessenger.of(context).clearSnackBars();
       ref
           .read(loginControllerProvider.notifier)
           .signIn(_emailController.text.trim(), _passwordController.text);
     }
   }
 
+  Future<void> _openPasswordResetDialog() async {
+    final sentEmail = await showDialog<String>(
+      context: context,
+      builder: (_) => InvestidorThemeScope(
+        child: _PasswordResetDialog(
+          initialEmail: _emailController.text.trim(),
+        ),
+      ),
+    );
+    if (sentEmail == null || !mounted) return;
+    if (_emailController.text.trim().isEmpty) {
+      _emailController.text = sentEmail;
+    }
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        const SnackBar(
+          duration: Duration(seconds: 6),
+          content: Text(
+            'Se existir uma conta cadastrada para este e-mail, enviaremos as instruções de recuperação de senha.',
+          ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen<AsyncValue<void>>(loginControllerProvider, (_, next) {
-      if (next.hasError) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(next.error.toString())),
-        );
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      if (next.isLoading || next is AsyncData<void>) {
+        messenger.clearSnackBars();
+        return;
+      }
+      if (next case AsyncError(:final error)) {
+        messenger
+          ..clearSnackBars()
+          ..showSnackBar(
+            SnackBar(content: Text(_formatAuthError(error))),
+          );
       }
     });
 
@@ -440,7 +481,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             validator: (value) =>
                 value == null || value.isEmpty ? 'Campo obrigatório' : null,
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              key: const Key('login-forgot-password-button'),
+              onPressed: state.isLoading
+                  ? null
+                  : _openPasswordResetDialog,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                minimumSize: const Size(0, 36),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: const Text('Esqueci minha senha'),
+            ),
+          ),
+          const SizedBox(height: 16),
           SizedBox(
             height: 50,
             child: ElevatedButton(
@@ -532,6 +589,171 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         description: 'Operação contínua entre campo e escritório com fila de sincronização.',
       ),
     ];
+  }
+}
+
+class _PasswordResetDialog extends ConsumerStatefulWidget {
+  final String initialEmail;
+
+  const _PasswordResetDialog({required this.initialEmail});
+
+  @override
+  ConsumerState<_PasswordResetDialog> createState() =>
+      _PasswordResetDialogState();
+}
+
+class _PasswordResetDialogState extends ConsumerState<_PasswordResetDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _emailController;
+  bool _isSubmitting = false;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController = TextEditingController(text: widget.initialEmail);
+  }
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  String _formatAuthError(Object error) {
+    final msg = error.toString();
+    return msg.startsWith('Exception: ') ? msg.substring(11) : msg;
+  }
+
+  Future<void> _submit() async {
+    if (_isSubmitting) return;
+    if (!_formKey.currentState!.validate()) return;
+
+    final email = _emailController.text.trim();
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
+
+    try {
+      await ref.read(authRepositoryProvider).sendPasswordResetEmail(email);
+      if (mounted) {
+        Navigator.of(context).pop(email);
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          _errorMessage = _formatAuthError(error);
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final inv = context.investidorTheme;
+
+    return AlertDialog(
+      title: Row(
+        children: [
+          Icon(Icons.lock_reset_outlined, color: inv.accentPrimary),
+          const SizedBox(width: 10),
+          const Flexible(child: Text('Recuperar senha')),
+        ],
+      ),
+      content: SizedBox(
+        width: 400,
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Informe o e-mail da sua conta para receber o link de redefinição de senha.',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: inv.inkSecondary,
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                key: const Key('reset-password-email-field'),
+                controller: _emailController,
+                autofocus: true,
+                enabled: !_isSubmitting,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _isSubmitting ? null : _submit(),
+                decoration: const InputDecoration(
+                  labelText: 'E-mail',
+                  prefixIcon: Icon(Icons.email_outlined),
+                ),
+                validator: (value) {
+                  final trimmed = value?.trim() ?? '';
+                  if (trimmed.isEmpty) {
+                    return 'Informe seu e-mail.';
+                  }
+                  if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(trimmed)) {
+                    return 'Informe um e-mail válido.';
+                  }
+                  return null;
+                },
+              ),
+              if (_errorMessage != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: inv.dangerBg,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: inv.dangerInk.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Text(
+                    _errorMessage!,
+                    style: TextStyle(
+                      color: inv.dangerInk,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _isSubmitting ? null : () => Navigator.of(context).pop(),
+          child: const Text('Cancelar'),
+        ),
+        ElevatedButton(
+          key: const Key('reset-password-submit-button'),
+          onPressed: _isSubmitting ? null : _submit,
+          child: _isSubmitting
+              ? SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: inv.onAccent,
+                  ),
+                )
+              : const Text('Enviar link'),
+        ),
+      ],
+    );
   }
 }
 

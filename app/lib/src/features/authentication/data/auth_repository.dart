@@ -76,6 +76,26 @@ class AuthRepository {
     }
   }
 
+  /// Envia e-mail de recuperação de senha via Firebase Auth.
+  ///
+  /// Para evitar enumeração de contas cadastradas, `user-not-found` é
+  /// tratado silenciosamente como sucesso.
+  Future<void> sendPasswordResetEmail(String email) async {
+    final normalizedEmail = email.trim();
+    if (normalizedEmail.isEmpty ||
+        !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(normalizedEmail)) {
+      throw Exception('E-mail inválido.');
+    }
+    try {
+      await _firebaseAuth.sendPasswordResetEmail(email: normalizedEmail);
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'user-not-found') {
+        return;
+      }
+      throw Exception(_traduzirErroAuth(e));
+    }
+  }
+
   static String _traduzirErroAuth(FirebaseAuthException e) {
     switch (e.code) {
       case 'user-disabled':
@@ -86,6 +106,8 @@ class AuthRepository {
         return 'E-mail ou senha incorretos.';
       case 'invalid-email':
         return 'E-mail inválido.';
+      case 'missing-email':
+        return 'Informe seu e-mail.';
       case 'weak-password':
         return 'A nova senha é muito fraca. Utilize pelo menos 8 caracteres.';
       case 'requires-recent-login':

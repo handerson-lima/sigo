@@ -4,9 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/auth_repository.dart';
 
-final loginControllerProvider = AsyncNotifierProvider<LoginController, void>(
-  LoginController.new,
-);
+final loginControllerProvider =
+    AsyncNotifierProvider.autoDispose<LoginController, void>(
+      LoginController.new,
+    );
 
 class LoginController extends AsyncNotifier<void> {
   @override
@@ -15,11 +16,15 @@ class LoginController extends AsyncNotifier<void> {
   }
 
   Future<void> signIn(String email, String password) async {
+    if (state.isLoading) return;
+    state = const AsyncData(null);
     state = const AsyncLoading();
-    state = await AsyncValue.guard(
+    final result = await AsyncValue.guard(
       () => ref
           .read(authRepositoryProvider)
           .signInWithEmailAndPassword(email, password),
     );
+    if (!ref.mounted) return;
+    state = result;
   }
 }
