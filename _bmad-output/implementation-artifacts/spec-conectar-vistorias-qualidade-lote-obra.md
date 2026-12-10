@@ -2,7 +2,7 @@
 title: 'Conectar Vistorias de Qualidade nos Lotes e Painel Consolidado da Obra'
 type: 'feature'
 created: '2026-12-10'
-status: 'in-review'
+status: 'done'
 baseline_commit: 'd3977c3a2b9d548ece8411603a59d46bc3d9c616'
 route: 'dispatch'
 review_loop_iteration: 0
