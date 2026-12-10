@@ -480,3 +480,10 @@ Recorte: delta de correções (`git diff HEAD` restrito a `functions-python/`, `
 - source_spec: `/Users/usuario/obras/_bmad-output/implementation-artifacts/spec-gestao-usuarios-dev.md`
   summary: Replace `ListTile.trailing` `Row` badges with wrapping layout (`Wrap`) in `UsersListScreen`, avoid mutating `doc.data()` in `allUserMembershipsProvider`, and handle `auth/email-already-exists` in `adminCreateUser`.
   evidence: Pre-existing patterns in `users_list_screen.dart:42,582,668` and `functions/src/index.ts:304`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-minhas-construtoras-logo-e-painel-dev-mobile.md`
+  summary: Alinhar proporção entre o recorte 1:1 do upload de logo e o card 3:2 (`BoxFit.cover` vs `BoxFit.contain`) em `ConstrutorasListScreen` e `DevConstrutorasListScreen`.
+  evidence: Comportamento preexistente (`dev_construtoras_list_screen.dart:318` usa `CropAspectRatio(ratioX: 1, ratioY: 1)` enquanto `construtoras_list_screen.dart` usa `childAspectRatio: 3 / 2` com `BoxFit.cover`); não causado pela mudança e mantido para preservar o preenchimento visual atual das logos 3:2.
+- source_spec: `_bmad-output/implementation-artifacts/spec-minhas-construtoras-logo-e-painel-dev-mobile.md`
+  summary: Renderizar feedback de toque/hover/foco (`InkWell` / `Ink`) acima da imagem opaca nos cards de construtora em `ConstrutorasListScreen`.
+  evidence: Comportamento preexistente (`Card > InkWell > Stack > Image.network`), onde o ripple pintado no `Material` ancestral fica abaixo da imagem opaca; não introduzido pela alteração.
