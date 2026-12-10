@@ -55,10 +55,12 @@ class AccessGuard extends ConsumerWidget {
           !obra.isActive ||
           adminOnly && !obra.isAdmin ||
           module != null &&
-              !obra.isAdmin &&
-              !obra.modules
-                  .map(normalizeModule)
-                  .contains(normalizeModule(module!))) {
+              !SigoPermissionResolver.hasObraModule(
+                isDev: false,
+                cm: member,
+                obra: obra,
+                module: module!,
+              )) {
         return const AccessDeniedScreen();
       }
       return child;
@@ -152,8 +154,12 @@ class AccessGuard extends ConsumerWidget {
 
     if (admin) return child;
     if (adminOnly ||
-        module == 'financeiro' ||
-        module != null && !centralModules.contains(normalizeModule(module!))) {
+        (module != null &&
+            !SigoPermissionResolver.hasOrgModule(
+              isDev: false,
+              cm: member,
+              module: module!,
+            ))) {
       return const AccessDeniedScreen();
     }
     return child;

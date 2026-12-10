@@ -1,9 +1,14 @@
+import '../../../core/contracts.dart';
+
 class Membro {
   final String uid;
   final bool isAdmin;
   final bool isOwner;
   final String role;
   final String email;
+  final String displayName;
+  final bool isActive;
+  final List<String> modules;
 
   Membro({
     required this.uid,
@@ -11,6 +16,9 @@ class Membro {
     this.isOwner = false,
     this.role = 'operario',
     this.email = '',
+    this.displayName = '',
+    this.isActive = true,
+    this.modules = const [],
   });
 
   factory Membro.fromFirestore(Map<String, dynamic> data, String uid) {
@@ -26,6 +34,9 @@ class Membro {
       isOwner: isOwner,
       role: role,
       email: data['email'] as String? ?? '',
+      displayName: data['displayName'] as String? ?? '',
+      isActive: data['isActive'] != false,
+      modules: normalizeRawModules(data['modules'], data['allowedModules']),
     );
   }
 }

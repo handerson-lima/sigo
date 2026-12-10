@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../core/sigo_modules.dart';
 import '../../../design_system/sigo_theme.dart';
 import '../../authentication/data/user_repository.dart';
 import '../../obras/data/obra_members_repository.dart';
 import '../../obras/domain/obra.dart';
 import '../../obras/domain/obra_member.dart';
+import '../../permissoes/routing/permissoes_routes.dart';
 import '../data/membros_repository.dart';
 import '../domain/construtora_member.dart';
 import '../domain/membro.dart';
@@ -210,6 +213,24 @@ class MemberDetalheSheet extends ConsumerWidget {
                         foregroundColor: sigo.inkPrimary,
                         side: BorderSide(color: sigo.borderHairline),
                       ),
+                      onPressed: vinculo?.isActive == true
+                          ? () {
+                              Navigator.of(context).pop();
+                              context.go(
+                                PermissoesPaths.forConstrutora(
+                                  construtoraId,
+                                  uid: membro.uid,
+                                ),
+                              );
+                            }
+                          : null,
+                      child: const Text('Gerenciar permissões'),
+                    ),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: sigo.inkPrimary,
+                        side: BorderSide(color: sigo.borderHairline),
+                      ),
                       onPressed: vinculo != null
                           ? () => _mostrarTrocarCargoDialog(
                               context,
@@ -306,6 +327,37 @@ class MemberDetalheSheet extends ConsumerWidget {
                 color: sigo.inkSecondary,
               ),
             ),
+            const SizedBox(height: 8),
+            if (member.isOwner || member.isAdmin)
+              Text(
+                'Acesso na empresa: Total automático',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: sigo.infoInk,
+                  fontWeight: FontWeight.w600,
+                ),
+              )
+            else if (member.modules.isEmpty)
+              Text(
+                'Acesso na empresa: Nenhum módulo global',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: sigo.inkSecondary,
+                ),
+              )
+            else
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final mod in member.modules)
+                    Chip(
+                      visualDensity: VisualDensity.compact,
+                      label: Text(
+                        sigoModuleByKey(mod)?.shortLabel ?? mod,
+                        style: const TextStyle(fontSize: 11),
+                      ),
+                    ),
+                ],
+              ),
             if (!member.isActive) ...[
               const SizedBox(height: 8),
               Semantics(

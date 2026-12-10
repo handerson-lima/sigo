@@ -11,10 +11,41 @@ service firebase.storage {
   function investidorExists(uid) { return firestore.exists(/databases/(default)/documents/investidores/$(uid)); }
   function investidorConstrutora(uid) { return firestore.get(/databases/(default)/documents/investidores/$(uid)).data.get('construtora_id', ''); }
   function activeConstrutora(c) { return c is string && c != '' && firestore.exists(/databases/(default)/documents/construtoras/$(c)) && firestore.get(/databases/(default)/documents/construtoras/$(c)).data.get('isActive', true) == true; }
-  function construtoraInvestidorAdmin(c) { return c != '' && activeConstrutora(c) && (admin(c) || (cmExists(c) && activeUser() && cm(c).get('isActive', false) == true && cm(c).get('role', '') == 'gestor')); }
+  function construtoraInvestidorAdmin(c) { return c != '' && activeConstrutora(c) && (admin(c) || (cmExists(c) && activeUser() && cm(c).get('isActive', false) == true && (cm(c).get('role', '') == 'gestor' || 'investidores' in cm(c).get('modules', [])))); }
   function investidorAdmin(uid) { return dev() || (investidorExists(uid) && construtoraInvestidorAdmin(investidorConstrutora(uid))); }
   function approvedInvestidor(uid) { return signed() && activeUser() && request.auth.uid == uid && investidorExists(uid) && firestore.get(/databases/(default)/documents/investidores/$(uid)).data.get('status_aprovacao', '') == 'aprovado' && activeConstrutora(investidorConstrutora(uid)); }
-  function access(c,o) { return dev() || (cmExists(c) && activeUser() && cm(c).get('isActive',false) == true && (cm(c).get('isAdmin',false) == true || cm(c).get('isOwner',false) == true || (om(c,o).get('isActive',false) == true && (om(c,o).get('isAdmin',false) == true || om(c,o).get('isOwner',false) == true || 'diario' in om(c,o).get('modules',[]) || 'rdo' in om(c,o).get('modules',[]) || 'validacao' in om(c,o).get('modules',[]) || 'qualidade' in om(c,o).get('modules',[]) || 'epi' in om(c,o).get('modules',[]) || 'adm' in om(c,o).get('modules',[]) || 'financeiro' in om(c,o).get('modules',[]) || 'compras' in om(c,o).get('modules',[]) || 'almoxarifado' in om(c,o).get('modules',[]))))); }
+  function hasMod(list, m) {
+    return m in list
+      || (m == 'diario' && 'rdo' in list)
+      || (m == 'estoque' && 'almoxarifado' in list)
+      || (m == 'rh' && 'recursos_humanos' in list)
+      || (m == 'validacao' && 'qualidade' in list);
+  }
+  function access(c,o) {
+    return dev() || (
+      cmExists(c) && activeUser() && cm(c).get('isActive',false) == true && (
+        cm(c).get('isAdmin',false) == true || cm(c).get('isOwner',false) == true || cm(c).get('role','') in ['admin','owner'] || (
+          om(c,o).get('isActive',false) == true && (
+            om(c,o).get('isAdmin',false) == true || om(c,o).get('isOwner',false) == true || om(c,o).get('role','') in ['admin','owner']
+            || hasMod(om(c,o).get('modules',[]), 'diario')
+            || hasMod(om(c,o).get('modules',[]), 'validacao')
+            || hasMod(om(c,o).get('modules',[]), 'epi')
+            || hasMod(om(c,o).get('modules',[]), 'adm')
+            || hasMod(om(c,o).get('modules',[]), 'compras')
+            || hasMod(om(c,o).get('modules',[]), 'estoque')
+            || hasMod(om(c,o).get('modules',[]), 'rh')
+            || hasMod(cm(c).get('modules',[]), 'diario')
+            || hasMod(cm(c).get('modules',[]), 'validacao')
+            || hasMod(cm(c).get('modules',[]), 'epi')
+            || hasMod(cm(c).get('modules',[]), 'adm')
+            || hasMod(cm(c).get('modules',[]), 'compras')
+            || hasMod(cm(c).get('modules',[]), 'estoque')
+            || hasMod(cm(c).get('modules',[]), 'rh')
+          )
+        )
+      )
+    );
+  }
   match /construtoras/{c}/logos/{filename} {
    allow read: if true;
    allow create, update: if admin(c) && request.resource.size > 0 && request.resource.size <= 2 * 1024 * 1024 && request.resource.contentType.matches('image/(jpeg|png|webp)') && (request.resource.metadata == null || request.resource.metadata.keys().hasOnly([]));

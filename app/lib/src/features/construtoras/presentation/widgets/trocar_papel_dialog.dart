@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/contracts.dart';
+import '../../../../core/sigo_modules.dart';
 import '../../../../design_system/sigo_theme.dart';
 import '../../../obras/data/obra_members_repository.dart';
 import '../membros_providers.dart';
@@ -74,35 +76,46 @@ class _TrocarPapelDialogState extends ConsumerState<TrocarPapelDialog> {
     'admin': 'Admin do loteamento',
   };
 
-  static const Map<String, String> _moduleLabels = {
-    'diario': 'Diário de Loteamento',
-    'lotes': 'Lotes',
-    'estoque': 'Estoque',
+  static final Map<String, String> _moduleLabels = {
+    for (final mod in sigoObraModules)
+      mod.key: switch (mod.key) {
+        'diario' => 'Diário de Loteamento',
+        'lotes' => 'Lotes',
+        'estoque' => 'Estoque',
+        _ => mod.label,
+      },
   };
 
-  static const Map<String, String> _moduleSummaryLabels = {
-    'diario': 'Diário',
-    'lotes': 'Lotes',
-    'estoque': 'Estoque',
+  static final Map<String, String> _moduleSummaryLabels = {
+    for (final mod in sigoObraModules) mod.key: mod.shortLabel,
   };
+
+  static final List<String> _orderedModuleKeys = [
+    'diario',
+    'lotes',
+    'estoque',
+    for (final mod in sigoObraModules)
+      if (mod.key != 'diario' && mod.key != 'lotes' && mod.key != 'estoque')
+        mod.key,
+  ];
 
   @override
   void initState() {
     super.initState();
     _selectedRole = widget.isAdminAtual ? 'admin' : 'operario';
+    final normalizedAtuais = widget.modulesAtuais.map(normalizeModule).toSet();
     _modules = {
-      'diario': widget.modulesAtuais.contains('diario'),
-      'lotes': widget.modulesAtuais.contains('lotes'),
-      'estoque': widget.modulesAtuais.contains('estoque'),
+      for (final mod in sigoObraModules)
+        mod.key: normalizedAtuais.contains(mod.key),
     };
   }
 
   String get _rotuloPapel => _roleLabels[_selectedRole] ?? 'Operário';
 
   String _gerarResumo() {
-    final selecionados = _modules.entries
-        .where((e) => e.value)
-        .map((e) => _moduleSummaryLabels[e.key] ?? e.key)
+    final selecionados = _orderedModuleKeys
+        .where((key) => _modules[key] == true)
+        .map((key) => _moduleSummaryLabels[key] ?? key)
         .toList();
     final modulosTexto = selecionados.isEmpty
         ? 'nenhum módulo'
@@ -207,7 +220,7 @@ class _TrocarPapelDialogState extends ConsumerState<TrocarPapelDialog> {
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: 480,
-          maxHeight: MediaQuery.sizeOf(context).height * 0.85,
+          maxHeight: MediaQuery.sizeOf(context).height * 0.92,
         ),
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -290,20 +303,57 @@ class _TrocarPapelDialogState extends ConsumerState<TrocarPapelDialog> {
                   color: sigo.inkPrimary,
                 ),
               ),
-              _buildModuleChip(
-                sigo,
-                chipKey: TrocarPapelDialog.moduloDiarioKey,
-                moduleKey: 'diario',
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  _buildModuleChip(
+                    sigo,
+                    chipKey: TrocarPapelDialog.moduloDiarioKey,
+                    moduleKey: 'diario',
+                  ),
+                  _buildModuleChip(
+                    sigo,
+                    chipKey: TrocarPapelDialog.moduloLotesKey,
+                    moduleKey: 'lotes',
+                  ),
+                  _buildModuleChip(
+                    sigo,
+                    chipKey: TrocarPapelDialog.moduloEstoqueKey,
+                    moduleKey: 'estoque',
+                  ),
+                ],
               ),
-              _buildModuleChip(
-                sigo,
-                chipKey: TrocarPapelDialog.moduloLotesKey,
-                moduleKey: 'lotes',
-              ),
-              _buildModuleChip(
-                sigo,
-                chipKey: TrocarPapelDialog.moduloEstoqueKey,
-                moduleKey: 'estoque',
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(bottom: 8),
+                title: Text(
+                  'Mais módulos',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: sigo.inkSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        for (final key in _orderedModuleKeys.where(
+                          (k) => k != 'diario' && k != 'lotes' && k != 'estoque',
+                        ))
+                          _buildModuleChip(
+                            sigo,
+                            chipKey: Key('modulo-$key'),
+                            moduleKey: key,
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 8),
 

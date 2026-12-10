@@ -10,10 +10,63 @@ import '../../authentication/data/user_repository.dart';
 import '../../loteamentos/data/loteamento_repository.dart';
 import '../../loteamentos/domain/loteamento.dart';
 import '../../../core/contracts.dart';
+import '../../../core/sigo_modules.dart';
 import '../domain/obra_member.dart';
 
 typedef ObraScope = ({String construtoraId, String obraId});
 typedef LoteamentoScope = ({String construtoraId, String loteamentoId});
+
+/// Resolvedor único de permissões (Organização + Obra) alinhado às Security Rules.
+class SigoPermissionResolver {
+  const SigoPermissionResolver._();
+
+  /// Verifica se o membro tem acesso a um módulo no escopo da organização/construtora.
+  static bool hasOrgModule({
+    required bool isDev,
+    required Map<String, dynamic>? cm,
+    required String module,
+  }) {
+    if (isDev) return true;
+    if (cm == null || cm['isActive'] != true) return false;
+    if (isConstrutoraAdminMember(cm)) return true;
+    final normalized = normalizeModule(module);
+    if (normalized == 'investidores' && cm['role'] == 'gestor') {
+      return true;
+    }
+    final orgModules = normalizeRawModules(
+      cm['modules'],
+      cm['allowedModules'],
+    );
+    return orgModules.contains(normalized);
+  }
+
+  /// Verifica se o membro tem acesso a um módulo no escopo de uma obra/loteamento.
+  ///
+  /// Modelo híbrido: módulo concedido na Organização (`cm`) herda automaticamente
+  /// para qualquer obra em que o membro possua vínculo ativo (`obra`), além dos
+  /// módulos concedidos especificamente na obra (`obra.modules`).
+  static bool hasObraModule({
+    required bool isDev,
+    required Map<String, dynamic>? cm,
+    required ObraMember? obra,
+    required String module,
+    Map<String, dynamic>? obraDoc,
+  }) {
+    if (isDev) return true;
+    if (cm == null || cm['isActive'] != true) return false;
+    if (obraDoc != null && obraDoc['isActive'] == false) return false;
+    if (obra == null || !obra.isActive) return false;
+    if (isConstrutoraAdminMember(cm) || obra.isAdmin) return true;
+    final normalized = normalizeModule(module);
+    final obraModules = obra.modules.map(normalizeModule);
+    if (obraModules.contains(normalized)) return true;
+    final orgModules = normalizeRawModules(
+      cm['modules'],
+      cm['allowedModules'],
+    );
+    return orgModules.contains(normalized);
+  }
+}
 
 /// Verifica se o vínculo em `construtora_members` concede papel administrativo global.
 bool isConstrutoraAdminMember(Map<String, dynamic>? cm) {
@@ -59,7 +112,7 @@ final currentPermissionsProvider = StreamProvider.autoDispose
             userId: user.uid,
             isAdmin: true,
             isActive: true,
-            modules: ['diario', 'lotes', 'estoque'],
+            modules: sigoObraModuleKeys,
             joinedAt: DateTime(2000),
           ),
         );
@@ -81,7 +134,7 @@ final currentPermissionsProvider = StreamProvider.autoDispose
             userId: user.uid,
             isAdmin: true,
             isActive: true,
-            modules: ['diario', 'lotes', 'estoque'],
+            modules: sigoObraModuleKeys,
             joinedAt: DateTime(2000),
           ),
         );

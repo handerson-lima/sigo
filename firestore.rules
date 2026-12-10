@@ -17,16 +17,29 @@ service cloud.firestore {
    }
    function obraMember(c,o) { return member(c) && omExists(c,o) && om(c,o).get('isActive', false) == true && activeObra(c,o); }
    function obraAdmin(c,o) { return admin(c) || (obraMember(c,o) && (om(c,o).get('isAdmin',false) == true || om(c,o).get('isOwner',false) == true || om(c,o).get('role', '') == 'admin' || om(c,o).get('role', '') == 'owner')); }
-   function module(c,o,m) { return obraAdmin(c,o) || (obraMember(c,o) && (m in om(c,o).get('modules',[]) || m == 'diario' && 'rdo' in om(c,o).get('modules',[]) || m == 'estoque' && 'almoxarifado' in om(c,o).get('modules',[]) || m == 'validacao' && 'qualidade' in om(c,o).get('modules',[]) || m == 'adm' && 'financeiro' in om(c,o).get('modules',[]))); }
-   function stock(c) { return admin(c) || (member(c) && ('estoque' in cm(c).get('modules',[]) || 'almoxarifado' in cm(c).get('modules',[]))); }
-   function rh(c) { return admin(c) || (member(c) && ('rh' in cm(c).get('modules',[]) || 'recursos_humanos' in cm(c).get('modules',[]))); }
-   function epi(c) { return admin(c) || (member(c) && ('epi' in cm(c).get('modules',[]))); }
-   function validacao(c) { return admin(c) || (member(c) && ('validacao' in cm(c).get('modules',[]) || 'qualidade' in cm(c).get('modules',[]))); }
-   function adm(c) { return admin(c) || (member(c) && ('adm' in cm(c).get('modules',[]) || 'financeiro' in cm(c).get('modules',[]))); }
+   function hasModuleInList(list, m) {
+     return list is list && (
+       m in list
+       || (m == 'diario' && 'rdo' in list)
+       || (m == 'estoque' && 'almoxarifado' in list)
+       || (m == 'rh' && 'recursos_humanos' in list)
+       || (m == 'validacao' && 'qualidade' in list)
+     );
+   }
+   function cmHas(c, m) { return member(c) && hasModuleInList(cm(c).get('modules', []), m); }
+   function module(c,o,m) { return obraAdmin(c,o) || (obraMember(c,o) && (hasModuleInList(om(c,o).get('modules', []), m) || cmHas(c, m))); }
+   function stock(c) { return admin(c) || cmHas(c, 'estoque'); }
+   function rh(c) { return admin(c) || cmHas(c, 'rh'); }
+   function epi(c) { return admin(c) || cmHas(c, 'epi'); }
+   function validacao(c) { return admin(c) || cmHas(c, 'validacao'); }
+   function adm(c) { return admin(c) || cmHas(c, 'adm'); }
+   function financeiro(c) { return admin(c) || cmHas(c, 'financeiro'); }
+   function fornecedores(c) { return admin(c) || cmHas(c, 'fornecedores') || stock(c) || adm(c); }
    function investidorAdmin(c) {
      return c is string && c.size() > 0 && (
        dev() ||
        admin(c) ||
+       cmHas(c, 'investidores') ||
        (member(c) && cm(c).get('role', '') == 'gestor')
      );
    }
@@ -131,13 +144,13 @@ match /construtoras/{c} {
    }
    match /fornecedores/{fId} {
     allow read: if member(c);
-    allow create: if (admin(c) || stock(c) || adm(c))
+    allow create: if fornecedores(c)
       && request.resource.data.id == fId
       && request.resource.data.construtoraId == c
       && request.resource.data.documento is string
       && (request.resource.data.documento.size() == 11 || request.resource.data.documento.size() == 14)
       && request.resource.data.status in ['ativo', 'inativo'];
-    allow update: if (admin(c) || stock(c) || adm(c))
+    allow update: if fornecedores(c)
       && request.resource.data.id == fId
       && request.resource.data.construtoraId == c
       && request.resource.data.documento == resource.data.documento
@@ -152,8 +165,8 @@ match /construtoras/{c} {
     match /movimentacoes/{id} { allow read: if stock(c); allow write: if dev(); }
    }
    match /despesas/{id} {
-    allow read: if admin(c);
-    allow create: if admin(c) && request.resource.data.keys().hasOnly(['id','construtoraId','obraId','descricao','valor','valorEmCentavos','dataVencimento','dataPagamento','status','categoria','responsavelId','createdAt','schemaVersion']) && request.resource.data.id == id && request.resource.data.construtoraId == c && request.resource.data.responsavelId == request.auth.uid && request.resource.data.status == 'pendente' && request.resource.data.dataPagamento == null && request.resource.data.valorEmCentavos is int && request.resource.data.valorEmCentavos > 0 && request.resource.data.valorEmCentavos <= 9007199254740991 && request.resource.data.valor == request.resource.data.valorEmCentavos / 100.0 && request.resource.data.schemaVersion == 2 && request.resource.data.dataVencimento is string && request.resource.data.dataVencimento.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && (request.resource.data.obraId == null || exists(/databases/$(database)/documents/construtoras/$(c)/obras/$(request.resource.data.obraId)));
+    allow read: if financeiro(c);
+    allow create: if financeiro(c) && request.resource.data.keys().hasOnly(['id','construtoraId','obraId','descricao','valor','valorEmCentavos','dataVencimento','dataPagamento','status','categoria','responsavelId','createdAt','schemaVersion']) && request.resource.data.id == id && request.resource.data.construtoraId == c && request.resource.data.responsavelId == request.auth.uid && request.resource.data.status == 'pendente' && request.resource.data.dataPagamento == null && request.resource.data.valorEmCentavos is int && request.resource.data.valorEmCentavos > 0 && request.resource.data.valorEmCentavos <= 9007199254740991 && request.resource.data.valor == request.resource.data.valorEmCentavos / 100.0 && request.resource.data.schemaVersion == 2 && request.resource.data.dataVencimento is string && request.resource.data.dataVencimento.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && (request.resource.data.obraId == null || exists(/databases/$(database)/documents/construtoras/$(c)/obras/$(request.resource.data.obraId)));
     allow update, delete: if dev();
    }
    match /obras/{o} {
@@ -187,25 +200,25 @@ match /construtoras/{c} {
      }
      match /resumo_custos/{doc} {
       allow read: if admin(c) || obraMember(c,o);
-      allow create, update: if (admin(c) || obraAdmin(c,o) || module(c,o,'adm') || adm(c) || module(c,o,'financeiro') || module(c,o,'rh') || module(c,o,'almoxarifado'));
+      allow create, update: if (admin(c) || obraAdmin(c,o) || module(c,o,'adm') || adm(c) || module(c,o,'financeiro') || module(c,o,'rh') || module(c,o,'almoxarifado') || module(c,o,'custos_360'));
       allow delete: if dev();
      }
     }
     match /resumo_custos/{doc} {
      allow read: if admin(c) || obraMember(c,o);
-     allow create, update: if (admin(c) || obraAdmin(c,o) || module(c,o,'adm') || adm(c) || module(c,o,'financeiro') || module(c,o,'rh') || module(c,o,'almoxarifado'));
+     allow create, update: if (admin(c) || obraAdmin(c,o) || module(c,o,'adm') || adm(c) || module(c,o,'financeiro') || module(c,o,'rh') || module(c,o,'almoxarifado') || module(c,o,'custos_360'));
      allow delete: if dev();
     }
     match /compras/{compraId} {
      allow read: if admin(c) || obraMember(c,o);
-     allow create: if (admin(c) || obraAdmin(c,o) || module(c,o,'compras') || module(c,o,'almoxarifado') || module(c,o,'adm') || adm(c))
+     allow create: if (admin(c) || obraAdmin(c,o) || module(c,o,'compras') || module(c,o,'estoque') || module(c,o,'adm') || adm(c))
        && request.resource.data.id == compraId
        && request.resource.data.construtoraId == c
        && request.resource.data.obraId == o
        && request.resource.data.totalCompraCents is int
        && request.resource.data.totalCompraCents > 0
        && request.resource.data.status in ['aberto', 'parcial', 'pago', 'cancelado'];
-     allow update: if (admin(c) || obraAdmin(c,o) || module(c,o,'compras') || module(c,o,'almoxarifado') || module(c,o,'adm') || adm(c))
+     allow update: if (admin(c) || obraAdmin(c,o) || module(c,o,'compras') || module(c,o,'estoque') || module(c,o,'adm') || adm(c))
        && request.resource.data.id == compraId
        && request.resource.data.construtoraId == c
        && request.resource.data.obraId == o

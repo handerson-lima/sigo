@@ -933,4 +933,113 @@ void main() {
       },
     );
   });
+
+  group('Modelo híbrido e novos módulos delegáveis', () {
+    testWidgets(
+      'módulo na organização herda automaticamente em obra vinculada ativa',
+      (tester) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              trustedDevProvider.overrideWith((ref) => Stream.value(false)),
+              construtoraPermissionProvider('c1').overrideWith(
+                (ref) => Stream.value({
+                  'isActive': true,
+                  'isAdmin': false,
+                  'modules': ['diario'],
+                }),
+              ),
+              currentPermissionsProvider((construtoraId: 'c1', obraId: 'o1'))
+                  .overrideWith(
+                    (ref) => Stream.value(
+                      ObraMember(
+                        userId: 'u1',
+                        isActive: true,
+                        isAdmin: false,
+                        modules: const ['lotes'],
+                        joinedAt: DateTime(2026),
+                      ),
+                    ),
+                  ),
+            ],
+            child: const MaterialApp(
+              home: AccessGuard(
+                construtoraId: 'c1',
+                obraId: 'o1',
+                module: 'diario',
+                child: Text('diario herdado'),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('diario herdado'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'módulo financeiro, investidores e fornecedores podem ser concedidos a não-admin',
+      (tester) async {
+        for (final mod in ['financeiro', 'investidores', 'fornecedores']) {
+          await tester.pumpWidget(
+            ProviderScope(
+              key: ValueKey(mod),
+              overrides: [
+                trustedDevProvider.overrideWith((ref) => Stream.value(false)),
+                construtoraPermissionProvider('c1').overrideWith(
+                  (ref) => Stream.value({
+                    'isActive': true,
+                    'isAdmin': false,
+                    'modules': [mod],
+                  }),
+                ),
+              ],
+              child: MaterialApp(
+                home: AccessGuard(
+                  construtoraId: 'c1',
+                  module: mod,
+                  child: Text('acesso $mod'),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('acesso $mod'), findsOneWidget);
+        }
+      },
+    );
+
+    testWidgets(
+      'módulo na organização não libera obra sem vínculo ativo na obra',
+      (tester) async {
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              trustedDevProvider.overrideWith((ref) => Stream.value(false)),
+              construtoraPermissionProvider('c1').overrideWith(
+                (ref) => Stream.value({
+                  'isActive': true,
+                  'isAdmin': false,
+                  'modules': ['diario'],
+                }),
+              ),
+              currentPermissionsProvider((construtoraId: 'c1', obraId: 'o1'))
+                  .overrideWith((ref) => Stream.value(null)),
+            ],
+            child: const MaterialApp(
+              home: AccessGuard(
+                construtoraId: 'c1',
+                obraId: 'o1',
+                module: 'diario',
+                child: Text('vazamento sem vinculo'),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('vazamento sem vinculo'), findsNothing);
+        expect(find.text('Acesso Negado'), findsOneWidget);
+      },
+    );
+  });
 }

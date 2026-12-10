@@ -1,5 +1,5 @@
 import {randomBytes} from 'crypto';
-import {active, id} from './contracts';
+import {active, id, moduleName} from './contracts';
 
 export interface PublicConstrutoraItem {
   id: string;
@@ -47,7 +47,15 @@ export function isInvestidorAdminAuthority(a: {
   admin: boolean;
   cm?: Record<string, any>;
 }): boolean {
-  return a.dev || a.admin || (active(a.cm) && a.cm?.role === 'gestor');
+  const cmModules = Array.isArray(a.cm?.modules)
+    ? a.cm!.modules.map(moduleName)
+    : [];
+  return (
+    a.dev ||
+    a.admin ||
+    (active(a.cm) &&
+      (a.cm?.role === 'gestor' || cmModules.includes('investidores')))
+  );
 }
 
 export function generateTemporaryPassword(length = 12): string {

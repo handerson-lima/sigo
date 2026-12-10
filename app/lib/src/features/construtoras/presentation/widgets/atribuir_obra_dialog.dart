@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/sigo_modules.dart';
 import '../../../../design_system/sigo_theme.dart';
 import '../../../obras/data/obra_members_repository.dart';
 import '../../../obras/domain/obra.dart';
@@ -44,22 +45,31 @@ class _AtribuirObraDialogState extends ConsumerState<AtribuirObraDialog> {
   String? _errorMessage;
 
   final Map<String, bool> _modules = {
-    'diario': true,
-    'lotes': false,
-    'estoque': false,
+    for (final mod in sigoObraModules) mod.key: mod.key == 'diario',
   };
 
-  static const Map<String, String> _moduleLabels = {
-    'diario': 'Diário de Loteamento',
-    'lotes': 'Lotes',
-    'estoque': 'Estoque',
+  static final Map<String, String> _moduleLabels = {
+    for (final mod in sigoObraModules)
+      mod.key: switch (mod.key) {
+        'diario' => 'Diário de Loteamento',
+        'lotes' => 'Lotes',
+        'estoque' => 'Estoque',
+        _ => mod.label,
+      },
   };
 
-  static const Map<String, String> _moduleSummaryLabels = {
-    'diario': 'Diário',
-    'lotes': 'Lotes',
-    'estoque': 'Estoque',
+  static final Map<String, String> _moduleSummaryLabels = {
+    for (final mod in sigoObraModules) mod.key: mod.shortLabel,
   };
+
+  static final List<String> _orderedModuleKeys = [
+    'diario',
+    'lotes',
+    'estoque',
+    for (final mod in sigoObraModules)
+      if (mod.key != 'diario' && mod.key != 'lotes' && mod.key != 'estoque')
+        mod.key,
+  ];
 
   static const Map<String, String> _roleLabels = {
     'operario': 'Operário',
@@ -90,9 +100,9 @@ class _AtribuirObraDialogState extends ConsumerState<AtribuirObraDialog> {
         ? obra.name
         : 'Loteamento ${obra.id}';
 
-    final selecionados = _modules.entries
-        .where((e) => e.value)
-        .map((e) => _moduleSummaryLabels[e.key] ?? e.key)
+    final selecionados = _orderedModuleKeys
+        .where((key) => _modules[key] == true)
+        .map((key) => _moduleSummaryLabels[key] ?? key)
         .toList();
 
     final modulosTexto = selecionados.isEmpty
@@ -357,7 +367,7 @@ class _AtribuirObraDialogState extends ConsumerState<AtribuirObraDialog> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  ..._modules.keys.map((modKey) {
+                  ...['diario', 'lotes', 'estoque'].map((modKey) {
                     final label = _moduleLabels[modKey] ?? modKey;
                     final isChecked = _modules[modKey] ?? false;
                     return CheckboxListTile(
@@ -375,6 +385,35 @@ class _AtribuirObraDialogState extends ConsumerState<AtribuirObraDialog> {
                             },
                     );
                   }),
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    childrenPadding: EdgeInsets.zero,
+                    title: Text(
+                      'Outros módulos do loteamento',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    children: [
+                      for (final modKey in _orderedModuleKeys.where(
+                        (k) => k != 'diario' && k != 'lotes' && k != 'estoque',
+                      ))
+                        CheckboxListTile(
+                          dense: true,
+                          visualDensity: VisualDensity.compact,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(_moduleLabels[modKey] ?? modKey),
+                          value: _modules[modKey] ?? false,
+                          onChanged: _isSubmitting
+                              ? null
+                              : (bool? val) {
+                                  setState(() {
+                                    _modules[modKey] = val ?? false;
+                                  });
+                                },
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   Container(
                     padding: const EdgeInsets.all(10),

@@ -24,6 +24,7 @@ List<RouteBase> get fornecedoresRoutes => [
       final cId = state.pathParameters['cId']!;
       return AccessGuard(
         construtoraId: cId,
+        module: 'fornecedores',
         child: FornecedoresListScreen(construtoraId: cId),
       );
     },
@@ -34,6 +35,7 @@ List<RouteBase> get fornecedoresRoutes => [
       final cId = state.pathParameters['cId']!;
       return AccessGuard(
         construtoraId: cId,
+        module: 'fornecedores',
         child: FornecedorFormScreen(construtoraId: cId),
       );
     },
@@ -45,6 +47,7 @@ List<RouteBase> get fornecedoresRoutes => [
       final fornecedorId = state.pathParameters['fornecedorId']!;
       return AccessGuard(
         construtoraId: cId,
+        module: 'fornecedores',
         child: FornecedorFormScreen(
           construtoraId: cId,
           fornecedorId: fornecedorId,

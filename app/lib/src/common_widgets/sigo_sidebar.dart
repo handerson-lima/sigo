@@ -70,112 +70,145 @@ class SigoSidebar extends ConsumerWidget {
             construtoraMember['role'] == 'admin' ||
             construtoraMember['role'] == 'owner');
 
-    final construtoraModules = normalizeRawModules(
-      construtoraMember?['modules'],
-      construtoraMember?['allowedModules'],
-    ).toSet();
-
-    final canRh =
-        isDev ||
-        (obra != null &&
-            obra.isActive &&
-            (obra.isAdmin ||
-                obra.modules.map(normalizeModule).contains('rh') ||
-                obra.modules
-                    .map(normalizeModule)
-                    .contains('recursos_humanos'))) ||
-        isConstrutoraAdmin ||
-        (construtoraMember != null &&
-            construtoraMember['isActive'] == true &&
-            (construtoraModules.contains('rh') ||
-                construtoraModules.contains('recursos_humanos')));
-
-    final canEstoque =
-        isDev ||
-        (obra != null &&
-            obra.isActive &&
-            (obra.isAdmin ||
-                obra.modules.map(normalizeModule).contains('estoque') ||
-                obra.modules.map(normalizeModule).contains('almoxarifado'))) ||
-        isConstrutoraAdmin ||
-        (construtoraMember != null &&
-            construtoraMember['isActive'] == true &&
-            (construtoraModules.contains('estoque') ||
-                construtoraModules.contains('almoxarifado')));
-
-    final canFinanceiro =
-        isDev ||
-        (obra != null && obra.isActive && obra.isAdmin) ||
-        isConstrutoraAdmin;
+    final canOrgRh = SigoPermissionResolver.hasOrgModule(
+      isDev: isDev,
+      cm: construtoraMember,
+      module: 'rh',
+    );
+    final canOrgEstoque = SigoPermissionResolver.hasOrgModule(
+      isDev: isDev,
+      cm: construtoraMember,
+      module: 'estoque',
+    );
+    final canOrgEpi = SigoPermissionResolver.hasOrgModule(
+      isDev: isDev,
+      cm: construtoraMember,
+      module: 'epi',
+    );
+    final canOrgValidacao = SigoPermissionResolver.hasOrgModule(
+      isDev: isDev,
+      cm: construtoraMember,
+      module: 'validacao',
+    );
+    final canOrgLotes = SigoPermissionResolver.hasOrgModule(
+      isDev: isDev,
+      cm: construtoraMember,
+      module: 'lotes',
+    );
+    final canFinanceiro = SigoPermissionResolver.hasOrgModule(
+      isDev: isDev,
+      cm: construtoraMember,
+      module: 'financeiro',
+    );
+    final canFornecedores = SigoPermissionResolver.hasOrgModule(
+      isDev: isDev,
+      cm: construtoraMember,
+      module: 'fornecedores',
+    );
+    final canInvestidores = SigoPermissionResolver.hasOrgModule(
+      isDev: isDev,
+      cm: construtoraMember,
+      module: 'investidores',
+    );
 
     final canMembros = isDev || isConstrutoraAdmin;
 
-    final canAdm =
-        isDev ||
+    final canObraLotes =
+        canOrgLotes ||
         (obra != null &&
             obra.isActive &&
             (obra.isAdmin ||
-                obra.modules.map(normalizeModule).contains('adm') ||
-                obra.modules.map(normalizeModule).contains('financeiro')));
-
-    final canCompras =
-        isDev ||
+                obra.modules.map(normalizeModule).contains('lotes'))) ||
+        SigoPermissionResolver.hasObraModule(
+          isDev: isDev,
+          cm: construtoraMember,
+          obra: obra,
+          module: 'lotes',
+        );
+    final canObraDiario =
         (obra != null &&
             obra.isActive &&
             (obra.isAdmin ||
-                obra.modules.map(normalizeModule).contains('compras') ||
-                obra.modules.map(normalizeModule).contains('almoxarifado') ||
-                obra.modules.map(normalizeModule).contains('estoque') ||
-                obra.modules.map(normalizeModule).contains('adm') ||
-                obra.modules.map(normalizeModule).contains('financeiro')));
-
-    final canEpi =
-        isDev ||
-        (obra != null &&
-            obra.isActive &&
-            (obra.isAdmin ||
-                obra.modules.map(normalizeModule).contains('epi') ||
-                obra.modules.map(normalizeModule).contains('rh')));
-
-    final canEpiCatalogo =
-        isDev ||
-        isConstrutoraAdmin ||
-        (construtoraMember != null &&
-            construtoraMember['isActive'] == true &&
-            (construtoraModules.contains('epi') ||
-                construtoraModules.contains('rh') ||
-                construtoraModules.contains('seguranca')));
-
-    final canValidacao =
-        isDev ||
-        isConstrutoraAdmin ||
-        (construtoraMember != null &&
-            construtoraMember['isActive'] == true &&
-            (construtoraModules.contains('validacao') ||
-                construtoraModules.contains('qualidade')));
-
+                obra.modules.map(normalizeModule).contains('diario'))) ||
+        SigoPermissionResolver.hasObraModule(
+          isDev: isDev,
+          cm: construtoraMember,
+          obra: obra,
+          module: 'diario',
+        );
     final canObraValidacao =
         isDev ||
         isConstrutoraAdmin ||
         (obra != null &&
             obra.isActive &&
             (obra.isAdmin ||
-                obra.modules.map(normalizeModule).contains('validacao')));
+                obra.modules.map(normalizeModule).contains('validacao'))) ||
+        SigoPermissionResolver.hasObraModule(
+          isDev: isDev,
+          cm: construtoraMember,
+          obra: obra,
+          module: 'validacao',
+        );
+    final canObraRh =
+        (obra != null &&
+            obra.isActive &&
+            (obra.isAdmin ||
+                obra.modules.map(normalizeModule).contains('rh'))) ||
+        SigoPermissionResolver.hasObraModule(
+          isDev: isDev,
+          cm: construtoraMember,
+          obra: obra,
+          module: 'rh',
+        );
+    final canObraEpi =
+        (obra != null &&
+            obra.isActive &&
+            (obra.isAdmin ||
+                obra.modules.map(normalizeModule).contains('epi'))) ||
+        SigoPermissionResolver.hasObraModule(
+          isDev: isDev,
+          cm: construtoraMember,
+          obra: obra,
+          module: 'epi',
+        );
+    final canObraAdm =
+        (obra != null &&
+            obra.isActive &&
+            (obra.isAdmin ||
+                obra.modules.map(normalizeModule).contains('adm'))) ||
+        SigoPermissionResolver.hasObraModule(
+          isDev: isDev,
+          cm: construtoraMember,
+          obra: obra,
+          module: 'adm',
+        );
+    final canObraCompras =
+        (obra != null &&
+            obra.isActive &&
+            (obra.isAdmin ||
+                obra.modules.map(normalizeModule).contains('compras'))) ||
+        SigoPermissionResolver.hasObraModule(
+          isDev: isDev,
+          cm: construtoraMember,
+          obra: obra,
+          module: 'compras',
+        );
+    final canObraCustos360 =
+        (obra != null &&
+            obra.isActive &&
+            (obra.isAdmin ||
+                obra.modules.map(normalizeModule).contains('custos_360'))) ||
+        SigoPermissionResolver.hasObraModule(
+          isDev: isDev,
+          cm: construtoraMember,
+          obra: obra,
+          module: 'custos_360',
+        );
 
-    final canFornecedores =
-        isDev ||
-        isConstrutoraAdmin ||
-        canEstoque ||
-        canAdm ||
-        canFinanceiro ||
-        (construtoraMember != null && construtoraMember['isActive'] == true);
-
-    final canInvestidores =
-        isDev ||
-        isConstrutoraAdmin ||
-        (construtoraMember != null &&
-            construtoraMember['isActive'] == true &&
-            construtoraMember['role'] == 'gestor');
+    final canRh = canOrgRh || canObraRh;
+    final canEstoque = canOrgEstoque;
+    final canEpiCatalogo = canOrgEpi;
+    final canValidacao = canOrgValidacao;
 
     final sigo = context.sigoTheme;
     final bool collapsed = isCollapsed ?? ref.watch(sidebarCollapsedProvider);
@@ -287,17 +320,7 @@ class SigoSidebar extends ConsumerWidget {
                               context.go('/construtoras/$cId/obra/$oId');
                             },
                           ),
-                        if (isDev ||
-                            isConstrutoraAdmin ||
-                            (construtoraMember != null &&
-                                construtoraMember['isActive'] == true &&
-                                construtoraModules.contains('lotes')) ||
-                            (obra != null &&
-                                obra.isActive &&
-                                (obra.isAdmin ||
-                                    obra.modules
-                                        .map(normalizeModule)
-                                        .contains('lotes'))))
+                        if (canObraLotes)
                           _NavItem(
                             icon: Icons.map,
                             title: 'Loteamentos',
@@ -307,12 +330,7 @@ class SigoSidebar extends ConsumerWidget {
                               context.go('/construtoras/$cId/loteamentos');
                             },
                           ),
-                        if (obra != null &&
-                            obra.isActive &&
-                            (obra.isAdmin ||
-                                obra.modules
-                                    .map(normalizeModule)
-                                    .contains('diario')))
+                        if (canObraDiario)
                           _NavItem(
                             icon: Icons.assignment,
                             title: 'Diário de Loteamento',
@@ -338,15 +356,7 @@ class SigoSidebar extends ConsumerWidget {
                               );
                             },
                           ),
-                        if (obra != null &&
-                            obra.isActive &&
-                            (obra.isAdmin ||
-                                obra.modules
-                                    .map(normalizeModule)
-                                    .contains('rh') ||
-                                obra.modules
-                                    .map(normalizeModule)
-                                    .contains('recursos_humanos')))
+                        if (canObraRh)
                           _NavItem(
                             icon: Icons.playlist_add_check,
                             title: 'Chamada Diária (RH)',
@@ -358,7 +368,7 @@ class SigoSidebar extends ConsumerWidget {
                               );
                             },
                           ),
-                        if (canEpi)
+                        if (canObraEpi)
                           _NavItem(
                             icon: Icons.health_and_safety,
                             title: 'Entrega de EPIs',
@@ -370,7 +380,7 @@ class SigoSidebar extends ConsumerWidget {
                               );
                             },
                           ),
-                        if (canAdm)
+                        if (canObraAdm)
                           _NavItem(
                             icon: Icons.receipt_long,
                             title: 'Contas a Pagar / ADM',
@@ -382,7 +392,7 @@ class SigoSidebar extends ConsumerWidget {
                               );
                             },
                           ),
-                        if (canCompras)
+                        if (canObraCompras)
                           _NavItem(
                             icon: Icons.shopping_cart_outlined,
                             title: 'Compras e NF',
@@ -394,7 +404,7 @@ class SigoSidebar extends ConsumerWidget {
                               );
                             },
                           ),
-                        if (canAdm || canFinanceiro)
+                        if (canObraCustos360)
                           _NavItem(
                             icon: Icons.query_stats_rounded,
                             title: 'Visão 360 Custos',
@@ -535,6 +545,16 @@ class SigoSidebar extends ConsumerWidget {
                           onTap: () {
                             Scaffold.maybeOf(context)?.closeDrawer();
                             context.go('/construtoras/$cId/membros');
+                          },
+                        ),
+                      if (cId != null && canMembros)
+                        _NavItem(
+                          icon: Icons.admin_panel_settings_outlined,
+                          title: 'Permissões',
+                          isActive: activeRoute.contains('/permissoes'),
+                          onTap: () {
+                            Scaffold.maybeOf(context)?.closeDrawer();
+                            context.go('/construtoras/$cId/permissoes');
                           },
                         ),
                       if (isDev)

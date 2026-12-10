@@ -59,6 +59,10 @@ void main() {
     );
     expect(normalizeModule('rdo'), 'diario');
     expect(normalizeModule('almoxarifado'), 'estoque');
+    expect(normalizeModule('recursos_humanos'), 'rh');
+    expect(normalizeModule('qualidade'), 'validacao');
+    expect(normalizeModule('financeiro'), 'financeiro');
+    expect(normalizeModule('adm'), 'adm');
   });
 
   group('Currency conversion and formatting', () {

@@ -1,5 +1,5 @@
 const {test}=require('node:test');const assert=require('node:assert/strict');
-const {decimalUnits,hash,id,manager,active,moduleName}=require('../lib/contracts');
+const {decimalUnits,hash,id,manager,active,moduleName,validateModules,hasModuleAccess,CONSTRUTORA_MODULES,OBRA_MODULES}=require('../lib/contracts');
 const {
   mapPublicConstrutoras,
   isInvestidorAdminAuthority,
@@ -386,6 +386,44 @@ test('generateTemporaryPassword gera senha forte >= 12 chars sem ambiguos', () =
   assert.equal(generateTemporaryPassword(16).length, 16);
   assert.throws(() => generateTemporaryPassword(7));
   assert.throws(() => generateTemporaryPassword(12.5));
+});
+
+test('moduleName, validateModules e hasModuleAccess aplicam catalogo canonico e modelo hibrido', () => {
+  assert.equal(moduleName('rdo'), 'diario');
+  assert.equal(moduleName('almoxarifado'), 'estoque');
+  assert.equal(moduleName('recursos_humanos'), 'rh');
+  assert.equal(moduleName('qualidade'), 'validacao');
+  assert.equal(moduleName('financeiro'), 'financeiro');
+  assert.equal(moduleName('adm'), 'adm');
+
+  const orgMods = validateModules(['rdo', 'almoxarifado', 'financeiro', 'investidores', 'custos_360', 'financeiro'], 'construtora');
+  assert.deepEqual(orgMods, ['diario', 'estoque', 'financeiro', 'investidores', 'custos_360']);
+  assert.equal(CONSTRUTORA_MODULES.length, 12);
+  assert.equal(OBRA_MODULES.length, 9);
+
+  const obraMods = validateModules(['diario', 'compras', 'custos_360', 'adm'], 'obra');
+  assert.deepEqual(obraMods, ['diario', 'compras', 'custos_360', 'adm']);
+
+  assert.throws(() => validateModules(['financeiro'], 'obra'));
+  assert.throws(() => validateModules(['investidores'], 'obra'));
+  assert.throws(() => validateModules(['fornecedores'], 'obra'));
+  assert.throws(() => validateModules(['inexistente'], 'construtora'));
+  assert.throws(() => validateModules('diario', 'construtora'));
+
+  // Modelo hibrido: modulo na organizacao herda para obra vinculada ativa
+  const cmRh = {isActive: true, role: 'operario', modules: ['rh', 'financeiro']};
+  const omDiario = {isActive: true, role: 'operario', modules: ['diario']};
+  assert.equal(hasModuleAccess({dev: false, cm: cmRh}, 'financeiro', false), true);
+  assert.equal(hasModuleAccess({dev: false, cm: cmRh, om: omDiario}, 'rh', true), true);
+  assert.equal(hasModuleAccess({dev: false, cm: cmRh, om: omDiario}, 'diario', true), true);
+  assert.equal(hasModuleAccess({dev: false, cm: cmRh, om: omDiario}, 'compras', true), false);
+  // Sem vinculo ativo na obra, nao herda acesso operacional da obra
+  assert.equal(hasModuleAccess({dev: false, cm: cmRh, om: undefined}, 'rh', true), false);
+  assert.equal(hasModuleAccess({dev: false, cm: cmRh, om: {isActive: false, modules: ['diario']}}, 'rh', true), false);
+
+  // Modulo investidores na organizacao autoriza isInvestidorAdminAuthority
+  assert.equal(isInvestidorAdminAuthority({dev: false, admin: false, cm: {isActive: true, role: 'operario', modules: ['investidores']}}), true);
+  assert.equal(isInvestidorAdminAuthority({dev: false, admin: false, cm: {isActive: false, role: 'operario', modules: ['investidores']}}), false);
 });
 
 test('validateAdminCreateInvestidorInput valida e normaliza payloads validos e rejeita invalidos', () => {

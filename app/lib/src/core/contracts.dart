@@ -1,12 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-String normalizeModule(String value) => switch (value) {
+String normalizeModule(String value) => switch (value.trim().toLowerCase()) {
   'rdo' => 'diario',
   'almoxarifado' => 'estoque',
   'recursos_humanos' => 'rh',
   'qualidade' => 'validacao',
-  'financeiro' => 'adm',
-  _ => value,
+  final normalized => normalized,
 };
 
 List<String> normalizeRawModules(dynamic modules, [dynamic fallback]) {

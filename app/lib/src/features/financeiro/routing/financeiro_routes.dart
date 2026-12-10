@@ -22,7 +22,6 @@ List<RouteBase> get financeiroRoutes => [
       return AccessGuard(
         construtoraId: cId,
         module: 'financeiro',
-        adminOnly: true,
         child: FinanceiroListScreen(construtoraId: cId),
       );
     },
@@ -34,7 +33,6 @@ List<RouteBase> get financeiroRoutes => [
       return AccessGuard(
         construtoraId: cId,
         module: 'financeiro',
-        adminOnly: true,
         child: AddDespesaScreen(construtoraId: cId),
       );
     },

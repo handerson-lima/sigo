@@ -28,6 +28,9 @@ final membrosProvider = StreamProvider.autoDispose.family<List<Membro>, String>(
         'isOwner': m.isOwner,
         'role': m.role,
         'email': m.email,
+        'displayName': m.displayName,
+        'isActive': m.isActive,
+        'modules': m.modules,
       },
       (d) {
         final map = Map<String, dynamic>.from(d as Map);

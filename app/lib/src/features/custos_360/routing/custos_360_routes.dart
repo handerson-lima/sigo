@@ -25,7 +25,7 @@ List<RouteBase> get custos360Routes => [
       return AccessGuard(
         construtoraId: cId,
         obraId: oId,
-        module: 'adm',
+        module: 'custos_360',
         child: Visao360CustosScreen(construtoraId: cId, obraId: oId),
       );
     },
@@ -39,7 +39,7 @@ List<RouteBase> get custos360Routes => [
       return AccessGuard(
         construtoraId: cId,
         obraId: oId,
-        module: 'adm',
+        module: 'custos_360',
         child: LoteCustoDetalheScreen(
           construtoraId: cId,
           obraId: oId,

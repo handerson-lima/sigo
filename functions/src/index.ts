@@ -1,7 +1,7 @@
 import * as functions from 'firebase-functions';
 import * as admin from 'firebase-admin';
 import sharp from 'sharp';
-import {id, decimalUnits, SCALE, hash, moduleName, active, manager} from './contracts';
+import {id, decimalUnits, SCALE, hash, moduleName, active, manager, validateModules, hasModuleAccess} from './contracts';
 import {
   mapPublicConstrutoras,
   isInvestidorAdminAuthority,
@@ -18,7 +18,7 @@ async function authority(tx: Tx, uid: string, c?: string, o?: string) {
   const cm = userActive && c ? (await tx.get(db.doc(`construtoras/${c}/construtora_members/${uid}`))).data() : undefined;
   const om = userActive && c && o ? (await tx.get(db.doc(`construtoras/${c}/obras/${o}/members/${uid}`))).data() : undefined;
   return {dev, cm, om, admin: dev || manager(cm), obraAdmin: dev || manager(cm) || (active(cm) && manager(om)),
-    can: (module: string) => dev || manager(cm) || (active(cm) && (o ? active(om) && (manager(om) || (om?.modules || []).map(moduleName).includes(module)) : (cm?.modules || []).map(moduleName).includes(module)))};
+    can: (module: string) => hasModuleAccess({dev, cm, om}, module, Boolean(o))};
 }
 function isAuthUserNotFound(e: any): boolean {
   return (
@@ -209,8 +209,10 @@ async function membership(d: any, uid: string) {
   const role = d.role || 'member';
   const validRoles = o ? ['admin', 'member', 'operario'] : ['admin', 'member', 'operario', 'owner'];
   if (!validRoles.includes(role)) throw new Error('Papel inválido');
-  const modules = (d.modules || []).map(moduleName);
-  if (!Array.isArray(modules) || modules.some((m: string) => !(o ? ['diario', 'lotes', 'estoque'] : ['estoque']).includes(m))) throw new Error('Módulos inválidos');
+  const hasExplicitModules = d.modules !== undefined;
+  const modules = hasExplicitModules
+    ? validateModules(d.modules, o ? 'obra' : 'construtora')
+    : undefined;
 
   // Resolve target UID, intercepting user-not-found to create an access_request
   let target: string;
@@ -284,14 +286,204 @@ async function membership(d: any, uid: string) {
         isActive: true,
       }, {merge: true});
     }
+    const preservedModules = Array.isArray(existing?.modules)
+      ? existing!.modules.filter((m: unknown): m is string => typeof m === 'string').map(moduleName)
+      : [];
+    const finalModules = [...new Set(modules !== undefined ? modules : preservedModules)];
     tx.set(ref, {userId: target, construtoraId: c, ...(o ? {obraId: o} : {}), email: profile!.email, displayName: profile!.displayName,
-      role: finalRole, modules: [...new Set(modules)], isAdmin: finalIsAdmin, isOwner: willBeOwner,
+      role: finalRole, modules: finalModules, isAdmin: finalIsAdmin, isOwner: willBeOwner,
       isActive: d.isActive !== false, joinedAt: existing?.joinedAt || stamp(), updatedAt: stamp()});
-    audit(tx, uid, 'setMembership', ref.path, {role: finalRole, isOwner: willBeOwner}); return {ok: true, uid: target};
+    audit(tx, uid, 'setMembership', ref.path, {role: finalRole, isOwner: willBeOwner, modules: finalModules}); return {ok: true, uid: target};
   });
 }
 export const setMembership = callable('setMembership', membership);
 export const setConstrutoraRole = callable('setConstrutoraRole', membership);
+
+export const setMemberPermissions = callable('setMemberPermissions', async (d, uid) => {
+  const c = id(d.construtoraId, 'construtoraId');
+  const target = id(d.userId, 'userId');
+  const hasOrgModules = d.construtoraModules !== undefined;
+  const orgModules = hasOrgModules
+    ? validateModules(d.construtoraModules, 'construtora')
+    : undefined;
+
+  const hasObraPerms = d.obraPermissions !== undefined;
+  type ObraPermInput = {obraId: string; role?: string; modules: string[]; isActive?: boolean};
+  const obraEntries: ObraPermInput[] = [];
+  if (hasObraPerms) {
+    if (!d.obraPermissions || typeof d.obraPermissions !== 'object' || Array.isArray(d.obraPermissions)) {
+      throw new Error('obraPermissions inválido');
+    }
+    const entries = Object.entries(d.obraPermissions);
+    if (entries.length > 50) {
+      throw new Error('Limite máximo de 50 loteamentos por atualização');
+    }
+    for (const [rawObraId, rawCfg] of entries) {
+      const obraId = id(rawObraId, 'obraId');
+      if (!rawCfg || typeof rawCfg !== 'object' || Array.isArray(rawCfg)) {
+        throw new Error('Configuração de obra inválida');
+      }
+      const cfg = rawCfg as Record<string, any>;
+      if (cfg.role !== undefined && !['operario', 'member', 'admin'].includes(cfg.role)) {
+        throw new Error('Papel inválido para obra');
+      }
+      if (cfg.isActive !== undefined && typeof cfg.isActive !== 'boolean') {
+        throw new Error('isActive inválido para obra');
+      }
+      const modules = validateModules(cfg.modules ?? [], 'obra');
+      obraEntries.push({
+        obraId,
+        role: cfg.role,
+        modules,
+        isActive: cfg.isActive,
+      });
+    }
+  }
+
+  if (!hasOrgModules && obraEntries.length === 0) {
+    throw new Error('Nenhuma permissão informada');
+  }
+
+  return db.runTransaction(async tx => {
+    const a = await authority(tx, uid, c);
+    if (!a.admin) fail('permission-denied', 'Sem permissão para gerir permissões');
+
+    const construtoraSnap = await tx.get(db.doc(`construtoras/${c}`));
+    if (!construtoraSnap.exists || construtoraSnap.data()?.isActive === false) {
+      fail('not-found', 'Construtora ausente ou inativa');
+    }
+
+    const cmRef = db.doc(`construtoras/${c}/construtora_members/${target}`);
+    const cmSnap = await tx.get(cmRef);
+    const existingCm = cmSnap.data();
+    if (!cmSnap.exists || existingCm?.isActive !== true) {
+      fail('failed-precondition', 'Membro inativo ou ausente na construtora');
+    }
+    if (existingCm?.isOwner && !a.dev) {
+      fail('permission-denied', 'Apenas dev altera proprietário');
+    }
+
+    const profileSnap = await tx.get(db.doc(`users/${target}`));
+    const profile = profileSnap.data();
+
+    // Todas as leituras de obras/loteamentos/members antes de qualquer escrita na transaction.
+    const obraContexts: Array<{
+      input: ObraPermInput;
+      obraRef: admin.firestore.DocumentReference;
+      obraExists: boolean;
+      mirrorLoteamento?: admin.firestore.DocumentData;
+      omRef: admin.firestore.DocumentReference;
+      existingOm?: admin.firestore.DocumentData;
+    }> = [];
+
+    for (const entry of obraEntries) {
+      const obraRef = db.doc(`construtoras/${c}/obras/${entry.obraId}`);
+      const obraSnap = await tx.get(obraRef);
+      let mirrorLoteamento: admin.firestore.DocumentData | undefined;
+      if (!obraSnap.exists) {
+        let lotSnap = await tx.get(db.doc(`loteamentos/${entry.obraId}`));
+        let lotData = lotSnap.data();
+        if (!lotSnap.exists || lotData?.construtoraId !== c) {
+          const legacyQuery = await tx.get(
+            db.collection('loteamentos')
+              .where('construtoraId', '==', c)
+              .where('obraId', '==', entry.obraId)
+              .limit(1)
+          );
+          if (legacyQuery.empty) {
+            fail('not-found', `Loteamento ${entry.obraId} não encontrado`);
+          }
+          lotSnap = legacyQuery.docs[0];
+          lotData = lotSnap.data();
+        }
+        mirrorLoteamento = lotData;
+      } else if (obraSnap.data()?.isActive === false) {
+        fail('failed-precondition', `Loteamento ${entry.obraId} inativo`);
+      }
+
+      const omRef = obraRef.collection('members').doc(target);
+      const omSnap = await tx.get(omRef);
+      obraContexts.push({
+        input: entry,
+        obraRef,
+        obraExists: obraSnap.exists,
+        mirrorLoteamento,
+        omRef,
+        existingOm: omSnap.data(),
+      });
+    }
+
+    const auditAfter: Record<string, any> = {};
+    const auditBefore: Record<string, any> = {};
+
+    if (hasOrgModules) {
+      auditBefore.construtoraModules = Array.isArray(existingCm?.modules) ? existingCm!.modules : [];
+      auditAfter.construtoraModules = orgModules;
+      tx.set(cmRef, {
+        modules: orgModules,
+        updatedAt: stamp(),
+      }, {merge: true});
+    }
+
+    if (obraContexts.length > 0) {
+      auditBefore.obraPermissions = {};
+      auditAfter.obraPermissions = {};
+    }
+
+    for (const ctx of obraContexts) {
+      const {input, obraRef, obraExists, mirrorLoteamento, omRef, existingOm} = ctx;
+      if (!obraExists && mirrorLoteamento) {
+        tx.set(obraRef, {
+          id: input.obraId,
+          construtoraId: c,
+          name: mirrorLoteamento.name || input.obraId,
+          createdAt: mirrorLoteamento.createdAt || stamp(),
+          isActive: true,
+        }, {merge: true});
+      }
+
+      const resolvedRole = input.role ?? (
+        existingOm?.role || (existingOm?.isAdmin === true ? 'admin' : 'operario')
+      );
+      const isAdminRole = resolvedRole === 'admin';
+      const resolvedActive = input.isActive !== undefined
+        ? input.isActive
+        : (existingOm ? existingOm.isActive !== false : true);
+
+      auditBefore.obraPermissions[input.obraId] = {
+        role: existingOm?.role ?? null,
+        modules: Array.isArray(existingOm?.modules) ? existingOm!.modules : [],
+        isActive: existingOm?.isActive ?? null,
+      };
+      auditAfter.obraPermissions[input.obraId] = {
+        role: resolvedRole,
+        modules: input.modules,
+        isActive: resolvedActive,
+      };
+
+      tx.set(omRef, {
+        userId: target,
+        construtoraId: c,
+        obraId: input.obraId,
+        email: existingOm?.email || existingCm?.email || profile?.email || '',
+        displayName: existingOm?.displayName || existingCm?.displayName || profile?.displayName || '',
+        role: resolvedRole,
+        modules: input.modules,
+        isAdmin: isAdminRole,
+        isOwner: false,
+        isActive: resolvedActive,
+        joinedAt: existingOm?.joinedAt || stamp(),
+        updatedAt: stamp(),
+      });
+    }
+
+    audit(tx, uid, 'setMemberPermissions', cmRef.path, {
+      before: auditBefore,
+      after: auditAfter,
+    });
+    return {ok: true, userId: target};
+  });
+});
 export const approveAccessRequest = callable('approveAccessRequest', async (d, uid) => {
   const requestId = id(d.requestId);
   if (typeof d.password !== 'string' || d.password.length < 8) throw new Error('Senha deve ter no mínimo 8 caracteres');
@@ -451,7 +643,7 @@ export const payExpense = callable('payExpense', async (d, uid) => {
   const c = id(d.construtoraId), expenseId = id(d.despesaId), op = id(d.operationId);
   const ref = db.doc(`construtoras/${c}/despesas/${expenseId}`), command = db.doc(`construtoras/${c}/commands/${hash([uid, op])}`), h = hash({action: 'payExpense', expenseId});
   return db.runTransaction(async tx => {
-    if (!(await authority(tx, uid, c)).admin) fail('permission-denied', 'Financeiro não autorizado');
+    if (!(await authority(tx, uid, c)).can('financeiro')) fail('permission-denied', 'Financeiro não autorizado');
     const prior = (await tx.get(command)).data(); if (prior) { if (prior.payloadHash !== h) fail('already-exists', 'Operação divergente'); return prior.result; }
     const expense = (await tx.get(ref)).data(); if (!expense || expense.construtoraId !== c) fail('not-found', 'Despesa ausente');
     const cents = expense!.valorEmCentavos ?? decimalUnits(expense!.valor, 100, true);
